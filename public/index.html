@@ -430,6 +430,12 @@ body.touch #hudBtns{top:auto;bottom:auto;right:auto;left:50%;transform:translate
 #tvL3 small{display:block;font-weight:600;color:#bfc2cb;font-size:14px}
 #tvSkip{position:absolute;right:22px;bottom:calc(10vh + 20px);font-weight:700;font-size:14px;color:#d6d8de;background:rgba(10,10,14,.7);padding:7px 12px;border-radius:20px}
 #tvFlash{position:absolute;inset:0;background:#fff;opacity:0}
+#tvWait{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);text-align:center;padding:18px 34px 16px;border-radius:18px;background:rgba(10,10,14,.45);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);animation:fadeIn .3s both}
+#tvWait small{display:block;font:italic 900 15px/1 "Titillium Web",sans-serif;letter-spacing:.22em;color:#e8e9ee}
+#tvWait b{display:block;font:italic 900 96px/1 "Titillium Web",sans-serif;margin:6px 0 4px;text-shadow:0 4px 20px rgba(0,0,0,.5)}
+#tvWait b.tick{animation:tick .4s ease-out}
+#tvWait span{display:block;font-size:14px;font-weight:600;color:#c9ccd4}
+@keyframes tick{from{transform:scale(1.35);opacity:.4}to{transform:none;opacity:1}}
 #tvFlash.go{animation:flash .45s ease-out}
 @keyframes flash{0%{opacity:.85}100%{opacity:0}}
 @keyframes slideR{from{opacity:0;transform:translateX(-40px)}to{opacity:1;transform:none}}
@@ -474,7 +480,7 @@ body.intro #lights,body.intro #msg{display:none}
 <div id="tv" class="hide"><div class="tvbug"><b>LIVE</b><span>APEX GP</span></div>
  <div id="tvTitle"><small id="tvK"></small><b id="tvN"></b><span id="tvS"></span></div>
  <div id="tvL3" class="hide" style="--c:#e10600"><i></i><b id="tvL3p"></b><div><strong id="tvL3n"></strong><small id="tvL3t"></small></div></div>
- <div id="tvSkip"></div><div id="tvFlash"></div></div>
+ <div id="tvSkip"></div><div id="tvWait" class="hide"><small>LIGHTS OUT IN</small><b id="tvWaitN">5</b><span>Waiting for everyone's intro to finish</span></div><div id="tvFlash"></div></div>
 <div id="fin" class="hide"><div class="chq"></div><div class="finIn"><small>CHEQUERED FLAG</small><b id="finP"></b><span id="finS"></span></div></div>
 <div id="confetti"></div>
 <div id="pause" class="ov hide"><div class="card"><h2 id="pauseH">Paused</h2><p id="pauseInfo"></p><div class="btns"><button class="pri" id="bResume">Resume</button><button id="bReplay">Replay</button><button id="bRestart">Restart</button><button id="bQuit">Quit to menu</button></div></div></div>
@@ -1929,9 +1935,9 @@ function showResults(refresh){
 function introStart(){if(G.mode!=='race'||!P)return;G.intro={t:0,dur:10.5,shot:-1,camOff:false,l3:-1};document.body.classList.add('cine','intro');
  const t=TRACKS[S.track],tod=(TODS[S.tod]||TODS.day).n,ch=G.champ&&store.get('champ');
  $('tvK').textContent=G.mp?'ONLINE GRAND PRIX':ch?'ROUND '+(ch.round%NR+1)+' OF '+NR:'GRAND PRIX';$('tvN').textContent=t.name;$('tvS').textContent=[t.sub,tod,WXN[S.weather],G.laps+' laps',G.cars.length+' drivers'].join(' · ');
- $('tvSkip').textContent=G.mp?'Space: skip to your car':'Press Space or tap to skip';$('tv').style.pointerEvents='';$('tv').querySelector('.tvbug').classList.remove('hide');$('tv').classList.remove('hide');$('tvTitle').classList.add('hide');$('tvL3').classList.add('hide')}
+ $('tvSkip').textContent=G.mp?'Space: skip to your car':'Press Space or tap to skip';$('tv').style.pointerEvents='';$('tvSkip').classList.remove('hide');$('tvWait').classList.add('hide');$('tv').querySelector('.tvbug').classList.remove('hide');$('tv').classList.remove('hide');$('tvTitle').classList.add('hide');$('tvL3').classList.add('hide')}
 function introEnd(){if(!G.intro)return;G.intro=null;document.body.classList.remove('cine','intro');$('tv').classList.add('hide');G.camPos=null;if(P)G.camYaw=P.h;cam.fov=60}
-function introSkip(){const I=G.intro;if(!I)return;if(G.mp){I.camOff=true;document.body.classList.remove('cine');$('tvTitle').classList.add('hide');$('tvL3').classList.add('hide');$('tv').querySelector('.tvbug').classList.add('hide');G.camPos=null;if(P)G.camYaw=P.h;$('tv').style.pointerEvents='none'}else introEnd()}
+function introSkip(){const I=G.intro;if(!I)return;if(G.mp){I.camOff=true;document.body.classList.remove('cine');$('tvTitle').classList.add('hide');$('tvL3').classList.add('hide');$('tv').querySelector('.tvbug').classList.add('hide');G.camPos=null;if(P)G.camYaw=P.h;$('tv').style.pointerEvents='none';$('tvSkip').classList.add('hide');$('tvWait').classList.remove('hide')}else introEnd()}
 $('tv').addEventListener('pointerdown',()=>introSkip());
 function tvFlash(){const f=$('tvFlash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go')}
 function tvL3(k,title){const I=G.intro;if(I.l3===k)return;I.l3=k;const c=G.cars[k];if(!c)return;const el=$('tvL3');el.style.setProperty('--c',c.hex);
@@ -1971,7 +1977,7 @@ function outroCam(dt){const O=G.outro,t=O.t,c=P,shot=t<2.8?0:t<6?1:2;
 let tvAcc=0;
 function tvTick(dt){if(G.outro&&!G.paused&&!G.replay)G.outro.t+=dt;
  const I=G.intro;tvAcc+=dt;if(tvAcc<0.1)return;tvAcc=0;
- if(I&&I.camOff)$('tvSkip').textContent='Lights in '+Math.max(1,Math.ceil(I.dur-I.t))+'…';
+ if(I&&I.camOff){const n=String(Math.max(1,Math.ceil(I.dur-I.t))),el=$('tvWaitN');if(el.textContent!==n){el.textContent=n;el.classList.remove('tick');void el.offsetWidth;el.classList.add('tick')}}
  if(G.mp&&G.state==='results'&&!$('results').classList.contains('hide')&&!G.replay){const sig=G.cars.map(c=>c.fin?'f':c.dnf?'d':'r').join('');if(MP.resSig==null)MP.resSig=sig;else if(sig!==MP.resSig){MP.resSig=sig;showResults(true)}}}
 function showQuali(){G.state='results';$('hud').classList.add('hide');$('touch').classList.add('hide');
  const rows=qualiField(),pos=rows.findIndex(r=>r.me)+1,best=rows[0].t;G.grid=rows.map(r=>r.name);
