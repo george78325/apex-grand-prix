@@ -221,7 +221,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <p class="mu asnote" id="asNote"></p>
     <h3>Racing line</h3>
     <div class="seg" id="rlSel"><button data-v="1">On</button><button data-v="0">Off</button></div>
-    <p class="mu asnote">Green: full throttle. Yellow: lift off. Red: brake now.</p>
+    <p class="mu asnote">Arrows on the ideal line. Green: full throttle. Yellow: lift off. Red: brake now.</p>
     <h3>Car damage</h3>
     <div class="seg" id="dmgSel"><button data-v="1">On</button><button data-v="0">Off</button></div>
     <h3>Graphics</h3>
@@ -2079,16 +2079,18 @@ function introCam(dt){const I=G.intro;if(I.ct==null||Math.abs(I.ct-I.t)>0.2)I.ct
  cam.fov=fov;cam.updateProjectionMatrix();if(P.m)(P.m.helmet.visible=true,P.m.helmet.userData.visor.visible=true);
  const fx=cam.position.x,fz=cam.position.z;sun.position.set(fx+SUNDIR.x*200,SUNDIR.y*200,fz+SUNDIR.z*200);sun.target.position.set(fx,0,fz)}
 let RL=null;
+// racing line as chevron arrows along the ideal line: green = full throttle, yellow = lift, red = brake
 function rlUpd(){const show=S.rline&&T&&P&&!P.ai&&!P.autoPit&&!P.air&&!P.inLane&&!P.pitMode&&(G.state==='race'||G.state==='lights')&&!G.replay&&!G.intro&&!G.outro&&G.mode!=='demo'&&!G.studio&&!P.fin;
  if(!show){if(RL)RL.m.visible=false;return}
- if(!RL){const N=140,g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(N*6),3));g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(N*6),3));const ix=[];for(let i=0;i<N-1;i++){const a=i*2;ix.push(a,a+2,a+1,a+1,a+2,a+3)}g.setIndex(ix);
-  const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.82,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,fog:false,side:THREE.DoubleSide}));m.frustumCulled=false;m.renderOrder=3;scene.add(m);RL={m,g,N}}
- RL.m.visible=true;const vt=playerVT(P),n=T.n,v=P.v,pos=RL.g.attributes.position.array,col=RL.g.attributes.color.array,st=Math.max(1,Math.round(2/T.ds));
- for(let k=0;k<RL.N;k++){const j=(P.idx+2+k*st)%n,off=clamp(T.off[j],-(HW-1.2),HW-1.2),cx=T.px[j]+T.nx[j]*off,cz=T.pz[j]+T.nz[j]*off,f=Math.min(1,k/6,(RL.N-k)/14),hw=0.55*f,b=k*6;
-  pos[b]=cx+T.nx[j]*hw;pos[b+1]=0.04;pos[b+2]=cz+T.nz[j]*hw;pos[b+3]=cx-T.nx[j]*hw;pos[b+4]=0.04;pos[b+5]=cz-T.nz[j]*hw;
-  const d=v-vt[j];let R0,G0,B0;if(d>2.5){R0=1;G0=0.12;B0=0.1}else if(d>-5){R0=1;G0=0.78;B0=0.05}else{R0=0.15;G0=1;B0=0.35}
-  col[b]=col[b+3]=R0;col[b+1]=col[b+4]=G0;col[b+2]=col[b+5]=B0}
- RL.g.attributes.position.needsUpdate=true;RL.g.attributes.color.needsUpdate=true}
+ if(!RL){const N=46,sh=new THREE.Shape();sh.moveTo(0,1.3);sh.lineTo(0.8,-0.55);sh.lineTo(0.8,-1.05);sh.lineTo(0,0.45);sh.lineTo(-0.8,-1.05);sh.lineTo(-0.8,-0.55);sh.closePath();
+  const geo=new THREE.ShapeGeometry(sh).rotateX(Math.PI/2),m=new THREE.InstancedMesh(geo,new THREE.MeshBasicMaterial({transparent:true,opacity:.92,toneMapped:false,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,fog:false,side:THREE.DoubleSide}),N);
+  m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);for(let i=0;i<N;i++)m.setColorAt(i,new THREE.Color(0x30ff60));m.frustumCulled=false;m.renderOrder=3;scene.add(m);RL={m,N,o:new THREE.Object3D(),c:new THREE.Color()}}
+ RL.m.visible=true;const vt=playerVT(P),n=T.n,v=P.v,gap=7,st=Math.max(1,Math.round(gap/T.ds)),o=RL.o,col=RL.c,base=(Math.floor(P.idx/st)+1)*st;
+ for(let k=0;k<RL.N;k++){const j=((base+k*st)%n+n)%n,j2=(j+1)%n,off=clamp(T.off[j],-(HW-1.2),HW-1.2),off2=clamp(T.off[j2],-(HW-1.2),HW-1.2),
+   x=T.px[j]+T.nx[j]*off,z=T.pz[j]+T.nz[j]*off,x2=T.px[j2]+T.nx[j2]*off2,z2=T.pz[j2]+T.nz[j2]*off2,f=Math.min(1,(k+1)/3,(RL.N-k)/8);
+  o.position.set(x,0.07,z);o.rotation.set(0,Math.atan2(x2-x,z2-z),0);o.scale.setScalar(Math.max(0.001,f));o.updateMatrix();RL.m.setMatrixAt(k,o.matrix);
+  const d=v-vt[j];if(d>2.5)col.setRGB(1,0.1,0.08);else if(d>-5)col.setRGB(1,0.8,0.05);else col.setRGB(0.2,1,0.35);RL.m.setColorAt(k,col)}
+ RL.m.instanceMatrix.needsUpdate=true;if(RL.m.instanceColor)RL.m.instanceColor.needsUpdate=true}
 // the steering wheel screen: shift lights, gear, speed, battery, lap delta
 let wdT=0,wdTex=null;
 function wheelDisplay(c){const now=performance.now();if(now-wdT<70||!c.m.scr)return;wdT=now;
