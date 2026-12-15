@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Apex Grand Prix</title>
-<meta name="claude:search" content="A 3D racing game in the style of 2026-rules Formula 1, played in the browser, with a PLAY GAME title screen. Race fourteen AI drivers at five destinations, New York, Paris, Tokyo, London and Cairo, each with a city skyline and landmark, in the morning, by day, at sunset or at night under floodlights. Earn credits for faster cars in a garage shop, and manage tyres, weather, active aero, ERS, damage and pit stops, with replays and a time trial. Races open and close with TV-style camera sequences and a podium. Fourteen invented drivers race for seven F1-style teams, each with its own livery, sponsor and race numbers. Big crashes throw sparks and debris, and the hardest hits can flip a car. Players create their own driver with a name, country and race number, and the game keeps their career stats. The garage is a showroom where you can spin round your car and driver. Driving assists and a coloured racing line help new players. A cockpit camera shows the halo and a live steering-wheel display. Race friends online in a room by entering a shared room code.">
+<meta name="claude:search" content="A 3D racing game in the style of 2026-rules Formula 1, played in the browser, with a PLAY GAME title screen. Race fourteen AI drivers at nine destinations, New York, Paris, Tokyo, London, Cairo, Dubai, Rio, Sydney and a Riviera street circuit, each with a city skyline and landmark, in the morning, by day, at sunset or at night under floodlights. Earn credits for faster cars in a garage shop, and manage tyres, weather, active aero, ERS, damage and pit stops, with replays and a time trial. Races open and close with TV-style camera sequences and a podium. Fourteen invented drivers race for seven F1-style teams, each with its own livery, sponsor and race numbers. Big crashes throw sparks and debris, and the hardest hits can flip a car. Players create their own driver with a name, country and race number, and the game keeps their career stats. The garage is a showroom where you can spin round your car and driver. Driving assists and a coloured racing line help new players. A cockpit camera shows the halo and a live steering-wheel display. Race friends online in a room by entering a shared room code. Driver levels and XP unlock helmet designs, paint finishes and a special car; there are badges, three daily challenges, a login streak, a weekly event with medals, special events (reverse grid, elimination, wet race, one-lap sprint), full race weekends with practice and Q1/Q2/Q3, a multi-season career with contracts, teammate battles and team offers, car upgrades, a livery and helmet editor, rivals, online leaderboards with ghosts to race, an online rating and a photo mode with depth of field.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,400;0,600;0,700;0,900;1,900&display=swap" rel="stylesheet">
 <style>
@@ -50,9 +50,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 @media(max-width:700px){#splash{padding:24px;background:linear-gradient(0deg,rgba(4,5,9,.95) 0%,rgba(4,5,9,.6) 55%,rgba(4,5,9,.2) 100%);align-items:flex-end;padding-bottom:12vh}.sp-dest{display:none}}
 </style>
 <div id="splash"><div class="sp-in">
- <div class="sp-kick">2026 SEASON · 15 CARS · FIVE DESTINATIONS</div>
+ <div class="sp-kick">2026 SEASON · 15 CARS · NINE DESTINATIONS</div>
  <h1 class="sp-title">APEX<span>GRAND PRIX</span></h1>
- <p class="sp-tag">New York, Paris, Tokyo, London and Cairo. Race them by day, at sunset or under the floodlights.</p>
+ <p class="sp-tag">From New York to Sydney, Dubai to a Riviera street circuit. Build a career, chase daily challenges and climb the leaderboards.</p>
  <button id="playBtn">PLAY GAME</button>
  <div class="sp-hint">or press Enter</div>
 </div><div class="sp-dest"><small>NOW SHOWING</small><span id="spDest"></span></div></div>
@@ -120,8 +120,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <div id="shop" class="hide"><div class="pn">
  <div class="shead"><h2>GARAGE</h2><div id="credits"></div></div>
  <label class="tn">Team name<input id="teamIn" maxlength="24" placeholder="Your team" autocomplete="off"></label>
- <h3>Livery</h3><div class="sw" id="livSel"></div>
- <h3>Cars</h3><div id="carList"></div>
+ <div class="gtabs" id="gTabs"><button data-g="cars" class="on">Cars</button><button data-g="upg">Upgrades</button><button data-g="paint">Paint shop</button><button data-g="helm">Helmet</button></div>
+ <div class="gp" data-g="cars"><h3>Quick liveries</h3><div class="sw" id="livSel"></div><h3>Cars</h3><div id="carList"></div></div>
+ <div class="gp hide" data-g="upg" id="upgPane"></div><div class="gp hide" data-g="paint" id="paintPane"></div><div class="gp hide" data-g="helm" id="helmPane"></div>
  <button id="shopBack" class="back">Back to menu</button>
 </div></div>
 <style>
@@ -185,7 +186,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   <label class="tn">Country<select id="pfCountry"></select></label>
   <label class="tn">Race number (1–99)<input id="pfNum" type="number" min="1" max="99" inputmode="numeric"></label>
   <p id="pfErr"></p></div>
-  <div class="dcard" id="pfCard"><b id="pcNum"></b><span id="pcFirst"></span><strong id="pcLast"></strong><em id="pcNat"></em><small id="pcTeam"></small></div></div>
+  <div class="dcard" id="pfCard"><b id="pcNum"></b><span id="pcFirst"></span><strong id="pcLast"></strong><em id="pcNat"></em><small id="pcTeam"></small><div id="pcBadges" class="pcb"></div></div></div>
  <div id="pfStats" class="pstats"></div>
  <div class="pbtns"><button id="pfCancel">Cancel</button><button id="pfSave">Save driver</button></div>
 </div></div>
@@ -193,15 +194,20 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
  <div class="pn">
   <div class="mtop"><h1>APEX <span>GP</span></h1><div id="myCar" class="mycar" role="button" tabindex="0" title="Garage &amp; shop"></div></div>
   <div id="drvChip" class="drvchip" role="button" tabindex="0" title="Edit your driver"></div>
+  <div id="hubBar" class="hubbar"></div>
   <div class="modes" id="modeSel">
    <button data-v="race"><i>01</i><b>Grand prix</b><small>One race against 14 rivals</small></button>
-   <button data-v="champ"><i>02</i><b>Championship</b><small>A 5-round season</small></button>
+   <button data-v="champ"><i>02</i><b>Championship</b><small>A 9-round season</small></button>
    <button data-v="tt"><i>03</i><b>Time trial</b><small>Beat your ghost</small></button>
+   <button data-v="career"><i>04</i><b>Career</b><small>Climb from the back</small></button>
+   <button data-v="event"><i>05</i><b>Events</b><small>Elimination and more</small></button>
+   <button data-v="weekly"><i>06</i><b>Weekly</b><small>One car, one track</small></button>
   </div>
   <div class="tabs" id="mTabs"><button data-t="trk" class="on">Destination</button><button data-t="race" id="tabRace">Race</button><button data-t="opt">Settings</button></div>
   <div class="mbody">
    <div class="tpane act" data-p="trk">
     <div id="champBox" class="note hide"></div>
+    <div id="careerBox" class="hide"></div><div id="wkBox" class="hide"></div><div id="evBox" class="hide"></div>
     <div id="trkWrap"><div class="trk" id="trkSel"></div></div>
     <div id="pb"></div>
    </div>
@@ -210,8 +216,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <div class="seg" id="lapSel"><button data-v="3">3 laps</button><button data-v="5">5 laps</button><button data-v="10">10 laps</button></div>
     <h3>AI difficulty</h3>
     <div class="seg" id="diffSel"><button data-v="0">Rookie</button><button data-v="1">Pro</button><button data-v="2">Legend</button></div>
-    <h3>Qualifying</h3>
-    <div class="seg" id="qSel"><button data-v="1">One-lap shootout</button><button data-v="0">Skip</button></div>
+    <h3 class="evHide">Race weekend</h3>
+    <div class="seg evHide" id="qSel"><button data-v="2">Full: practice, Q1–Q3</button><button data-v="1">One-lap qualifying</button><button data-v="0">Race only</button></div>
     <h3>Starting tyres</h3>
     <div class="seg" id="tySel"><button data-v="A">Auto</button><button data-v="S">Soft</button><button data-v="M">Medium</button><button data-v="H">Hard</button></div>
    </div>
@@ -244,10 +250,109 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
    <div class="mrow"><button id="openShop" class="shopbtn">Garage &amp; shop</button><button id="mpOpen" class="shopbtn on">● Online multiplayer</button></div>
   </div>
  </div>
+ <div id="todayCard" class="today"></div>
  <div id="poster" aria-hidden="true"><small id="psK">NEXT RACE</small><b id="psN"></b><span id="psD"></span><em id="psM"></em></div>
 </div>
 
 <style>
+/* ---- progression, hub, garage tabs, career, events, photo mode ---- */
+.hubbar{display:flex;align-items:center;gap:6px;margin:0 24px 12px;flex-wrap:wrap}
+.lvb{display:flex;align-items:center;gap:9px;flex:1 1 150px;min-width:150px}
+.lvb>b{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:conic-gradient(var(--red),#ffb020);font:italic 900 17px/1 "Titillium Web",sans-serif;box-shadow:inset 0 0 0 3px #111}
+.lvb>div{flex:1;min-width:0}.lvb span{font:800 12px/1 "Titillium Web",sans-serif;letter-spacing:.12em;color:var(--muted)}.lvb small{display:block;font-size:11px;color:var(--muted);margin-top:3px}
+.xpbar{height:8px;border-radius:5px;background:#262833;overflow:hidden;margin-top:5px}.xpbar.sm{height:6px}
+.xpbar i{display:block;height:100%;background:linear-gradient(90deg,#e10600,#ffb020);border-radius:5px;transition:width 1.4s cubic-bezier(.2,.8,.2,1)}
+.hb{min-height:36px;padding:0 10px;border-radius:9px;border:2px solid #262833;background:#16171e;font-weight:700;font-size:13px;white-space:nowrap}
+.hb em{font-style:normal;color:#ffd21a;margin-left:3px}.hb:hover{border-color:var(--red)}
+.stk{font-weight:800;font-size:14px;padding:0 4px}
+.modes{grid-template-columns:repeat(3,minmax(0,1fr))}
+.today{position:absolute;right:36px;top:32px;width:300px;padding:14px 16px 12px;border-radius:14px;background:rgba(10,10,14,.78);backdrop-filter:blur(6px);border:1px solid var(--line);pointer-events:auto}
+.today h4{margin:0 0 8px;font:italic 900 13px/1 "Titillium Web",sans-serif;letter-spacing:.16em;color:#ffd21a}
+.tch{display:grid;grid-template-columns:18px 1fr auto;gap:8px;align-items:center;font-size:13px;padding:5px 0;border-top:1px solid rgba(255,255,255,.06)}
+.tch i{font-style:normal;color:var(--muted)}.tch b{font-size:12px;color:#ffd21a}.tch.done{opacity:.6}.tch.done i{color:var(--green)}.tch.done span{text-decoration:line-through}
+.today small{display:block;margin-top:8px;font-size:11px;color:var(--muted)}
+@media(max-width:1000px){.today{display:none}}
+#hub .card.hubc{position:relative;width:min(720px,94vw);max-height:88vh;overflow-y:auto;text-align:left}
+#hub .x{position:absolute;right:14px;top:12px;width:38px;height:38px;border-radius:50%;border:0;background:#262833;font-size:16px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.chips button{min-height:38px;padding:0 13px;border-radius:19px;border:2px solid #2a2c36;background:#17181f;font-weight:700;font-size:14px;display:inline-flex;align-items:center;gap:6px}
+.chips button.on{border-color:var(--red);background:#2a1214}.chips button.locked{opacity:.55}
+.chips .lk{font-style:normal;font-size:11px;color:#ffd21a}.vdot{display:inline-block;width:12px;height:12px;border-radius:50%;border:1px solid #fff4}
+.hcard{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:11px 13px;border-radius:11px;background:#17181f;border:2px solid #24262f;margin:7px 0}
+.hcard span{color:var(--muted);font-size:13px;text-align:right}.hcard em{grid-column:1/-1;font-style:normal;color:#ffd21a;font-size:13px}.hcard.done{border-color:#1f6b3d}.hcard.done span{color:var(--green)}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.badge{padding:12px;border-radius:12px;background:#14151b;border:2px solid #22242c;text-align:center;opacity:.45;filter:grayscale(1)}
+.badge.got{opacity:1;filter:none;border-color:#6b5414;background:linear-gradient(160deg,#241e10,#15151b)}
+.badge i{display:block;font-style:normal;font-size:30px}.badge b{display:block;font-size:14px;margin-top:4px}.badge small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+.pstats.big{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}
+.lbt{width:100%}.lbt td:last-child{text-align:right}.lbt.sm td{padding:5px 6px;font-size:13px}
+.ghb{min-height:32px;padding:0 10px;border-radius:8px;border:0;background:#1a3a5a;color:#bfe3ff;font-weight:700;font-size:12px}
+.lbsel{max-height:94px;overflow-y:auto}
+/* results rewards */
+.rew{margin:18px 0 4px;padding:14px 16px;border-radius:14px;background:linear-gradient(160deg,#1b1610,#121218);border:1px solid #4a3a14;text-align:left;animation:rowIn .5s .8s both}
+.rwhead{display:flex;justify-content:space-between;align-items:baseline}.rwhead b{font:italic 900 26px/1 "Titillium Web",sans-serif;color:#ffd21a}.rwhead span{font-weight:800;color:var(--muted)}
+.rwls{margin-top:10px;display:grid;gap:3px}.rwl{display:flex;justify-content:space-between;font-size:14px;color:#d8dae0}.rwl b{color:#ffd21a}
+.rwup{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:linear-gradient(90deg,#e10600,#ff7a00);font:italic 900 22px/1 "Titillium Web",sans-serif;animation:pop .5s 1.6s both}
+.rwup small{display:block;font:700 13px/1.3 "Titillium Web",sans-serif;margin-top:4px}
+.rwch{display:flex;justify-content:space-between;margin-top:8px;padding:7px 10px;border-radius:8px;background:#11301e;color:#9ff0bf;font-weight:700;font-size:14px}
+.rwachs{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}.rwach{padding:6px 10px;border-radius:9px;background:#2d2410;border:1px solid #6b5414;font-weight:800;font-size:14px}.rwach small{margin-left:6px;color:#ffd21a;font-size:12px}
+.rwriv{margin-top:9px;padding:8px 11px;border-radius:9px;background:#2a1418;color:#ffc2c8;font-size:14px}
+@keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.06)}100%{transform:scale(1);opacity:1}}
+#resTbl tr.ko td{color:#ff8a8a}#resTbl tr.ko td:first-child{box-shadow:inset 3px 0 #e10600}
+.medals{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 12px}.medals div{padding:9px;border-radius:10px;background:#16171e;border:2px solid #24262f;opacity:.55}.medals div.got{opacity:1;border-color:#6b5414}.medals b{display:block}.medals span{color:var(--muted);font-size:13px}
+.cbat{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.cbat>div{padding:10px 12px;border-radius:10px;background:#16171e}.cbat small{display:block;font-size:11px;letter-spacing:.1em;color:var(--muted);font-weight:800}.cbat b{font-size:15px}
+/* garage */
+.gtabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:14px 0 6px;padding:4px;border-radius:12px;background:#121318}
+.gtabs button{min-height:40px;border:0;border-radius:9px;background:transparent;font-weight:800;font-size:14px;color:var(--muted)}.gtabs button.on{background:#262833;color:#fff;box-shadow:inset 0 -3px var(--red)}
+.upg{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:12px;border-radius:12px;background:#16171e;border:2px solid #22242c;margin:8px 0}
+.upg small{display:block;color:var(--muted);font-size:13px}.upg button{min-height:42px;padding:0 14px;border-radius:9px;border:0;background:var(--red);font-weight:800;font-size:14px}.upg button.dis,.upg button:disabled{background:#2a2c36;color:var(--muted)}
+.pips{display:flex;gap:4px;margin-top:7px}.pips i{width:22px;height:6px;border-radius:3px;background:#2a2c36}.pips i.on{background:linear-gradient(90deg,#e10600,#ffb020)}
+.pal{display:flex;flex-wrap:wrap;gap:6px}.pal button{width:34px;height:34px;border-radius:50%;border:3px solid #0000;box-shadow:inset 0 0 0 1px #fff3}.pal button.on{border-color:#fff}
+.cpick{position:relative;width:34px;height:34px;border-radius:50%;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);display:grid;place-items:center;font-weight:900;cursor:pointer;overflow:hidden}
+.cpick input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}.cpick span{pointer-events:none;text-shadow:0 1px 3px #000}
+/* career */
+.cnew h3,#careerBox h3,#evBox h3{margin:14px 0 8px}
+.coffers{display:grid;gap:8px}
+.coffer{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 10px;text-align:left;padding:13px 14px;border-radius:12px;border:2px solid #262833;background:linear-gradient(90deg,color-mix(in srgb,var(--tc) 22%,#15161c),#15161c 70%);box-shadow:inset 4px 0 var(--tc);margin:6px 0}
+.coffer small{grid-column:1;color:var(--muted);font-size:13px}.coffer em{grid-row:1/3;grid-column:2;font-style:normal;font-weight:800;padding:8px 14px;border-radius:8px;background:var(--red)}
+.coffer.static span{grid-row:1/3;grid-column:2;display:flex;gap:6px}.coffer.static button{min-height:38px;padding:0 12px;border-radius:8px;border:0;background:#262833;font-weight:800}.coffer.static button[data-acc]{background:var(--green);color:#04210f}
+.cteam{padding:14px 16px;border-radius:14px;background:linear-gradient(120deg,color-mix(in srgb,var(--tc) 35%,#14151b),#14151b 75%);box-shadow:inset 5px 0 var(--tc)}
+.cteam small{font-weight:800;letter-spacing:.14em;font-size:11px;color:#ddd}.cteam b{display:block;font:italic 900 24px/1.1 "Titillium Web",sans-serif;margin:4px 0}.cteam span{color:#d0d3da;font-size:13px}
+.cgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}.cgrid>div{padding:9px 10px;border-radius:10px;background:#16171e}.cgrid small{display:block;font-size:11px;color:var(--muted);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cgrid b{display:block;font:italic 900 22px/1.1 "Titillium Web",sans-serif}.cgrid span{font-size:12px;color:var(--muted)}
+@media(max-width:520px){.cgrid{grid-template-columns:repeat(2,1fr)}}
+.chist{display:flex;flex-wrap:wrap;gap:5px}.chist span{padding:5px 8px;border-radius:8px;background:#16171e;text-align:center;min-width:52px}.chist small{display:block;font-size:10px;color:var(--muted)}.chist b.w{color:#ffd21a}.chist b.p{color:#c9ced6}
+.clog{margin:0;padding-left:18px;color:#c8cbd3;font-size:13px}.linkbtn{margin-top:12px;border:0;background:none;color:#ff8a8a;font-weight:700;text-decoration:underline;padding:6px 0}
+.evs{display:grid;grid-template-columns:1fr 1fr;gap:8px}.evs button{text-align:left;padding:12px;border-radius:12px;border:2px solid #262833;background:#15161c;display:grid;gap:3px}
+.evs button.on{border-color:var(--red);background:#22121a}.evs i{font-style:normal;font-size:22px}.evs small{color:var(--muted);font-size:12px;line-height:1.3}.evs em{font-style:normal;color:#ffd21a;font-size:12px;font-weight:800}
+.wk{padding:14px 16px;border-radius:14px;background:linear-gradient(140deg,#1d1730,#14151b);border:1px solid #3a2e66}.wk small{font-weight:800;letter-spacing:.14em;font-size:11px;color:#b9a8ff}
+.wk>b{display:block;font:italic 900 30px/1.1 "Titillium Web",sans-serif;margin:4px 0}.wk>span{color:#cfd2da;font-size:14px}.wkme{margin-top:10px;font-size:15px}.lbmini{margin-top:10px}
+/* driver card badges */
+.pcb{display:flex;gap:4px;align-items:center;margin-top:8px;flex-wrap:wrap;position:relative}.pcb i{font-style:normal;font-size:18px}.pcb em{font-style:normal;font-size:12px;opacity:.8}
+.lvt{font:italic 900 12px/1 "Titillium Web",sans-serif;padding:4px 6px;border-radius:5px;background:#ffd21a;color:#111;margin-right:3px}
+.chipb{display:flex;gap:2px;align-items:center;margin-left:auto}.chipb i{font-style:normal;font-size:14px}.chipb em{font-style:normal;font-size:11px;color:var(--muted)}
+@media(max-width:640px){.chipb i,.chipb em{display:none}}
+/* session label in the HUD */
+#sessT{position:absolute;left:50%;top:14px;transform:translateX(-50%);display:flex;gap:10px;align-items:baseline;padding:7px 14px;border-radius:10px;background:rgba(10,10,14,.72);border:1px solid var(--line);pointer-events:none;z-index:3}
+#sessT b{font:italic 900 14px/1 "Titillium Web",sans-serif;letter-spacing:.12em;color:#ffd21a}#sessT span{font:italic 900 20px/1 "Titillium Web",sans-serif}#sessT small{color:var(--muted);font-weight:700}
+body.cine #sessT{display:none}
+/* login streak pop-up */
+.spop{position:fixed;left:0;right:0;margin:0 auto;width:max-content;max-width:90vw;top:18px;z-index:60;padding:12px 18px;border-radius:14px;background:linear-gradient(90deg,#3a1a06,#1a1208);border:1px solid #a8541a;box-shadow:0 10px 40px #000a;text-align:center;animation:pop .5s both}
+.spop b{display:block;font:italic 900 22px/1 "Titillium Web",sans-serif}.spop span{font-weight:700;color:#ffd9a8}.spop small{display:block;margin-top:4px;color:#ffd21a;font-weight:800}.spop.out{opacity:0;transition:opacity .7s}
+/* photo mode */
+body.photo #hud,body.photo #touch,body.photo #tv{display:none!important}
+#photo{position:fixed;right:16px;top:16px;bottom:16px;width:300px;z-index:40;display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:16px;background:rgba(10,10,14,.82);backdrop-filter:blur(8px);border:1px solid var(--line);overflow-y:auto}
+#photo.min{display:none}.phbar b{font:italic 900 20px/1 "Titillium Web",sans-serif;letter-spacing:.06em}.phbar small{display:block;color:var(--muted);font-size:12px;margin-top:5px;line-height:1.35}
+.psl{display:grid;gap:3px;font-size:13px;font-weight:700;color:#d6d8de}.psl input{width:100%;accent-color:#e10600}
+.phbtns{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:auto}.phbtns button{min-height:42px;border-radius:9px;border:0;background:#262833;font-weight:800}.phbtns .pri{background:var(--red);grid-column:1/-1;min-height:48px;font-size:16px}
+@media(max-width:640px){#photo{left:8px;right:8px;top:auto;width:auto;max-height:46vh;bottom:8px}}
+@media(max-width:640px){
+ .hubbar{margin:0 14px 8px;gap:5px;flex-wrap:nowrap}.lvb{min-width:0;flex:1 1 auto}.lvb>b{width:32px;height:32px;font-size:15px}.lvb small{display:none}
+ .hb{min-height:32px;padding:0 7px;font-size:12px}.hb .hbl{display:none}
+ .modes{gap:6px}.modes button{padding:8px 9px 7px}.modes button small{display:none}.modes button i{font-size:10px}.modes button b{font-size:15px}
+ .evs{grid-template-columns:1fr}.today{display:none}
+}
+@media(max-height:700px) and (max-width:640px){#mSum{display:none}}
+
 #menu .pn{display:flex;flex-direction:column;width:min(520px,100%);padding:0;overflow:hidden;background:linear-gradient(90deg,rgba(9,9,13,.97) 72%,rgba(9,9,13,.84))}
 .mtop{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:22px 24px 14px}
 .mtop h1{font-size:44px!important}
@@ -363,6 +468,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 </style>
 <div id="hud" class="hide">
  <div id="tower"></div>
+ <div id="sessT" class="hide"></div>
  <div id="timing"></div>
  <canvas id="map" width="380" height="380"></canvas>
  <div id="lights" class="hide"></div>
@@ -493,7 +599,11 @@ body.intro #lights,body.intro #msg{display:none}
  <div id="tvSkip"></div><div id="tvWait" class="hide"><small>LIGHTS OUT IN</small><b id="tvWaitN">5</b><span>Waiting for everyone's intro to finish</span></div><div id="tvFlash"></div></div>
 <div id="fin" class="hide"><div class="chq"></div><div class="finIn"><small>CHEQUERED FLAG</small><b id="finP"></b><span id="finS"></span></div></div>
 <div id="confetti"></div>
-<div id="pause" class="ov hide"><div class="card"><h2 id="pauseH">Paused</h2><p id="pauseInfo"></p><div class="btns"><button class="pri" id="bResume">Resume</button><button id="bReplay">Replay</button><button id="bRestart">Restart</button><button id="bQuit">Quit to menu</button></div></div></div>
+<div id="pause" class="ov hide"><div class="card"><h2 id="pauseH">Paused</h2><p id="pauseInfo"></p><div class="btns"><button class="pri" id="bResume">Resume</button><button id="bReplay">Replay</button><button id="bPhoto">Photo mode</button><button id="bSkip" class="hide">End practice</button><button id="bRestart">Restart</button><button id="bQuit">Quit to menu</button></div></div></div>
+<div id="photo" class="hide"><div class="phbar"><b>PHOTO MODE</b><small>Drag to orbit · scroll or pinch to zoom · WASD to move · Q/E down/up · H hides this · P saves</small></div><div id="phCtl"></div>
+ <div class="phbtns"><button id="phFocus">Auto focus</button><button id="phHide">Hide</button><button id="phExit">Exit</button><button id="phSave" class="pri">Save photo</button></div></div>
+<div id="hub" class="ov hide"><div class="card hubc"><button class="x" id="hubX" aria-label="Close">✕</button><h2>Driver hub</h2>
+ <div class="chips" id="hubTabs"><button data-t="chal">Challenges</button><button data-t="ach">Badges</button><button data-t="stats">Stats &amp; rival</button><button data-t="lb">Leaderboards</button></div><div id="hubBody"></div></div></div>
 <div id="results" class="ov hide"><div class="card"><h2 id="resT">Results</h2><p id="resS"></p><div id="resTbl"></div><div class="btns" id="resBtns"></div></div></div>
 <style>
 .card small.mu{color:var(--muted)}.card h3.sub{margin:20px 0 6px;font-size:16px}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
@@ -521,7 +631,11 @@ const TRACKS=[
  {name:'Paris',sub:'Riverside, long straight',th:'paris',s:1.15,pts:[[0,0],[500,0],[900,0],[1010,40],[1020,150],[940,200],[860,170],[780,120],[680,150],[620,250],[660,350],[580,440],[440,430],[340,340],[220,360],[130,470],[0,490],[-130,420],[-160,270],[-110,140],[-80,50]]},
  {name:'Tokyo',sub:'Tight and technical',th:'tokyo',s:1.2,pts:[[0,0],[320,0],[440,-50],[520,-170],[640,-210],[750,-140],[740,-20],[650,80],[700,210],[610,320],[470,310],[390,210],[270,240],[210,360],[70,390],[-60,310],[-40,190],[-130,110],[-110,30]]},
  {name:'London',sub:'Thames-side, technical',th:'london',s:1.1,pts:[[0,0],[450,0],[750,20],[880,120],[860,260],[720,300],[600,250],[480,300],[420,420],[300,480],[120,440],[20,360],[-120,380],[-220,300],[-200,160],[-110,80]]},
- {name:'Cairo',sub:'Fast desert sweepers',th:'cairo',s:1.1,pts:[[0,0],[600,0],[900,-40],[1050,60],[1000,220],[820,260],[700,380],[520,420],[380,330],[220,380],[60,320],[-80,220],[-120,90]]}
+ {name:'Cairo',sub:'Fast desert sweepers',th:'cairo',s:1.1,pts:[[0,0],[600,0],[900,-40],[1050,60],[1000,220],[820,260],[700,380],[520,420],[380,330],[220,380],[60,320],[-80,220],[-120,90]]},
+ {name:'Dubai',sub:'Marina night circuit',th:'dubai',s:1.1,pts:[[0,0],[700,0],[1000,0],[1100,60],[1110,180],[1010,240],[800,240],[700,300],[720,420],[640,500],[480,480],[380,380],[240,400],[120,480],[-40,440],[-120,320],[-110,160],[-80,50]]},
+ {name:'Rio',sub:'Bay of rocks, flowing',th:'rio',s:1.15,pts:[[0,0],[420,0],[620,30],[720,130],[680,260],[560,300],[500,400],[560,520],[460,620],[300,600],[220,480],[100,500],[-20,600],[-160,560],[-200,420],[-120,300],[-180,180],[-120,60]]},
+ {name:'Sydney',sub:'Harbour bridge loop',th:'sydney',s:1.1,pts:[[0,0],[500,0],[800,-20],[940,60],[960,200],[860,300],[700,280],[600,360],[640,480],[540,560],[380,520],[300,400],[160,420],[40,520],[-100,480],[-160,340],[-100,220],[-160,120],[-110,40]]},
+ {name:'Riviera',sub:'Harbour streets, tight',th:'riviera',s:1.15,pts:[[0,0],[300,0],[400,40],[430,140],[360,220],[380,320],[480,380],[470,480],[360,520],[240,460],[160,520],[40,500],[-20,400],[60,300],[-20,220],[-120,240],[-180,160],[-150,60]]}
 ];
 // the cars you can buy; s = performance multipliers used by the physics
 const CARS=[
@@ -538,7 +652,12 @@ const THEMES={
  paris:{forest:0.5,water:'river',lm:'lattice',city:{n:380,lo:18,hi:30,dt:30,mix:0.04,col:[0xe8dcc4,0xe2d4bc,0xd9cbb2],roof:true,far:14}},
  tokyo:{forest:0.4,lm:'pagoda',fuji:true,sakura:true,neon:true,city:{n:480,lo:30,hi:150,dt:240,mix:0.6,col:[0x9aa3ad,0xc4c7cc,0x7a8290]}},
  london:{forest:0.5,water:'river',lm:'clock',city:{n:340,lo:15,hi:55,dt:280,mix:0.25,col:[0x9a5a46,0xa8a090,0x7c4a3c]}},
- cairo:{forest:0,palms:true,sand:true,lm:'pyramids',city:{n:170,lo:8,hi:24,dt:40,mix:0,col:[0xd2b48a,0xc9a878,0xe0c9a0]}}};
+ cairo:{forest:0,palms:true,sand:true,lm:'pyramids',city:{n:170,lo:8,hi:24,dt:40,mix:0,col:[0xd2b48a,0xc9a878,0xe0c9a0]}},
+ dubai:{forest:0,palms:true,sand:true,water:'sea',lm:'sail',neon:true,city:{n:300,lo:40,hi:190,dt:420,mix:0.85,col:[0xc8ccd2,0xd8cdb8,0x9aa6b4]}},
+ rio:{forest:0.55,palms:true,water:'sea',lm:'sugarloaf',city:{n:300,lo:12,hi:60,dt:110,mix:0.3,col:[0xf0e6d2,0xe8c8a8,0xd4d8cc]}},
+ sydney:{forest:0.45,water:'sea',lm:'harbour',city:{n:330,lo:20,hi:120,dt:260,mix:0.5,col:[0xb8b4a8,0xc8c0b0,0x8a96a4]}},
+ riviera:{forest:0.35,palms:true,water:'sea',lm:'riviera',city:{n:340,lo:14,hi:40,dt:70,mix:0.15,col:[0xf2e2c4,0xe9cfae,0xf4ecdc],roof:true}}};
+CARS.push({id:'ph',name:'Apex Phantom',maker:'Apex',price:75000,c:0x15161a,a:0xc9a13b,s:{pw:1.08,grip:1.065,cd:0.965,brk:1.06,ers:1.09,wear:0.9},blurb:'Unlocked at level 10. The quickest car you can own.'});
 const DEFSPEC={pw:1,grip:1,cd:1,brk:1,ers:1,wear:1};
 const LIVERIES=[[0xf2f2f2,0xe10600],[0xe10600,0xf2f2f2],[0x111114,0xffd21a],[0x0a3d91,0xffb020],[0x00a19c,0x111114],[0xff5fa2,0x1b1b1b],[0x6a2bd8,0x2bd4c4],[0x2c8a3a,0xf2f2f2]];
 // invented teams in the style of a real F1 grid: entry name, title sponsor, livery pattern (st), satin or gloss paint, third livery colour (k)
@@ -666,7 +785,7 @@ let T=null;
 function smooth(a,r){const n=a.length,o=new Float32Array(n);for(let i=0;i<n;i++){let s=0;for(let k=-r;k<=r;k++)s+=a[(i+k+n)%n];o[i]=s/(2*r+1)}return o}
 function trackCurve(def){return new THREE.CatmullRomCurve3(def.pts.map(p=>new THREE.Vector3(p[0]*def.s,0,p[1]*def.s)),true,'centripetal')}
 function buildTrack(ti){
- if(T&&T.group){scene.remove(T.group);T.group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&o.material.dispose&&!o.material.shared)o.material.dispose()})}
+ if(T&&T.group){scene.remove(T.group);T.group.traverse(o=>{if(o.geometry)o.geometry.dispose();const mm=Array.isArray(o.material)?o.material:o.material?[o.material]:[];for(const m of mm){if(!m||m.shared||!m.dispose)continue;for(const k of['map','emissiveMap','alphaMap'])if(m[k]&&m[k].dispose&&!m[k].shared)m[k].dispose();m.dispose()}})}
  const def=TRACKS[ti],curve=trackCurve(def),L=curve.getLength(),n=Math.round(L/3);
  let P=curve.getSpacedPoints(n);P.pop();
  let px=new Float32Array(n),pz=new Float32Array(n);
@@ -953,6 +1072,50 @@ function buildDestination(G,TH,cx,cz,Rt,u,along,r1,PS,di){
   for(let k=0;k<5;k++){const w=14-k*2.2,y=3+k*9.5;add(new THREE.BoxGeometry(w,7,w),red,0,y+3.5,0);const rf=add(new THREE.ConeGeometry(w*0.95,4,4).rotateY(Math.PI/4),roof,0,y+8.5,0);rf.scale.y=0.7;addGlow(lx+w*0.6,y+6,lz,4,0xff8a3a)}
   add(new THREE.CylinderGeometry(0.4,0.6,14,8),gold,0,57,0);T.glowMats.push([red,0x5a1008])}
  if(TH.lm==='pyramids'){const sm=M(0xd4b483,{flatShading:true,roughness:1});for(const [r,h,x,z] of[[115,139,0,0],[107,136,-260,180],[52,65,-430,330]]){const py=add(new THREE.ConeGeometry(r,h,4).rotateY(Math.PI/4),sm,x,h/2,z);py.castShadow=false}T.glowMats.push([sm,0x3a2a14])}
+ const bake=(tmp,par)=>{tmp.updateMatrixWorld(true);const by=new Map();tmp.traverse(o=>{if(!o.isMesh)return;let g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();g.applyMatrix4(o.matrixWorld);if(!by.has(o.material))by.set(o.material,[]);by.get(o.material).push(g)});
+  for(const [m,gs] of by){let n=0;gs.forEach(g=>n+=g.attributes.position.count);const pos=new Float32Array(n*3),nor=new Float32Array(n*3);let k=0;gs.forEach(g=>{if(!g.attributes.normal)g.computeVertexNormals();pos.set(g.attributes.position.array,k*3);nor.set(g.attributes.normal.array,k*3);k+=g.attributes.position.count;g.dispose()});
+   const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.BufferAttribute(pos,3));bg.setAttribute('normal',new THREE.BufferAttribute(nor,3));const mesh=new THREE.Mesh(bg,m);mesh.castShadow=true;mesh.receiveShadow=true;par.add(mesh)}};
+ if(TH.lm==='sail'){const wh=M(0xf4f6f8,{roughness:.35,metalness:.1}),gl=M(0x6d8fb0,{roughness:.1,metalness:.6}),st=M(0xd8d2c4);
+  add(new THREE.CylinderGeometry(70,78,6,32),M(0xd9c79c),0,3,0); // island
+  const sail=new THREE.Shape();sail.moveTo(0,0);sail.quadraticCurveTo(62,90,8,320);sail.lineTo(-4,320);sail.lineTo(-4,0);sail.closePath();
+  const sg=new THREE.ExtrudeGeometry(sail,{depth:34,bevelEnabled:false});sg.translate(-20,0,-17);const sm=add(sg,wh,0,6,0);
+  const back=add(new THREE.BoxGeometry(10,330,40),gl,-26,171,0);add(new THREE.CylinderGeometry(1,2.4,40,8),st,-14,355,0);add(new THREE.CylinderGeometry(22,22,4,24),wh,30,200,0); // helipad
+  T.glowMats.push([wh,0x40506a]);addGlow(lx,330,lz,30,0xffffff);
+  // the needle-like tower beyond the circuit
+  const far=Math.hypot(cx-lx,cz-lz)+Rt+520,tw=new THREE.Group();tw.position.set(180,0,far);L.add(tw);
+  const tg=M(0x9fb4c8,{roughness:.12,metalness:.75});for(const [y0,h,r] of[[0,170,34],[170,150,26],[320,140,19],[460,120,12],[580,90,7],[670,110,2.5]]){const o=new THREE.Mesh(new THREE.CylinderGeometry(r*0.82,r,h,6),tg);o.position.y=y0+h/2;o.castShadow=true;tw.add(o)}
+  for(let k=0;k<3;k++){const w=new THREE.Mesh(new THREE.BoxGeometry(9,300-k*70,26),tg);w.position.set(Math.cos(k*2.094)*30,150-k*35,Math.sin(k*2.094)*30);w.rotation.y=-k*2.094;tw.add(w)}
+  T.glowMats.push([tg,0x203040]);L.updateMatrixWorld();const tp=tw.localToWorld(new THREE.Vector3(0,0,0));T.lmPos.push([tp.x,tp.z,120]);addGlow(tp.x,770,tp.z,24,0xff3030)}
+ if(TH.lm==='sugarloaf'){const rock=M(0x6f6a62,{roughness:.95,flatShading:true}),grn=M(0x3e6a35,{roughness:1,flatShading:true});
+  const dome=(h,r,x,z)=>{const pts=[];for(let i=0;i<=14;i++){const t=i/14,y=h*Math.pow(t,0.9);pts.push(new THREE.Vector2(r*Math.pow(1-t,0.55)*(1-0.12*Math.sin(t*9))+0.5,y))}const g=new THREE.LatheGeometry(pts,26);g.scale(1,1,0.82);
+   const p=g.attributes.position,c=[],cc=new THREE.Color();for(let i=0;i<p.count;i++){const y=p.getY(i);cc.setHex(y<h*0.3?0x3f5f33:y<h*0.55?0x56604a:0x5d5a55);c.push(cc.r,cc.g,cc.b)}g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));g.computeVertexNormals();
+   const o=add(g,M(0xffffff,{vertexColors:true,roughness:.95,flatShading:true}),x,-4,z);o.castShadow=false;return o};
+  dome(240,120,0,0);dome(130,95,-230,90);dome(90,140,160,-60);
+  const cab=M(0x222222);add(link([-230,126,90],[0,236,0],0.5),cab);const car=add(new THREE.BoxGeometry(5,4,4),M(0xd04030),-115,190,45);
+  // green hills along the far side of the bay
+  for(let k=0;k<6;k++){const h=160+r1()*260,r=260+r1()*200,[hx,hz]=along(-(Rt+700+r1()*500),(r1()-.5)*2400),m=new THREE.Mesh(new THREE.ConeGeometry(r,h,12,3),grn);m.position.set(hx,h/2-10,hz);G.add(m);T.lmPos.push([hx,hz,r*0.9])}
+  T.glowMats.push([rock,0x201c18]);addGlow(lx,240,lz,20,0xffe0a0)}
+ if(TH.lm==='harbour'){const steel=M(0x8a9098,{roughness:.5,metalness:.6}),stone=M(0xb9ae98),shell=M(0xf6f3ea,{roughness:.3}),base=M(0xc9a27a);
+  // arch bridge, merged into a few meshes
+  const BR=new THREE.Group(),addB=(geo,m,x,y,z)=>add(geo,m,x,y,z,BR);const span=460,rise=120,N=24;for(let s of[-1,1]){let prev=null;for(let i=0;i<=N;i++){const t=i/N,x=-span/2+t*span,y=30+Math.sin(t*Math.PI)*rise,p=[x,y,s*10];if(prev)addB(link(prev,p,2.2),steel);
+    if(i%2===0&&i>0&&i<N)addB(link([x,y,s*10],[x,30,s*10],0.6),steel);prev=p}}
+  for(let i=0;i<=N;i+=2){const x=-span/2+i/N*span,y=30+Math.sin(i/N*Math.PI)*rise;addB(link([x,y,-10],[x,y,10],0.8),steel)}bake(BR,L);
+  add(new THREE.BoxGeometry(span+240,3,26),M(0x5a5e66),0,30,0);for(const sx of[-1,1]){add(new THREE.BoxGeometry(30,60,34),stone,sx*(span/2+18),30,0);add(new THREE.BoxGeometry(24,26,28),stone,sx*(span/2+18),72,0)}
+  // concert hall with sail roofs on its own point
+  const hall=new THREE.Group();hall.position.set(span/2+190,0,170);L.add(hall);const pb=new THREE.Mesh(new THREE.BoxGeometry(150,12,90),base);pb.position.y=6;hall.add(pb);
+  for(const [x,s,h,rz] of[[-50,1,62,0.25],[-15,0.9,54,0.25],[18,0.75,44,0.25],[50,0.62,34,0.2],[-40,-0.7,40,-0.2]]){const g=new THREE.SphereGeometry(40,24,12,0,Math.PI,0,Math.PI/2);g.scale(0.55,h/40,1);const o=new THREE.Mesh(g,shell);o.position.set(x,12,s>0?-12:20);o.rotation.set(0,Math.PI/2,rz*Math.sign(s));o.castShadow=true;hall.add(o)}
+  T.glowMats.push([shell,0x6a6050]);T.glowMats.push([steel,0x3a3020]);addGlow(lx,150,lz,30,0xfff0d0)}
+ if(TH.lm==='riviera'){const wht=M(0xf2f2f0,{roughness:.4}),hull=M(0xfafafa,{roughness:.25,metalness:.1}),dk=M(0x2b3440,{roughness:.2,metalness:.4}),wood=M(0x9a6a40),stone=M(0xa89c86);
+  // breakwater and lighthouse
+  add(new THREE.BoxGeometry(520,6,16),stone,0,3,0);const lh=add(new THREE.CylinderGeometry(5,7,46,16),wht,250,26,0);add(new THREE.CylinderGeometry(7.5,7.5,4,16),M(0xc0392b),250,50,0);const lamp=M(0xfff2c0,{emissive:0x000000});add(new THREE.CylinderGeometry(4,4,6,12),lamp,250,55,0);T.glowMats.push([lamp,0xffe080]);addGlow(lx,56,lz,20,0xffe8a0);
+  // a harbour full of yachts between the breakwater and the circuit
+  const YT=new THREE.Group();let placed=0;for(let k=0;k<160&&placed<38;k++){const x=(r1()-.5)*560,z=40+r1()*320,w=L.localToWorld(new THREE.Vector3(x,0,z));if(!inWater(w.x,w.z)||distToTrack(w.x,w.z)<WALL+30)continue;placed++;
+   const len=18+r1()*30,y=new THREE.Group();y.position.set(x,0.6,z);y.rotation.y=(r1()-.5)*0.4;YT.add(y);
+   const hg=new THREE.CylinderGeometry(len*0.17,len*0.12,len,10,1,false,0,Math.PI).rotateZ(Math.PI/2).rotateY(Math.PI/2);const h=new THREE.Mesh(hg,hull);h.rotation.x=Math.PI;h.position.y=1.2;y.add(h);
+   for(let d=0;d<(len>32?3:2);d++){const b=new THREE.Mesh(new THREE.BoxGeometry(len*0.25*(1-d*0.18),2.2,len*(0.55-d*0.14)),d%2?dk:wht);b.position.set(0,2.6+d*2.2,-len*0.06*d);y.add(b)}}bake(YT,L);
+  // steep hills behind the town
+  for(let k=0;k<7;k++){const h=260+r1()*340,r=300+r1()*240,[hx,hz]=along(-(Rt+520+r1()*420),(r1()-.5)*2200),m=new THREE.Mesh(new THREE.ConeGeometry(r,h,12,3),M(0x5d6a48,{flatShading:true,roughness:1}));m.position.set(hx,h/2-10,hz);G.add(m);T.lmPos.push([hx,hz,r*0.9])}
+  T.glowMats.push([wht,0x50483a])}
  if(TH.fuji){const f=new THREE.ConeGeometry(2600,1700,48,10),p=f.attributes.position,col=[],c=new THREE.Color();for(let i=0;i<p.count;i++){const y=p.getY(i)+850;c.setHex(0x5c6c80);if(y>1150)c.lerp(new THREE.Color(0xf2f5f8),clamp((y-1150)/120,0,1));col.push(c.r,c.g,c.b)}f.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
   const fm=new THREE.Mesh(f,new THREE.MeshLambertMaterial({vertexColors:true}));const [fx,fz]=along(4700,600);fm.position.set(fx,780,fz);G.add(fm)}
  // city skyline
@@ -1040,6 +1203,9 @@ function livery(st,x,z,yn,cM,cA,cC,cS){const ax=Math.abs(x);
  if(st===0){const c0=0.45+(0.35-z)*0.11;if(ax>0.16&&z<0.95&&z>-1.75&&Math.abs(yn-c0)<0.07)return cA}
  else if(st===1){if(yn<0.52&&z<1.05&&z>-2.1)return Math.abs(yn-0.5)<0.025?cA:cS}
  else if(st===2){if(z<-0.95)return cA;if(z>0.3&&z<0.95&&yn>0.8)return cA}
+ else if(st===4){if(yn>0.6&&z<2.2)return cA}
+ else if(st===5){if(yn>0.55&&z>-1.9&&z<1.0&&Math.abs(ax-(1.0-z)*0.09)<0.05)return cA}
+ else if(st===6){if(ax>0.12&&z<1.2&&z>-2&&Math.abs(yn+z*0.16-0.62)<0.07)return cA}
  else{if(z>0.85&&yn>0.55&&ax<(z-0.85)*0.17+0.03)return cA;if(ax>0.2&&z<0.6&&z>-1.3&&Math.abs(yn-0.42)<0.05)return cA}
  return cM}
 // sponsor and name decals, drawn once per text and colour
@@ -1114,7 +1280,7 @@ const NUMS={You:7};for(const k in DRV)NUMS[k]=DRV[k][2];setTimeout(applyProfile,
 function makeCar(team,ghost,num,compound,tcamY){const __r=1;
  if(!CG)CG=buildCG();
  const edgeM=ghost?null:new THREE.MeshStandardMaterial({color:lumOf(team.a)>0.3&&team.a!==team.c?team.a:0xd4ff1e,emissive:lumOf(team.a)>0.3&&team.a!==team.c?team.a:0xd4ff1e,emissiveIntensity:.35,roughness:.4}),secM=ghost?null:new THREE.MeshStandardMaterial({map:decalTex(team.sp2||'KINETIQ','#ffffff'),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,roughness:.45});
- const g=new THREE.Group(),key=team.c+'-'+team.a+'-'+(team.st|0)+'-'+team.k,bg=bodyCache[key]||(bodyCache[key]=loftBody(team.c,team.a,team.st,team.k)),mt=team.matte?{roughness:.5,clearcoat:.25,clearcoatRoughness:.4,metalness:.12}:{roughness:.24,clearcoat:1,clearcoatRoughness:.04,metalness:.3};
+ const g=new THREE.Group(),key=team.c+'-'+team.a+'-'+(team.st|0)+'-'+team.k,bg=bodyCache[key]||(bodyCache[key]=loftBody(team.c,team.a,team.st,team.k)),mt=finishMat(team.fin)||(team.matte?{roughness:.5,clearcoat:.25,clearcoatRoughness:.4,metalness:.12}:{roughness:.24,clearcoat:1,clearcoatRoughness:.04,metalness:.3});
  const gm=ghost?new THREE.MeshBasicMaterial({color:team.c,transparent:true,opacity:.3,depthWrite:false}):null;
  const bodyM=gm||new THREE.MeshPhysicalMaterial(Object.assign({vertexColors:true,envMapIntensity:.85,side:THREE.DoubleSide},mt));
  const main=gm||new THREE.MeshPhysicalMaterial(Object.assign({color:team.c,envMapIntensity:.85,side:THREE.DoubleSide},mt));
@@ -1122,7 +1288,7 @@ function makeCar(team,ghost,num,compound,tcamY){const __r=1;
  const cb=gm||matCarbon,bk=gm||matBlack;
  const add=(geo,m,par,x,y,z,sh)=>{const o=new THREE.Mesh(geo,m);o.position.set(x||0,y||0,z||0);if(sh&&!ghost)o.castShadow=true;(par||g).add(o);return o};
  add(bg,bodyM,g,0,0,0,1);add(CG.cb,cb,g,0,0,0,1);add(CG.bk,bk);add(CG.mn,main);add(CG.halo,gm||matHalo,g,0,0,0,1);
- const helmet=add(CG.helmet,acc,g,0,0.74,0.24,1);helmet.userData.visor=add(CG.visor,bk);
+ const helmet=add(CG.helmet,team.me&&!ghost?playerHelmetMat():acc,g,0,0.74,0.24,1);helmet.userData.visor=add(CG.visor,bk);
  const fw=[],fwF=[];
  [1,-1].forEach((s,si)=>{const h=new THREE.Group();h.position.set(s*0.45,0.08,2.6);g.add(h);
   add(CG.fwMain[si],cb,h,-s*0.45,-0.08,-2.6,1);add(CG.fwEnd[si],cb,h,-s*0.45,-0.08,-2.6);if(!ghost){add(CG.fwEdge[si],edgeM,h,-s*0.45,-0.08,-2.6);const dq=add(CG.decFWT,secM,h,s*0.05,0.036,0.2)}
@@ -1158,7 +1324,7 @@ function makeCar(team,ghost,num,compound,tcamY){const __r=1;
   if(!ghost){add(f?CG.rf:CG.rr,matRim,sp);bands.push(add(CG.band,band,sp,Math.sign(x)*(w/2+0.004)));add(CG.disc,glowM,st,Math.sign(x)*(w/2-0.09))}
   wheels.push(sp);sts.push(st);if(f)steers.push(st)}
  scene.add(g);
- g.rotation.order='YXZ';return{g,sw:g.userData.sw,scr:g.userData.scr,wheels,steers,sts,bands,glowM,rlGlow,rlRef,fw,fwF,fwOff:[false,false],rw,rwF,rwOff:false,rl,helmet,mats:[main,acc,bodyM,glowM].concat(g.userData.dmats||[]),aero:0}
+ g.rotation.order='YXZ';return{g,sw:g.userData.sw,scr:g.userData.scr,wheels,steers,sts,bands,glowM,rlGlow,rlRef,fw,fwF,fwOff:[false,false],rw,rwF,rwOff:false,rl,helmet,mats:[main,acc,bodyM,glowM].concat(g.userData.dmats||[],helmet.material!==acc?[helmet.material]:[]),aero:0}
 }
 const DEB=[];
 function spawnDebris(obj,c){obj.updateWorldMatrix(true,true);const d=obj.clone();obj.matrixWorld.decompose(d.position,d.quaternion,d.scale);d.visible=true;scene.add(d);
@@ -1274,7 +1440,7 @@ function simRefLap(){const key=S.track+'-'+(G.wet>0.62?'W':G.wet>0.28?'I':'D');i
  G.cars=sv.cars;G.time=sv.time;P=sv.P;G.mode=sv.mode;G.vsc=sv.vsc;G.sim=false;return simCache[key]=res}
 function qualiField(){const ref=simRefLap(),base=[0.86,0.935,0.985][S.diff],rows=[];
  const perf=s=>0.6*s.grip+0.4*Math.cbrt(s.pw*Math.pow(s.ers,0.4)/s.cd);
- TEAMS.forEach((t,ti)=>{if(ti!==PT)[0,1].forEach(q=>{const i=ti*2+q,nm=DRIVERS[i],sk=base+((i*37)%7-3)*0.005;rows.push({name:nm,team:t,t:ref/(Math.pow(sk,0.85)*perf(t.car.s))*(1+(rnd()-.5)*0.012)})})});
+ TEAMS.forEach((t,ti)=>{if(ti!==PT)[0,1].forEach(q=>{const i=ti*2+q;if(XS&&XS.skip===i)return;const nm=DRIVERS[i],sk=base+((i*37)%7-3)*0.005;rows.push({name:nm,team:t,t:ref/(Math.pow(sk,0.85)*perf(t.car.s))*(1+(rnd()-.5)*0.012)})})});
  rows.push({name:'You',team:TEAMS[PT],t:G.qTime,me:true});
  rows.sort((a,b)=>(a.t==null)-(b.t==null)||a.t-b.t);return rows}
 
@@ -1310,7 +1476,7 @@ function setupSession(mode,grid,mp){
   cars.forEach((c,s)=>{const gp=gridPos(s);placeAt(c,gp.i,(s%2?-1:1)*3.4,gp.back,0);c.x=gp.x;c.z=gp.z});
   G.cars=cars;G.laps=mp.laps;G.state='lights';G.lightsT=0;G.outAt=mp.out;
  }else{
-  const pool=[];TEAMS.forEach((t,ti)=>{if(ti!==PT)pool.push([t,DRIVERS[ti*2]],[t,DRIVERS[ti*2+1]])});
+  const pool=[];TEAMS.forEach((t,ti)=>{if(ti!==PT){pool.push([t,DRIVERS[ti*2]]);if(!(XS&&XS.skip===ti*2+1))pool.push([t,DRIVERS[ti*2+1]])}});
   let cars=pool.map(([t,nm])=>newCar(t,nm,nm.slice(0,3).toUpperCase(),false));
   const base=[0.9,0.945,0.985][S.diff],gmD=[1.0,1.05,1.1][S.diff];
   cars.forEach((c,i)=>{c.skill=Math.min(1,base+((i*37)%7-3)*0.004);c.gm=gmD});
@@ -1550,7 +1716,7 @@ function ai(c,dt){
  if(c.ovtOK&&c.ovtE>0&&!c.ovtOn&&gap<1.0&&straight&&!(G.vsc>0))c.ovtOn=true;
  c.boost=c.in.thr>0.9&&v>35&&((gap<0.8&&c.soc>1.2)||(b&&bd/Math.max(v,20)<0.5&&c.soc>1.6));
 }
-function launch(c,vy,wr,wp,wh){if(c.air||c.remote)return;c.air={y:0,vy:Math.min(vy,10),r:0,p:0,wr,wp,wh,t:0,rest:false,hits:0};c.err=null;c.in.thr=0;c.in.brk=0;
+function launch(c,vy,wr,wp,wh){if(c.air||c.remote)return;if(c===P&&G.tk)G.tk.flipped=true;c.air={y:0,vy:Math.min(vy,10),r:0,p:0,wr,wp,wh,t:0,rest:false,hits:0};c.err=null;c.in.thr=0;c.in.brk=0;
  crashFX(c.x,0.4,c.z,c.vx,c.vz,1,c);
  if(S.dmg&&G.mode!=='demo'){hurt(c,'fw',0,1);hurt(c,'fw',1,1);hurt(c,'rw',0,1);const w=2+(Math.random()*2|0);hurt(c,'sus',w,1);
   if(c.m&&c.m.wheels[w]&&c.m.wheels[w].visible){spawnDebris(c.m.wheels[w],c);c.m.wheels[w].visible=false}}
@@ -1585,7 +1751,7 @@ function hurt(c,part,i,amt){if(!S.dmg||c.sim||c.remote||amt<=0||c.pit||c.dnf||G.
  if(Math.max(...D.sus)>=1||tot>=3.4)retire(c)}
 function retire(c){if(c.dnf)return;c.dnf=true;c.ai=true;c.box=false;c.sm=false;c.ovtOn=false;c.boost=false;
  if(c===P){if(G.state!=='results'){toast('RETIRED','Too much damage to continue',2.5);G.resT=6}}else if(G.mode==='race'&&P)radio(c.name+' has retired.');vscStart()}
-function wallHit(c,vn,s,bi){if(vn>4&&!c.remote&&nearCam(c.x,c.z))crashFX(c.x+T.nx[bi]*s*0.9,0.35,c.z+T.nz[bi]*s*0.9,c.vx,c.vz,clamp((vn-4)/30,0,1),c);
+function wallHit(c,vn,s,bi){if(c===P&&vn>3&&G.tk)G.tk.lapContact=true;if(vn>4&&!c.remote&&nearCam(c.x,c.z))crashFX(c.x+T.nx[bi]*s*0.9,0.35,c.z+T.nz[bi]*s*0.9,c.vx,c.vz,clamp((vn-4)/30,0,1),c);
  if(vn>36&&!c.air&&G.mode==='race'&&G.state==='race'&&Math.random()<0.6)launch(c,2.5+Math.random()*3,-s*(5+Math.random()*4),(Math.random()-.5)*2,(Math.random()-.5)*4);
  if(vn<7)return;const sev=clamp((vn-7)/24,0,1)*0.85,sh=Math.sin(c.h),ch=Math.cos(c.h),wx=T.nx[bi]*s,wz=T.nz[bi]*s,fwd=wx*sh+wz*ch,side=wx*ch-wz*sh,L=side>0?0:1;
  if(fwd>0.55){hurt(c,'fw',0,sev*1.1);hurt(c,'fw',1,sev*1.1);if(sev>0.5){hurt(c,'sus',0,sev-0.4);hurt(c,'sus',1,sev-0.4)}}
@@ -1605,7 +1771,7 @@ function collide(){
  const cs=G.cars;for(let i=0;i<cs.length;i++)for(let j=i+1;j<cs.length;j++){const a=cs[i],b=cs[j];if(a.remote&&b.remote)continue;if(a.ghostT||b.ghostT||a.rGhost||b.rGhost||a.air||b.air||a.rAir||b.rAir)continue;const ka=a.remote?0:b.remote?2:1,kb=b.remote?0:a.remote?2:1;const dx0=b.x-a.x,dz0=b.z-a.z;if(dx0*dx0+dz0*dz0>49)continue;
   for(const sa of[1.4,-1.4])for(const sb of[1.4,-1.4]){const ax=a.x+Math.sin(a.h)*sa,az=a.z+Math.cos(a.h)*sa,bx=b.x+Math.sin(b.h)*sb,bz=b.z+Math.cos(b.h)*sb;
    const dx=bx-ax,dz=bz-az,dd=Math.hypot(dx,dz),r=2.0;if(dd<r&&dd>0.001){const nx=dx/dd,nz=dz/dd,ov=(r-dd)/2;a.x-=nx*ov*ka;a.z-=nz*ov*ka;b.x+=nx*ov*kb;b.z+=nz*ov*kb;
-    const rv=(b.vx-a.vx)*nx+(b.vz-a.vz)*nz;if(rv<0){const jj=-1.15*rv/2;a.vx-=jj*nx*ka;a.vz-=jj*nz*ka;b.vx+=jj*nx*kb;b.vz+=jj*nz*kb;
+    const rv=(b.vx-a.vx)*nx+(b.vz-a.vz)*nz;if(rv<0){if((a===P||b===P)&&G.tk)G.tk.lapContact=true;const jj=-1.15*rv/2;a.vx-=jj*nx*ka;a.vz-=jj*nz*ka;b.vx+=jj*nx*kb;b.vz+=jj*nz*kb;
      const pl=a===P||b===P,sev=clamp((-rv-(pl?5.5:7))/(pl?20:26),0,1)*0.8;if(sev>0){carHit(a,sa,nx,nz,sev);carHit(b,sb,-nx,-nz,sev)}
      if(-rv>3.5&&nearCam((ax+bx)/2,(az+bz)/2))crashFX((ax+bx)/2,0.35,(az+bz)/2,(a.vx+b.vx)/2,(a.vz+b.vz)/2,clamp((-rv-3.5)/24,0,1),Math.random()<.5?a:b);
      if(-rv>20&&G.mode==='race'&&G.state==='race'){bigHit(a,nx,nz,-rv);bigHit(b,-nx,-nz,-rv)}
@@ -1633,8 +1799,9 @@ function lapEvent(c){
  if(valid&&(!G.fastest||lt<G.fastest.t)){G.fastest={t:lt,c};if(G.mode==='race'&&c.done>1)toast('FASTEST LAP',c.code+'  '+fmt(lt),1)}
  if(G.quali&&c===P&&!G.resFn){G.qTime=valid?lt:null;G.resT=1.6;G.resFn=showQuali;const wasAi=c.ai;c.ai=true;c.skill=0.7;toast(valid?fmt(lt):'LAP DELETED',valid?'Qualifying lap':'Track limits — no time set',1.6)}
  if(c===P&&!c.ai){G.lapList.push({t:lt,valid});
-  const pbk='pb-'+S.track,pb=store.get(pbk);
-  if(valid&&(!pb||lt<pb)){store.set(pbk,lt);G.newPB=true;if(G.mode==='tt'){store.set('ghost-'+S.track,G.rec);G.ghost=G.rec;if(!ghostCar){ghostCar=makeCar(TEAMS[PT],true)}}toast('PERSONAL BEST',fmt(lt),1)}
+  if(G.mode==='race')tkLap(valid);
+  const pbk=G.weekly?'pb-wk-'+G.weekly.wk:'pb-'+S.track,pb=store.get(pbk);
+  if(valid&&(!pb||lt<pb)){store.set(pbk,lt);G.newPB=true;try{onPB(lt)}catch(e){}if(G.mode==='tt'){store.set(G.weekly?'ghost-wk-'+G.weekly.wk:'ghost-'+S.track,G.rec);if(!G.ghostName)G.ghost=G.rec;if(!ghostCar){ghostCar=makeCar(TEAMS[PT],true)}}toast('PERSONAL BEST',fmt(lt),1)}
   else if(G.mode==='tt')toast(valid?fmt(lt):'LAP DELETED',valid?'Lap time':'Track limits',1);
   if(G.mode==='tt'){G.rec=[];G.recT=0}
   if(G.mode==='race'&&!c.fin&&G.laps-c.done>0){const rem=G.laps-c.done;
@@ -1861,7 +2028,7 @@ function drawCars(dt){
   // puncture sparks and smoke from a broken car
   c.D.pun.forEach((p,i)=>{if(p&&c.v>8&&Math.random()<0.7){const wz=i<2?FZ:RZ,wxx=(i%2?-1:1)*0.78;emit(c.x+sh*wz+ch*wxx,0.05,c.z+ch*wz-sh*wxx,c.vx*0.8+(Math.random()-.5)*5,0.5+Math.random()*2,c.vz*0.8+(Math.random()-.5)*5,0.3,0.15,-1,1,0.65,0.2,1)}});
   {const D=c.D,tot=D.fw[0]+D.fw[1]+D.rw+D.floor+D.sus[0]+D.sus[1]+D.sus[2]+D.sus[3];if(!c.dnf&&tot>1.1&&Math.random()<0.25*tot)emit(c.x-sh*1.5,0.7,c.z-ch*1.5,c.vx*0.6+(Math.random()-.5),1+Math.random(),c.vz*0.6+(Math.random()-.5),1.4,0.7,2.6,0.4,0.4,0.42,0.25)}
-  if(c.dnf&&Math.random()<0.5)emit(c.x-sh*1.2,0.9,c.z-ch*1.2,(Math.random()-.5),1.5+Math.random(),(Math.random()-.5),2.5,1.2,3,0.35,0.35,0.37,0.45);
+  if(c.dnf&&!c.elim&&Math.random()<0.5)emit(c.x-sh*1.2,0.9,c.z-ch*1.2,(Math.random()-.5),1.5+Math.random(),(Math.random()-.5),2.5,1.2,3,0.35,0.35,0.37,0.45);
   // slipstream wake behind a car when you are tucked in
   if(P&&c!==P&&P.tow>0.25&&Math.random()<0.5){const d2=(c.x-P.x)**2+(c.z-P.z)**2;if(d2<70*70)emit(c.x-sh*2.6+(Math.random()-.5)*1.2,0.5+Math.random()*0.6,c.z-ch*2.6,c.vx*0.85,0,c.vz*0.85,0.35,0.25,0.5,0.95,0.97,1,0.18)}
  }
@@ -1889,7 +2056,8 @@ let preview=null;
 function renderShop(){const g=garage();$('credits').innerHTML=`<b>${g.credits.toLocaleString()}</b> credits`;
  $('livSel').innerHTML=LIVERIES.map((l,i)=>`<button data-i="${i}" class="${i===g.liv?'on':''}" aria-label="Livery ${i+1}" style="background:${hex(l[0])}"><i style="background:${hex(l[1])}"></i></button>`).join('');
  $('carList').innerHTML=CARS.map(c=>{const own=g.owned.includes(c.id),sel=g.sel===c.id,afford=g.credits>=c.price;
-  const btn=sel?'<button class="act" disabled>Driving this car</button>':own?`<button class="act" data-sel="${c.id}">Drive this car</button>`:`<button class="act buy${afford?'':' dis'}" data-buy="${c.id}">${afford?'Buy for '+c.price.toLocaleString():'Need '+(c.price-g.credits).toLocaleString()+' more credits'}</button>`;
+  const lockd=c.id==='ph'&&!own&&!unlocked('car','ph');
+  const btn=lockd?'<button class="act dis" disabled>🔒 Reach level 10 to unlock</button>':sel?'<button class="act" disabled>Driving this car</button>':own?`<button class="act" data-sel="${c.id}">Drive this car</button>`:`<button class="act buy${afford?'':' dis'}" data-buy="${c.id}">${afford?'Buy for '+c.price.toLocaleString():'Need '+(c.price-g.credits).toLocaleString()+' more credits'}</button>`;
   return `<div class="car${sel?' sel':''}${preview===c.id&&!sel?' pv':''}" data-pv="${c.id}"><div class="ch"><span class="dot" style="background:${hex(c.c)}"><i style="background:${hex(c.a)}"></i></span><div><b>${c.name}</b><small>${c.maker}</small></div><em class="${own?'own':''}">${own?'Owned':c.price.toLocaleString()+' cr'}</em></div>
    <p>${c.blurb}</p><div class="stats">${STATS.map(([n,f,lo,hi])=>`<div class="st">${n}<div><i style="width:${statPct(f,c.s,lo,hi)}%"></i></div></div>`).join('')}</div>${btn}</div>`}).join('')}
 // ---------- garage studio: a showroom away from the track, with its own lighting ----------
@@ -1929,7 +2097,7 @@ function buildStudio(){const g=new THREE.Group();g.position.copy(STU);g.visible=
  return g}
 // a racing driver in team overalls, helmet on, standing next to the car
 function makeDriverFig(team,num){const g=new THREE.Group(),suit=new THREE.MeshStandardMaterial({color:team.c,roughness:.62}),acc=new THREE.MeshStandardMaterial({color:team.a,roughness:.55}),blk=new THREE.MeshStandardMaterial({color:0x111214,roughness:.7}),
-  helm=new THREE.MeshPhysicalMaterial({color:team.c,roughness:.2,clearcoat:1,metalness:.2}),visor=new THREE.MeshPhysicalMaterial({color:0x0a0c10,roughness:.05,metalness:.9,clearcoat:1});
+  helm=team.me?playerHelmetMat():new THREE.MeshPhysicalMaterial({color:team.c,roughness:.2,clearcoat:1,metalness:.2}),visor=new THREE.MeshPhysicalMaterial({color:team.me?helmGet().v:0x0a0c10,roughness:.05,metalness:.9,clearcoat:1});
  const part=(geo,mat,x,y,z,rx,rz)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);if(rx)m.rotation.x=rx;if(rz)m.rotation.z=rz;m.castShadow=true;g.add(m);return m};
  const limb=(r1,r2,len)=>new THREE.CylinderGeometry(r1,r2,len,14).translate(0,-len/2,0);
  for(const s of[-1,1]){ // legs and boots
@@ -1984,7 +2152,7 @@ function setShowcase(team){applyProfile();studioOn(true);if(G.showcaseM){studio.
  const d=makeDriverFig(team);d.position.set(-1.55,0.06,0.9);d.rotation.y=0.75;studio.add(d);G.showDrv=d;
  studioDressing(team);studioMirror([m.g,d]);G.showcase=m.g}
 function previewCar(id){preview=id;const g=garage(),c=CARS.find(x=>x.id===id);setShowcase(g.sel===id?TEAMS[PT]:{c:c.c,a:c.a,name:c.maker});renderShop()}
-function openShop(){refreshPlayerTeam();$('menu').classList.add('hide');$('shop').classList.remove('hide');$('stuHint').classList.remove('hide');$('teamIn').value=garage().name||'';preview=garage().sel;setShowcase(TEAMS[PT]);renderShop()}
+function openShop(){refreshPlayerTeam();$('menu').classList.add('hide');$('shop').classList.remove('hide');$('stuHint').classList.remove('hide');$('teamIn').value=garage().name||'';preview=garage().sel;setShowcase(TEAMS[PT]);renderShop();gTab('cars')}
 function closeShop(){$('shop').classList.add('hide');$('menu').classList.remove('hide');if(G.showcaseM){studio.remove(G.showcaseM.g);G.showcaseM.mats.forEach(m=>m.dispose());G.showcaseM=null}if(G.showDrv){studio.remove(G.showDrv);G.showDrv=null}studioMirror([]);studioOn(false);G.showcase=null;G.camPos=null;G.tvPt=null;renderMenu()}
 $('openShop').onclick=openShop;$('myCar').onclick=openShop;$('myCar').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openShop()}};
 function renderDriver(){const p=profile(),el=$('drvChip');if(!el)return;if(!p){el.innerHTML='<b>+</b><div><span>Create your driver</span></div><small>Name · country · number</small>';return}
@@ -2012,7 +2180,7 @@ renderDriver();
 function mTab(t){document.querySelectorAll('#mTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('#menu .tpane').forEach(p=>p.classList.toggle('act',p.dataset.p===t))}
 $('mTabs').onclick=e=>{const b=e.target.closest('button');if(b)mTab(b.dataset.t)};$('shopBack').onclick=closeShop;
 $('teamIn').addEventListener('input',e=>{const g=garage();g.name=e.target.value.slice(0,24);store.set('garage',g);refreshPlayerTeam()});
-$('livSel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const g=garage();g.liv=+b.dataset.i;store.set('garage',g);refreshPlayerTeam();setShowcase(TEAMS[PT]);preview=g.sel;renderShop()});
+$('livSel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const g=garage();g.liv=+b.dataset.i;if(g.cust)g.cust.on=false;store.set('garage',g);refreshPlayerTeam();setShowcase(TEAMS[PT]);preview=g.sel;renderShop()});
 $('carList').addEventListener('click',e=>{const b=e.target.closest('button'),g=garage();
  if(b&&b.dataset.buy){const c=CARS.find(x=>x.id===b.dataset.buy);if(g.credits<c.price){toastMenu('Not enough credits yet — win races to earn more');return}g.credits-=c.price;g.owned.push(c.id);g.sel=c.id;store.set('garage',g);refreshPlayerTeam();setShowcase(TEAMS[PT]);preview=c.id;renderShop();au.init();au.click();return}
  if(b&&b.dataset.sel){g.sel=b.dataset.sel;store.set('garage',g);refreshPlayerTeam();setShowcase(TEAMS[PT]);preview=g.sel;renderShop();return}
@@ -2082,7 +2250,7 @@ function introCam(dt){const I=G.intro;if(I.ct==null||Math.abs(I.ct-I.t)>0.2)I.ct
  const fx=cam.position.x,fz=cam.position.z;sun.position.set(fx+SUNDIR.x*200,SUNDIR.y*200,fz+SUNDIR.z*200);sun.target.position.set(fx,0,fz)}
 let RL=null;
 // racing line as chevron arrows along the ideal line: green = full throttle, yellow = lift, red = brake
-function rlUpd(){const show=S.rline&&T&&P&&!P.ai&&!P.autoPit&&!P.air&&!P.inLane&&!P.pitMode&&(G.state==='race'||G.state==='lights')&&!G.replay&&!G.intro&&!G.outro&&G.mode!=='demo'&&!G.studio&&!P.fin;
+function rlUpd(){const show=!G.photo&&S.rline&&T&&P&&!P.ai&&!P.autoPit&&!P.air&&!P.inLane&&!P.pitMode&&(G.state==='race'||G.state==='lights')&&!G.replay&&!G.intro&&!G.outro&&G.mode!=='demo'&&!G.studio&&!P.fin;
  if(!show){if(RL)RL.m.visible=false;return}
  if(!RL){const N=46,sh=new THREE.Shape();sh.moveTo(0,1.3);sh.lineTo(0.8,-0.55);sh.lineTo(0.8,-1.05);sh.lineTo(0,0.45);sh.lineTo(-0.8,-1.05);sh.lineTo(-0.8,-0.55);sh.closePath();
   const geo=new THREE.ShapeGeometry(sh).rotateX(Math.PI/2),m=new THREE.InstancedMesh(geo,new THREE.MeshBasicMaterial({transparent:true,opacity:.92,toneMapped:false,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,fog:false,side:THREE.DoubleSide}),N);
@@ -2199,7 +2367,7 @@ const MP={pzSeen:new Map(),room:null,code:null,host:false,raceId:null,sendAcc:0,
 const mpNick=p=>String(p&&p.nm||'Player').slice(0,16);
 const mpCodeOf=p=>(mpNick(p).replace(/[^A-Za-z0-9]/g,'').slice(0,3).toUpperCase()||'P');
 const mpName=()=>{let n=(store.get('mpname')||'').trim();return n||(profile()?profile().name:'Driver')};
-function mpMe(){const pf=profile();return{v:1,nm:mpName(),n:NUMS.You,ct:pf?pf.country:'',c:TEAMS[PT].c,a:TEAMS[PT].a,car:garage().sel,host:MP.host?1:0,set:MP.host?{tr:S.track,tod:S.tod,wx:S.weather,laps:S.laps}:null}}
+function mpMe(){const pf=profile();return{v:1,nm:mpName(),n:NUMS.You,ct:pf?pf.country:'',c:TEAMS[PT].c,a:TEAMS[PT].a,st:TEAMS[PT].st|0,k:TEAMS[PT].k,fin:TEAMS[PT].fin||'',rt:progGet().rating,car:garage().sel,host:MP.host?1:0,set:MP.host?{tr:S.track,tod:S.tod,wx:S.weather,laps:S.laps}:null}}
 function mpHostPeer(){const ps=MP.room.peers().filter(x=>x.p&&x.p.host);ps.sort((a,b)=>a.peer<b.peer?-1:1);return ps[0]||null}
 function mpStatus(t,bad){const el=$('mpStatus');el.textContent=t;el.className=bad?'bad':''}
 async function mpOpen(){$('menu').classList.add('hide');$('mp').classList.remove('hide');$('mpName').value=mpName();mpRender();
@@ -2227,11 +2395,11 @@ function mpRace(race){MP.pzSeen.clear();if(G.replay){G.replay=null;$('rp').class
  au.init();if(au.ctx&&au.ctx.state==='suspended')au.ctx.resume();applyGfx();applyTOD(S.tod);if(!T||T.def!==TRACKS[S.track])buildTrack(S.track);
  setupSession('race',null,race);G.champ=false;$('mp').classList.add('hide');showHud();introStart();toast('ONLINE RACE',G.cars.length+' drivers · '+TRACKS[S.track].name,2)}
 function mpPeerInfo(id){const x=MP.room&&MP.room.peers().find(q=>q.peer===id);return x?x.p:null}
-function mpRemoteCar(id){const pr=mpPeerInfo(id)||{},tm={name:mpNick(pr)+"'s team",c:+pr.c||0x888888,a:+pr.a||0xffffff,car:CARS.find(x=>x.id===pr.car)||CARS[0]};
+function mpRemoteCar(id){const pr=mpPeerInfo(id)||{},tm={name:mpNick(pr)+"'s team",c:+pr.c||0x888888,a:+pr.a||0xffffff,st:clamp(pr.st|0,0,6),k:+pr.k||0x151517,fin:['gloss','satin','chrome','gold','carbon'].includes(pr.fin)?pr.fin:null,car:CARS.find(x=>x.id===pr.car)||CARS[0]};
  const c=newCar(tm,mpNick(pr),mpCodeOf(pr),false,false,clamp(pr.n|0,1,99)||1);c.num=clamp(pr.n|0,1,99)||1;c.nat=String(pr.ct||'').replace(/[^A-Z]/g,'').slice(0,3);c.remote=true;c.peer=id;c.ai=false;c.buf=[];return c}
 // called every frame
 function mpTick(dt){if(!MP.room)return;MP.uiAcc+=dt;const lobby=!G.mp;
- if(lobby&&MP.uiAcc>0.5){MP.uiAcc=0;mpPub({s:null,nm:mpName(),c:TEAMS[PT].c,a:TEAMS[PT].a,car:garage().sel,host:MP.host?1:0,set:MP.host?{tr:S.track,tod:S.tod,wx:S.weather,laps:S.laps}:null});if(!$('mp').classList.contains('hide'))mpRender();
+ if(lobby&&MP.uiAcc>0.5){MP.uiAcc=0;mpPub({s:null,nm:mpName(),c:TEAMS[PT].c,a:TEAMS[PT].a,st:TEAMS[PT].st|0,k:TEAMS[PT].k,fin:TEAMS[PT].fin||'',rt:progGet().rating,car:garage().sel,host:MP.host?1:0,set:MP.host?{tr:S.track,tod:S.tod,wx:S.weather,laps:S.laps}:null});if(!$('mp').classList.contains('hide'))mpRender();
   }
  if(!MP.host){const hp=mpHostPeer();const rc=hp&&hp.p.race,me=MP.room.myId();if(rc&&rc.id!==MP.raceId&&Array.isArray(rc.grid)&&(!me||rc.grid.includes(me))&&Date.now()-(+rc.at||0)<120000&&(G.mp||!$('mp').classList.contains('hide')))mpRace(rc)}
  if(!G.mp||!P)return;
@@ -2294,10 +2462,609 @@ const pick=(id,key,num)=>$(id).addEventListener('click',e=>{const b=e.target.clo
  if(key==='track'&&T.def!==TRACKS[S.track]){buildTrack(S.track);setupSession('demo')}});
 pick('trkSel','track',1);pick('modeSel','mode',0);pick('dmgSel','dmg',1);pick('lapSel','laps',1);pick('diffSel','diff',1);pick('qSel','quali',1);pick('tySel','tyre',0);pick('gfxSel','gfx',1);pick('asSel','assist',1);pick('rlSel','rline',1);
 
+var XS;
+/* ===================== PROGRESSION: XP, levels, unlocks, achievements, daily challenges, streaks, rivals ===================== */
+const todayKey=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+function weekKey(d=new Date()){const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())),day=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-day);const y=t.getUTCFullYear(),w=Math.ceil(((t-Date.UTC(y,0,1))/864e5+1)/7);return y+'-W'+String(w).padStart(2,'0')}
+function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function seeded(seed){let s=seed%2147483646+1;return()=>{s=s*16807%2147483647;return(s-1)/2147483646}}
+function progGet(){const p=store.get('prog')||{};const o=Object.assign({xp:0,lvl:1,ach:{},st:{},dest:{},daily:null,streak:{last:null,n:0,best:0},weekly:{},rating:1000,rival:null,riv:{},career:null,ev:{}},p);o.st=Object.assign({races:0,wins:0,podiums:0,poles:0,ovt:0,clean:0,fl:0,flips:0,onl:0,onlW:0,evW:0,titles:0,cTitles:0,earned:0},o.st);return o}
+function progSet(p){store.set('prog',p)}
+const xpNeed=l=>500+l*250;
+// what each level unlocks; levels not listed give credits
+const UNLOCKS={2:['helmet','stripe','Racing-stripe helmet'],3:['pattern',4,'Split livery pattern'],4:['helmet','chequer','Chequered helmet'],6:['pattern',5,'Arrow livery pattern'],7:['helmet','flames','Flames helmet'],8:['finish','chrome','Chrome paint'],
+ 10:['car','ph','Apex Phantom (in the shop)'],12:['helmet','stars','Stars helmet'],14:['pattern',6,'Sash livery pattern'],15:['finish','gold','Gold paint'],18:['helmet','halves','Two-tone helmet'],22:['helmet','bolt','Lightning helmet'],25:['finish','carbon','Bare carbon paint']};
+const lvlCredits=l=>UNLOCKS[l]?0:l*500;
+function unlocked(type,id){const L=progGet().lvl;for(const k in UNLOCKS){const u=UNLOCKS[k];if(u[0]===type&&u[1]===id)return L>=+k}return true}
+function unlockLevel(type,id){for(const k in UNLOCKS){const u=UNLOCKS[k];if(u[0]===type&&u[1]===id)return +k}return 0}
+function addXP(p,amt){p.xp+=amt;const ups=[];while(p.lvl<99&&p.xp>=xpNeed(p.lvl)){p.xp-=xpNeed(p.lvl);p.lvl++;ups.push(p.lvl)}return ups}
+
+// achievements: id, icon, name, how to get it, test(summary, progress)
+const ACH=[
+ ['first','🏁','Lights out','Finish your first race',(s,p)=>p.st.races>=1],
+ ['win','🏆','Winner','Win a race',(s,p)=>p.st.wins>=1],
+ ['podium','🥉','On the podium','Finish in the top three',(s,p)=>p.st.podiums>=1],
+ ['hat','🎩','Hat-trick','Win three races',(s,p)=>p.st.wins>=3],
+ ['ten','🔟','Double figures','Win ten races',(s,p)=>p.st.wins>=10],
+ ['pole','⏱','Pole sitter','Take pole position in qualifying',(s,p)=>p.st.poles>=1],
+ ['npole','🌙','Night owl','Take pole at night',(s)=>s&&s.type==='quali'&&s.pos===1&&s.night],
+ ['rain','🌧','Rain master','Win a race in the wet',(s)=>s&&s.type==='race'&&!s.dnf&&s.pos===1&&s.wet],
+ ['night','💡','Under the lights','Win a race at night',(s)=>s&&s.type==='race'&&!s.dnf&&s.pos===1&&s.night],
+ ['back','🚀','From the back','Win after starting tenth or lower',(s)=>s&&s.type==='race'&&!s.dnf&&s.pos===1&&s.start>=10],
+ ['ovt5','⚡','Overtaker','Make five overtakes in one race',(s)=>s&&s.type==='race'&&s.ovt>=5],
+ ['ovt100','💨','Overtake machine','Make 100 overtakes in total',(s,p)=>p.st.ovt>=100],
+ ['clean','✨','Clean sheet','Drive a whole race of at least 3 laps without a mistake',(s)=>s&&s.type==='race'&&!s.dnf&&!s.elim&&s.laps>=3&&s.clean>=s.laps],
+ ['fl','🟣','Purple patch','Set the fastest lap of a race',(s,p)=>p.st.fl>=1],
+ ['legend','👑','Legend slayer','Win a race on Legend difficulty',(s)=>s&&s.type==='race'&&!s.online&&!s.dnf&&s.pos===1&&s.diff===2],
+ ['pro','🎯','No help needed','Win with assists set to Pro',(s)=>s&&s.type==='race'&&!s.dnf&&s.pos===1&&s.assist===2],
+ ['flip','🛡','Survivor','Walk away from a car flip',(s,p)=>p.st.flips>=1],
+ ['nodmg','🧊','Untouched','Finish a race of at least 5 laps without a scratch',(s)=>s&&s.type==='race'&&!s.dnf&&!s.elim&&s.laps>=5&&s.dmgFree],
+ ['streak7','🔥','Dedicated','Keep a 7-day login streak',(s,p)=>p.streak.best>=7],
+ ['lvl10','⭐','Rising star','Reach level 10',(s,p)=>p.lvl>=10],
+ ['lvl25','🌟','Veteran','Reach level 25',(s,p)=>p.lvl>=25],
+ ['tour','🌍','World tour','Race at every destination',(s,p)=>TRACKS.every((t,i)=>p.dest[i])],
+ ['champ','🏅','Champion','Win a championship',(s,p)=>p.st.titles>=1],
+ ['career','🎖','Career champion','Win the title in career mode',(s,p)=>p.st.cTitles>=1],
+ ['online','🌐','Online winner','Win an online race',(s,p)=>p.st.onlW>=1],
+ ['weekly','🥇','Weekly gold','Win gold in a weekly event',(s,p)=>Object.values(p.weekly||{}).some(w=>w.medal>=3)],
+ ['events','🎪','Event specialist','Win every special event',(s,p)=>EVENTS.every(e=>(p.ev[e.id]||{}).best===1)],
+ ['rival','⚔','Rivalry settled','Beat your rival five times',(s,p)=>p.rival&&(p.riv[p.rival]||{}).beat>=5],
+ ['collector','🚗','Collector','Own every car in the shop',()=>CARS.every(c=>garage().owned.includes(c.id))],
+ ['rich','💰','Big spender','Earn 250,000 credits in total',(s,p)=>p.st.earned>=250000]];
+
+// daily challenges: three a day, picked from these by the date
+const DTPL=[
+ ['top',r=>{const n=[3,5,8][r()*3|0];return{n,txt:'Finish in the top '+n,d:n===3?3:n===5?2:1}},(c,s)=>s.type==='race'&&!s.dnf&&s.pos<=c.n],
+ ['topAt',r=>{const tr=r()*TRACKS.length|0,n=[5,8][r()*2|0];return{n,tr,txt:'Finish top '+n+' at '+TRACKS[tr].name,d:2}},(c,s)=>s.type==='race'&&!s.dnf&&s.track===c.tr&&s.pos<=c.n],
+ ['ovt',r=>{const n=[3,5,7][r()*3|0];return{n,txt:'Make '+n+' overtakes in one race',d:n>5?3:2}},(c,s)=>s.type==='race'&&s.ovt>=c.n],
+ ['clean',r=>{const n=[3,4,5][r()*3|0];return{n,txt:'Drive '+n+' clean laps in one race',d:2}},(c,s)=>s.type==='race'&&s.clean>=c.n],
+ ['gain',r=>{const n=[3,5][r()*2|0];return{n,txt:'Gain '+n+' places in one race',d:n>3?3:2}},(c,s)=>s.type==='race'&&!s.dnf&&s.start-s.pos>=c.n],
+ ['podium',()=>({txt:'Finish on the podium',d:3}),(c,s)=>s.type==='race'&&!s.dnf&&s.pos<=3],
+ ['nodmg',()=>({txt:'Finish a race without damage',d:2}),(c,s)=>s.type==='race'&&!s.dnf&&!s.elim&&s.dmgFree],
+ ['fastest',()=>({txt:'Set the fastest lap in a race',d:3}),(c,s)=>s.type==='race'&&s.fastest],
+ ['tt',r=>{const n=[3,5][r()*2|0];return{n,txt:'Drive '+n+' valid laps in time trial',d:1}},(c,s)=>s.type==='tt'&&s.valid>=c.n],
+ ['event',()=>({txt:'Finish a special event',d:2}),(c,s)=>!!s.event&&!s.dnf],
+ ['quali',r=>{const n=[1,3,5][r()*3|0];return{n,txt:n===1?'Take pole position':'Qualify in the top '+n,d:n===1?3:2}},(c,s)=>s.type==='quali'&&s.pos<=c.n]];
+const DREW=[[0,0],[1500,150],[2500,250],[4000,400]];
+function dailyGet(p){const k=todayKey();if(p.daily&&p.daily.date===k)return p.daily;const r=seeded(hashStr('apex'+k)),pool=DTPL.slice(),list=[];
+ while(list.length<3&&pool.length){const t=pool.splice(r()*pool.length|0,1)[0],c=t[1](r);c.k=t[0];c.cr=DREW[c.d][0];c.xp=DREW[c.d][1];c.done=false;list.push(c)}
+ return p.daily={date:k,list}}
+const dTpl=k=>DTPL.find(t=>t[0]===k);
+
+// login streak: a reward for each day in a row
+function streakCheck(){const p=progGet(),k=todayKey();if(p.streak.last===k)return null;const y=new Date();y.setDate(y.getDate()-1);
+ p.streak.n=p.streak.last===todayKey(y)?p.streak.n+1:1;p.streak.last=k;p.streak.best=Math.max(p.streak.best,p.streak.n);
+ const n=p.streak.n,cr=500*Math.min(n,7)+(n%7===0?5000:0),xp=50*Math.min(n,7);const g=garage();g.credits+=cr;store.set('garage',g);p.st.earned+=cr;const ups=addXP(p,xp);
+ const ach=checkAch(p,null);progSet(p);return{n,cr,xp,ups,ach}}
+
+function checkAch(p,s){const got=[];for(const [id,ic,nm,ds,f] of ACH){if(p.ach[id])continue;let ok=false;try{ok=f(s,p)}catch(e){}if(ok){p.ach[id]=Date.now();got.push(id);addXP(p,250);const g=garage();g.credits+=1500;store.set('garage',g);p.st.earned+=1500}}return got}
+
+// rivals: the bot you keep racing wheel to wheel with
+function rivalUpdate(p,st){if(!P||P.dnf)return null;const me=st.indexOf(P);st.forEach((c,i)=>{if(c===P||!DRV[c.name])return;const r=p.riv[c.name]||(p.riv[c.name]={n:0,close:0,beat:0,lost:0});r.n++;if(Math.abs(i-me)<=2)r.close++;if(i>me)r.beat++;else r.lost++});
+ let best=null,bs=-1;for(const k in p.riv){const r=p.riv[k];if(r.n<2)continue;const sc=r.close*2+r.lost;if(sc>bs){bs=sc;best=k}}
+ const old=p.rival;if(best&&(!old||best===old||(p.riv[best].close*2+p.riv[best].lost)>(p.riv[old].close*2+p.riv[old].lost)+3))p.rival=best;return old!==p.rival?p.rival:null}
+
+// what happened during the race, counted live
+function tkReset(){G.tk={ovt:0,lost:0,clean:0,flipped:false,lapContact:false,lapOff:false,prev:null,acc:0,wetMax:0,ovtUses:0};G.startPos=0}
+function tkUpd(dt){const k=G.tk;if(!k||!P||G.mode!=='race'||G.state!=='race'||P.fin||P.dnf||P.ai)return;k.wetMax=Math.max(k.wetMax,G.wet||0);if(P.surf>=2)k.lapOff=true;
+ k.acc+=dt;if(k.acc<0.25)return;k.acc=0;const st=standings(),me=st.indexOf(P),cur=new Map();st.forEach((c,i)=>cur.set(c,i));
+ if(k.prev){const pm=k.prev.get(P);for(const [c,pi] of k.prev){if(c===P||!cur.has(c))continue;const ni=cur.get(c);const ok=!c.pit&&!c.inLane&&!c.dnf&&!c.air&&!(c.err&&c.err.k==='spin');
+   if(pi<pm&&ni>me&&ok){k.ovt++;if(progGet().rival===c.name)radio('You are ahead of your rival, '+fullName(c)+'!')}
+   else if(pi>pm&&ni<me&&!P.pit&&!P.inLane){k.lost++;if(progGet().rival===c.name)radio('Your rival '+fullName(c)+' has got past.')}}}
+ k.prev=cur}
+function tkLap(valid){const k=G.tk;if(!k)return;if(valid&&!k.lapContact&&!k.lapOff)k.clean++;k.lapContact=false;k.lapOff=false}
+const dmgTot=c=>{const D=c.D;return D.fw[0]+D.fw[1]+D.rw+D.floor+D.sus.reduce((a,b)=>a+b,0)+D.pun.reduce((a,b)=>a+b,0)};
+
+function raceSummary(){const st=finalOrder(),pos=st.indexOf(P)+1,k=G.tk||{};
+ return{type:'race',online:!!G.mp,event:G.event||null,career:!!G.career,champ:!!G.champ,pos,n:st.length,start:G.startPos||pos,dnf:!!P.dnf,ovt:k.ovt||0,clean:k.clean||0,
+  fastest:!!(G.fastest&&G.fastest.c===P),wet:(k.wetMax||0)>0.3,night:S.tod==='night',diff:S.diff|0,assist:S.assist|0,track:S.track,laps:G.laps,dmgFree:dmgTot(P)<0.05,flipped:!!k.flipped,st}}
+
+// turn a session into XP, stats, achievements, challenge progress and rivalry
+function progSession(s){const p=progGet(),out={xp:0,lines:[],ups:[],ach:[],chal:[],cr:0,lvl0:p.lvl,xp0:p.xp,rival:null,newRival:null};
+ const add=(t,v)=>{if(v>0){out.lines.push([t,v]);out.xp+=v}};
+ if(s.type==='race'){p.st.races++;p.dest[s.track]=1;if(!s.dnf){if(s.pos===1)p.st.wins++;if(s.pos<=3)p.st.podiums++}p.st.ovt+=s.ovt;p.st.clean+=s.clean;if(s.fastest)p.st.fl++;if(s.flipped)p.st.flips++;
+  if(s.online){p.st.onl++;if(!s.dnf&&s.pos===1)p.st.onlW++}
+  const lf=clamp(s.laps/5,0.6,2),mul=(s.online?1.25:[0.8,1,1.35][s.diff])*[0.85,1,1.15][s.assist];
+  if(s.dnf)add('Race started',Math.round(80*lf));else{add('Finished P'+s.pos,Math.round((150+(s.n-s.pos+1)*25)*lf*mul));if(s.pos===1)add('Victory',Math.round(250*mul));else if(s.pos<=3)add('Podium',Math.round(100*mul))}
+  if(s.ovt)add('Overtakes ×'+s.ovt,Math.min(300,s.ovt*20));if(s.clean)add('Clean laps ×'+s.clean,s.clean*15);if(s.fastest)add('Fastest lap',120);if(!s.dnf&&s.start>s.pos)add('Places gained ×'+(s.start-s.pos),(s.start-s.pos)*15);
+  if(!s.online&&s.st){const nr=rivalUpdate(p,s.st);out.newRival=nr;if(p.rival){const rc=s.st.find(c=>c.name===p.rival);if(rc&&!s.dnf){const ahead=s.st.indexOf(rc)>s.pos-1;out.rival={name:p.rival,ahead,rec:p.riv[p.rival]};if(ahead)add('Beat your rival',100)}}}}
+ else if(s.type==='quali'){if(s.pos===1){p.st.poles++;add('Pole position',150)}else add('Qualified P'+s.pos,Math.max(20,120-s.pos*8))}
+ else if(s.type==='tt'){if(s.valid)add('Valid laps ×'+s.valid,s.valid*40);if(s.pb)add('Personal best',150)}
+ if(s.bonusXP)add(s.bonusTxt||'Bonus',s.bonusXP);
+ // challenges
+ const d=dailyGet(p);for(const c of d.list){if(c.done)continue;const t=dTpl(c.k);let ok=false;try{ok=t&&t[2](c,s)}catch(e){}if(ok){c.done=true;out.chal.push(c);out.cr+=c.cr;add('Challenge: '+c.txt,c.xp)}}
+ addXP(p,out.xp);out.ach=checkAch(p,s);if(out.ach.length){out.lines.push(['Badges ×'+out.ach.length,out.ach.length*250]);out.xp+=out.ach.length*250}
+ out.ups=[];for(let L=out.lvl0+1;L<=p.lvl;L++){out.ups.push(L);if(!UNLOCKS[L])out.cr+=lvlCredits(L)}if(out.cr){const g=garage();g.credits+=out.cr;store.set('garage',g)}p.st.earned+=out.cr+(G.earned||0);
+ out.lvl=p.lvl;out.xpNow=p.xp;progSet(p);renderHubBar();return out}
+
+// the rewards block under the results
+function rewardsHTML(o){if(!o)return'';const pct=x=>Math.round(clamp(x,0,1)*100);
+ const lines=o.lines.map(([t,v])=>`<div class="rwl"><span>${esc(t)}</span><b>+${v} XP</b></div>`).join('');
+ const ups=o.ups.map(L=>{const u=UNLOCKS[L];return`<div class="rwup">LEVEL ${L}<small>${u?'Unlocked: '+esc(u[2]):'+'+lvlCredits(L).toLocaleString()+' credits'}</small></div>`}).join('');
+ const ach=o.ach.map(id=>{const a=ACH.find(x=>x[0]===id);return`<span class="rwach">${a[1]} ${esc(a[2])}<small>+1,500 cr</small></span>`}).join('');
+ const ch=o.chal.map(c=>`<div class="rwch">✔ ${esc(c.txt)}<b>+${c.cr.toLocaleString()} cr</b></div>`).join('');
+ const rv=o.rival?`<div class="rwriv">⚔ Rival ${esc(fullName({name:o.rival.name}))}: ${o.rival.ahead?'<b>you beat them</b>':'they beat you'} · head to head ${o.rival.rec.beat}–${o.rival.rec.lost}</div>`:o.newRival?`<div class="rwriv">⚔ New rival: <b>${esc(fullName({name:o.newRival}))}</b>. Beat them to settle it.</div>`:'';
+ return`<div class="rew"><div class="rwhead"><b>+${o.xp} XP</b><span>Level ${o.lvl}</span></div><div class="xpbar"><i data-w="${o.ups.length?100:pct(o.xpNow/xpNeed(o.lvl))}" style="width:${pct(o.xp0/xpNeed(o.lvl0))}%"></i></div>
+  ${ups}${lines?`<div class="rwls">${lines}</div>`:''}${ch}${ach?`<div class="rwachs">${ach}</div>`:''}${rv}</div>`}
+function placeRewards(o){const t=$('resTbl');if(!o||t.querySelector('.rew'))return;const pod=t.querySelector('.podium'),med=t.querySelector('.medals');const h=rewardsHTML(o);if(pod)pod.insertAdjacentHTML('afterend',h);else if(med)med.insertAdjacentHTML('afterend',h);else t.insertAdjacentHTML('afterbegin',h);animateRewards()}
+function animateRewards(){const i=document.querySelector('#resTbl .xpbar i');if(!i)return;setTimeout(()=>{i.style.width=i.dataset.w+'%'},350)}
+
+// ---------- hub: level bar, today's challenges, achievements ----------
+function renderHubBar(){const el=$('hubBar');if(!el)return;const p=progGet(),d=dailyGet(p),done=d.list.filter(c=>c.done).length;
+ el.innerHTML=`<div class="lvb" title="Level ${p.lvl}"><b>${p.lvl}</b><div><span>LEVEL ${p.lvl}</span><div class="xpbar sm"><i style="width:${Math.round(p.xp/xpNeed(p.lvl)*100)}%"></i></div><small>${p.xp.toLocaleString()} / ${xpNeed(p.lvl).toLocaleString()} XP</small></div></div>
+  <button class="hb" data-hub="chal" title="Daily challenges">🎯 <em>${done}/3</em></button><button class="hb" data-hub="ach" title="Badges">🏆 <em>${Object.keys(p.ach).length}/${ACH.length}</em></button><button class="hb" data-hub="lb" title="Leaderboards">📊<span class="hbl"> Boards</span></button><button class="hb" data-hub="stats" title="Stats and rival">👤</button>${p.streak.n>1?`<span class="stk" title="Login streak">🔥 ${p.streak.n}</span>`:''}`;
+ const tc=$('todayCard');if(tc){tc.innerHTML=`<h4>TODAY'S CHALLENGES</h4>`+d.list.map(c=>`<div class="tch${c.done?' done':''}"><i>${c.done?'✔':'○'}</i><span>${esc(c.txt)}</span><b>${c.cr.toLocaleString()} cr</b></div>`).join('')+`<small>New challenges every day · streak: 🔥 ${p.streak.n||0} day${p.streak.n===1?'':'s'}</small>`}}
+function openHub(tab){const p=progGet();$('hub').classList.remove('hide');hubTab(tab||'chal')}
+function hubTab(tab){document.querySelectorAll('#hubTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));const p=progGet(),b=$('hubBody');
+ if(tab==='chal'){const d=dailyGet(p);progSet(p);
+  b.innerHTML=`<p class="mu">Three new challenges every day. They complete themselves in any race or session.</p>`+d.list.map(c=>`<div class="hcard${c.done?' done':''}"><b>${esc(c.txt)}</b><span>${c.done?'Completed':'In progress'}</span><em>${c.cr.toLocaleString()} credits · ${c.xp} XP</em></div>`).join('')+
+  `<h3>Login streak</h3><p>🔥 <b>${p.streak.n||0}</b> day${p.streak.n===1?'':'s'} in a row (best ${p.streak.best||0}). Come back tomorrow for ${(500*Math.min((p.streak.n||0)+1,7)).toLocaleString()} credits; every 7th day adds a 5,000 bonus.</p>`+
+  `<h3>Next unlocks</h3>`+Object.keys(UNLOCKS).map(Number).filter(L=>L>p.lvl).slice(0,4).map(L=>`<div class="hcard"><b>Level ${L}</b><span>${esc(UNLOCKS[L][2])}</span></div>`).join('')}
+ else if(tab==='ach'){b.innerHTML=`<div class="bgrid">`+ACH.map(([id,ic,nm,ds])=>`<div class="badge${p.ach[id]?' got':''}"><i>${ic}</i><b>${esc(nm)}</b><small>${esc(ds)}</small></div>`).join('')+`</div>`}
+ else if(tab==='stats'){const s=p.st;b.innerHTML=`<div class="pstats big">`+[[p.lvl,'Level'],[s.races,'Races'],[s.wins,'Wins'],[s.podiums,'Podiums'],[s.poles,'Poles'],[s.fl,'Fastest laps'],[s.ovt,'Overtakes'],[s.clean,'Clean laps'],[s.flips,'Flips survived'],[s.onlW+'/'+s.onl,'Online wins'],[p.rating,'Online rating'],[s.titles+s.cTitles,'Titles']].map(([v,l])=>`<div><b>${v}</b><small>${l}</small></div>`).join('')+`</div>`+
+  (p.rival?`<h3>Your rival</h3><p>⚔ <b>${esc(fullName({name:p.rival}))}</b> (${esc(DRV[p.rival]?'#'+DRV[p.rival][2]+' · '+DRV[p.rival][1]:'')}). Head to head: you ${p.riv[p.rival].beat}, them ${p.riv[p.rival].lost}.</p>`:'<h3>Your rival</h3><p class="mu">Race a few times and the bot you keep battling becomes your rival.</p>')}
+ else if(tab==='lb'){if(typeof lbRender==='function')lbRender(b);else b.innerHTML='<p class="mu">Leaderboards are loading.</p>'}}
+
+/* ===================== GARAGE: upgrades, paint shop, helmet designer ===================== */
+const UPG=[['eng','Engine','More power on the straights',l=>({pw:1+l*0.012})],['aero','Aero package','More grip through the corners',l=>({grip:1+l*0.008,cd:1-l*0.003})],
+ ['brk','Brakes','Brake later into corners',l=>({brk:1+l*0.016})],['bat','Battery','More hybrid deployment',l=>({ers:1+l*0.02})]];
+const UPMAX=5;
+const upgCost=(car,l)=>Math.round((1500+car.price*0.05)*Math.pow(l+1,1.35)/50)*50;
+function upgOf(id){const g=garage();return Object.assign({eng:0,aero:0,brk:0,bat:0},(g.upg||{})[id]||{})}
+function upgSpec(car,u){u=u||upgOf(car.id);const s=Object.assign({},car.s);for(const [k,,,f] of UPG){const m=f(u[k]|0);for(const q in m)s[q]*=m[q]}return s}
+const PALETTE=[0xf2f2f2,0x111114,0x6b7280,0xe10600,0xff5a1f,0xffb020,0xffd400,0xc8f000,0x2c8a3a,0x00a19c,0x16c2ff,0x0a3d91,0x1b2fc4,0x6a2bd8,0xff5fa2,0x7a1022];
+const PATTERNS=['Swoosh','Two-tone sidepod','Engine cover','Nose arrow','Split','Arrow','Sash'];
+const FINISHES=[['gloss','Gloss'],['satin','Satin'],['chrome','Chrome'],['gold','Gold'],['carbon','Bare carbon']];
+const HDESIGNS=[['plain','Classic'],['stripe','Racing stripe'],['chequer','Chequered'],['flames','Flames'],['stars','Stars'],['halves','Two-tone'],['bolt','Lightning']];
+const VISORS=[[0x0a0c10,'Dark'],[0xd9a521,'Gold'],[0x2a7dff,'Blue'],[0xe8323c,'Red'],[0x30d07a,'Green']];
+function custGet(){const g=garage(),lv=LIVERIES[g.liv%LIVERIES.length];return Object.assign({on:false,c:lv[0],a:lv[1],k:0x151517,st:g.liv%4,fin:'gloss'},g.cust||{})}
+function helmGet(){const g=garage();return Object.assign({c:0xf2f2f2,a:0xe10600,d:'plain',v:0x0a0c10},g.helm||{})}
+// helmet paint as a wrap-around texture: u=0.25 faces forward
+const helmTexC={};
+function helmTex(h,num){const key=[h.c,h.a,h.d,num].join('-');if(helmTexC[key])return helmTexC[key];
+ const keys=Object.keys(helmTexC);if(keys.length>6){const o=keys[0];helmTexC[o].dispose();delete helmTexC[o]}
+ return helmTexC[key]=ctex(512,256,(g,W,H)=>{const C=hex(h.c),A=hex(h.a);g.fillStyle=C;g.fillRect(0,0,W,H);g.fillStyle=A;
+  const r=(s)=>{let x=hashStr(key+s);return()=>{x=Math.imul(x^x>>>15,2246822507)>>>0;return x/4294967296}};
+  if(h.d==='stripe'){for(const u of[0.25,0.75]){g.fillRect(u*W-26,0,52,H*0.62);g.fillStyle=C;g.fillRect(u*W-6,0,12,H*0.62);g.fillStyle=A}}
+  else if(h.d==='chequer'){const s=32;for(let y=0;y<H*0.55;y+=s)for(let x=0;x<W;x+=s)if(((x+y)/s)%2===0)g.fillRect(x,y,s,s)}
+  else if(h.d==='flames'){for(const side of[-1,1]){for(let i=0;i<5;i++){g.beginPath();const y0=H*0.42+i*14,x0=0.25*W;g.moveTo(x0,y0);
+     for(let k=1;k<=6;k++){const x=x0+side*k*36,y=y0-Math.sin(k*1.3+i)*20-k*5;g.quadraticCurveTo(x-side*18,y+22,x,y)}g.lineTo(x0+side*230,y0+30);g.lineTo(x0,y0+26);g.fill()}}}
+  else if(h.d==='stars'){const rn=r('s');for(let i=0;i<34;i++){const x=rn()*W,y=rn()*H*0.62,s=5+rn()*11;g.beginPath();for(let k=0;k<10;k++){const a=k*Math.PI/5-Math.PI/2,rr=k%2?s*0.45:s;g.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}g.fill()}}
+  else if(h.d==='halves'){g.fillRect(0,0,W*0.25,H);g.fillRect(W*0.75,0,W*0.25,H)}
+  else if(h.d==='bolt'){for(const u of[0,0.5,1]){const x=u*W;g.beginPath();g.moveTo(x-40,H*0.18);g.lineTo(x+18,H*0.18);g.lineTo(x-6,H*0.38);g.lineTo(x+46,H*0.38);g.lineTo(x-34,H*0.66);g.lineTo(x-8,H*0.44);g.lineTo(x-52,H*0.44);g.closePath();g.fill()}}
+  g.fillStyle=A;g.fillRect(0,H*0.64,W,H*0.05); // ring above the visor line
+  if(num!=null){g.font='italic 900 46px "Titillium Web",sans-serif';g.textAlign='center';g.fillStyle=lumOf(h.d==='halves'?h.a:h.c)>0.55?'#14151a':'#ffffff';g.fillText(String(num),0.75*W,H*0.5);g.fillText(String(num),0.0*W+30,H*0.56);g.fillText(String(num),0.5*W,H*0.56)}})}
+function playerHelmetMat(){const h=helmGet();return new THREE.MeshPhysicalMaterial({map:helmTex(h,NUMS.You),roughness:.22,clearcoat:1,clearcoatRoughness:.05,metalness:.15})}
+function finishMat(fin){return fin==='chrome'?{roughness:.07,clearcoat:1,clearcoatRoughness:.02,metalness:.92}:fin==='gold'?{roughness:.12,clearcoat:1,clearcoatRoughness:.03,metalness:.85}:fin==='carbon'?{roughness:.4,clearcoat:.6,clearcoatRoughness:.2,metalness:.2}:null}
+
+let gTabNow='cars';
+function gTab(t){gTabNow=t;document.querySelectorAll('#gTabs button').forEach(b=>b.classList.toggle('on',b.dataset.g===t));document.querySelectorAll('#shop .gp').forEach(p=>p.classList.toggle('hide',p.dataset.g!==t));renderGaragePanes()}
+function lockTag(type,id){const L=unlockLevel(type,id);return L&&progGet().lvl<L?`<em class="lk">🔒 Lv ${L}</em>`:''}
+function renderGaragePanes(){if(gTabNow==='upg')renderUpg();else if(gTabNow==='paint')renderPaint();else if(gTabNow==='helm')renderHelm()}
+function renderUpg(){const g=garage(),car=CARS.find(c=>c.id===g.sel)||CARS[0],u=upgOf(car.id),base=car.s,now=upgSpec(car,u);
+ $('upgPane').innerHTML=`<p class="mu">Upgrades belong to the car you drive: <b>${esc(car.name)}</b>. Each part has ${UPMAX} levels. Career mode and the weekly event use their own cars.</p>`+UPG.map(([k,n,d])=>{const l=u[k]|0,cost=l<UPMAX?upgCost(car,l):0,ok=g.credits>=cost;
+  return`<div class="upg"><div><b>${n}</b><small>${d}</small><div class="pips">${Array.from({length:UPMAX},(_,i)=>`<i class="${i<l?'on':''}"></i>`).join('')}</div></div>${l>=UPMAX?'<button disabled>Maxed out</button>':`<button data-up="${k}" class="${ok?'':'dis'}">${ok?'Upgrade · '+cost.toLocaleString():'Need '+(cost-g.credits).toLocaleString()+' more'}</button>`}</div>`}).join('')+
+  `<div class="stats">${STATS.map(([n,f,lo,hi])=>{const a=statPct(f,base,lo,hi),b=statPct(f,now,lo,hi*1.04);return`<div class="st">${n}<div><i style="width:${b}%"></i></div></div>`}).join('')}</div>`}
+function swatches(key,cur){return`<div class="pal" data-k="${key}">`+PALETTE.map(c=>`<button data-c="${c}" class="${c===cur?'on':''}" style="background:${hex(c)}" aria-label="Colour"></button>`).join('')+`<label class="cpick" title="Any colour"><input type="color" data-k="${key}" value="${hex(cur)}"><span>+</span></label></div>`}
+function renderPaint(){const c=custGet();
+ $('paintPane').innerHTML=`<p class="mu">Design your own livery. It is used on your car everywhere, including online.</p>
+  <h3>Main colour</h3>${swatches('c',c.c)}<h3>Accent colour</h3>${swatches('a',c.a)}<h3>Detail colour</h3>${swatches('k',c.k)}
+  <h3>Pattern</h3><div class="chips" id="patSel">${PATTERNS.map((p,i)=>{const lk=!unlocked('pattern',i);return`<button data-st="${i}" class="${c.st===i?'on':''}${lk?' locked':''}">${p}${lockTag('pattern',i)}</button>`}).join('')}</div>
+  <h3>Finish</h3><div class="chips" id="finSel">${FINISHES.map(([k,n])=>{const lk=!unlocked('finish',k);return`<button data-fin="${k}" class="${c.fin===k?'on':''}${lk?' locked':''}">${n}${lockTag('finish',k)}</button>`}).join('')}</div>`}
+function renderHelm(){const h=helmGet();
+ $('helmPane').innerHTML=`<p class="mu">Your helmet shows in the cockpit, on the driver next to your car and on the grid.</p>
+  <h3>Base colour</h3>${swatches('hc',h.c)}<h3>Design colour</h3>${swatches('ha',h.a)}
+  <h3>Design</h3><div class="chips" id="hdSel">${HDESIGNS.map(([k,n])=>{const lk=!unlocked('helmet',k);return`<button data-hd="${k}" class="${h.d===k?'on':''}${lk?' locked':''}">${n}${lockTag('helmet',k)}</button>`}).join('')}</div>
+  <h3>Visor</h3><div class="chips" id="vsSel">${VISORS.map(([c,n])=>`<button data-vs="${c}" class="${h.v===c?'on':''}"><i class="vdot" style="background:${hex(c)}"></i>${n}</button>`).join('')}</div>`}
+let showT=null;
+function garageApply(now){refreshPlayerTeam();renderMyCar();clearTimeout(showT);showT=setTimeout(()=>{if(!$('shop').classList.contains('hide')){preview=garage().sel;setShowcase(TEAMS[PT])}},now?0:140)}
+function setCust(patch){const g=garage();g.cust=Object.assign(custGet(),patch,{on:true});store.set('garage',g);garageApply()}
+function setHelm(patch){const g=garage();g.helm=Object.assign(helmGet(),patch);store.set('garage',g);garageApply()}
+function garageWire(){
+ $('gTabs').onclick=e=>{const b=e.target.closest('button');if(b)gTab(b.dataset.g)};
+ $('upgPane').onclick=e=>{const b=e.target.closest('button[data-up]');if(!b)return;const g=garage(),car=CARS.find(c=>c.id===g.sel)||CARS[0],u=upgOf(car.id),k=b.dataset.up,l=u[k]|0;if(l>=UPMAX)return;const cost=upgCost(car,l);
+  if(g.credits<cost){toastMenu('Not enough credits yet — race to earn more');return}g.credits-=cost;g.upg=g.upg||{};u[k]=l+1;g.upg[car.id]=u;store.set('garage',g);au.init();au.click();garageApply(true);renderShop();renderUpg()};
+ const colKey={c:'c',a:'a',k:'k',hc:'c',ha:'a'};
+ const pick=(k,v)=>{if(k[0]==='h')setHelm({[colKey[k]]:v});else setCust({[colKey[k]]:v})};
+ for(const id of['paintPane','helmPane']){const el=$(id);
+  el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+   if(b.classList.contains('locked')){toastMenu('Unlocks at level '+(unlockLevel(b.dataset.st!=null?'pattern':b.dataset.fin?'finish':'helmet',b.dataset.st!=null?+b.dataset.st:b.dataset.fin||b.dataset.hd))+' — race to earn XP');return}
+   const pal=b.closest('.pal');if(pal){pick(pal.dataset.k,+b.dataset.c)}
+   else if(b.dataset.st!=null)setCust({st:+b.dataset.st});else if(b.dataset.fin)setCust({fin:b.dataset.fin});else if(b.dataset.hd)setHelm({d:b.dataset.hd});else if(b.dataset.vs)setHelm({v:+b.dataset.vs});
+   renderGaragePanes()});
+  el.addEventListener('input',e=>{const i=e.target;if(i.type==='color')pick(i.dataset.k,parseInt(i.value.slice(1),16))});
+  el.addEventListener('change',e=>{if(e.target.type==='color')renderGaragePanes()})}}
+
+/* ===================== SESSIONS: race weekend, special events, weekly event, career ===================== */
+XS={};
+const EVENTS=[{id:'reverse',n:'Reverse grid',ic:'🔄',d:'The fastest cars start at the back. Hold them off for as long as you can.'},
+ {id:'elim',n:'Elimination',ic:'✂',d:'Five laps. Each time the leader starts a new lap, the last three cars are knocked out.'},
+ {id:'wet',n:'Wet race',ic:'🌧',d:'Heavy rain from the start. Smooth hands win this one.'},
+ {id:'shootout',n:'One-lap sprint',ic:'⚡',d:'A single flat-out lap from the middle of the grid. No second chances.'}];
+const perfOf=s=>0.6*s.grip+0.4*Math.cbrt(s.pw*Math.pow(s.ers,0.4)/s.cd);
+const skipName=()=>XS&&XS.skip!=null?DRIVERS[XS.skip]:null;
+
+// ---------- weekly event: same track, conditions and car for everyone this week ----------
+function weeklyDef(wk){wk=wk||weekKey();const r=seeded(hashStr('apexweek'+wk));const tr=r()*TRACKS.length|0,tod=['morning','day','sunset','night'][r()*4|0],wx=r()<0.7?'dry':'mixed',car=CARS[1+(r()*7|0)];
+ return{wk,tr,tod,wx,car,laps:3}}
+function weeklyTargets(W){const ref=simRefLap(),p=perfOf(W.car.s);return[0.88,0.93,0.97].map(sk=>ref/(Math.pow(sk,0.85)*p))} // bronze, silver, gold
+function medalOf(t,tg){if(!t||!tg)return 0;return t<=tg[2]?3:t<=tg[1]?2:t<=tg[0]?1:0}
+const MEDAL=['—','🥉 Bronze','🥈 Silver','🥇 Gold'];
+
+// ---------- session wrappers ----------
+const _setupSession=setupSession;
+setupSession=function(mode,grid,mp){if(mp)XS={};_setupSession(mode,grid,mp);
+ G.practice=null;G.qs=null;G.event=XS.event||null;G.weekly=XS.weekly||null;G.career=!!XS.career;G.prog=null;G.careerDone=false;G.elimN=0;G.xsStarted=false;tkReset();
+ if(G.weekly&&mode==='tt'){G.ghost=store.get('ghost-wk-'+G.weekly.wk);if(G.ghost&&!ghostCar){ghostCar=makeCar(TEAMS[PT],true);ghostCar.g.visible=false}else if(!G.ghost&&ghostCar){scene.remove(ghostCar.g);ghostCar=null}}
+ if(XS.friendGhost&&mode==='tt'){G.ghost=XS.friendGhost;G.ghostName=XS.friendName;if(!ghostCar){ghostCar=makeCar({c:0x7fd1ff,a:0xffffff},true);ghostCar.g.visible=false}}else G.ghostName=null;
+ sessHud()};
+const _refreshPlayerTeam=refreshPlayerTeam;
+refreshPlayerTeam=function(){_refreshPlayerTeam();const t=TEAMS[PT],x=XS||{};t.fin=null;
+ const g=garage();if(!x.career&&!x.weekly&&g.cust&&g.cust.on){const c=custGet();t.c=c.c;t.a=c.a;t.k=c.k;t.st=c.st;t.fin=c.fin;t.matte=c.fin==='satin'?1:0;if(c.fin==='gold')t.c=0xc9a13b;if(c.fin==='carbon')t.c=0x1d1e22}
+ else if(!x.career)Object.assign(t,{k:0x151517,matte:0});
+ if(!x.career&&!x.weekly){const car=CARS.find(c=>c.id===g.sel)||CARS[0];t.car=Object.assign({},car,{s:upgSpec(car)})}
+ if(x.weekly)t.car=x.weekly.car;
+ if(x.career){const ct=TEAMS[x.career.team];Object.assign(t,{name:ct.name,full:ct.full,spon:ct.spon,sp2:ct.sp2,st:ct.st,matte:ct.matte,k:ct.k,c:ct.c,a:ct.a,car:ct.car})}};
+const _startRace=startRace;
+startRace=function(grid){XS.lastGrid=grid;const keep=[S.laps,S.weather];if(XS.laps)S.laps=XS.laps;_startRace(grid);S.laps=keep[0];
+ if(G.event&&G.event.id==='elim')toast('ELIMINATION','The last three cars are out every lap',2.6);
+ const p=progGet();if(p.rival&&!G.mp){const rc=G.cars.find(c=>c.name===p.rival);if(rc)setTimeout(()=>{if(G.mode==='race'&&G.cars.includes(rc))radio('Your rival '+fullName(rc)+' starts P'+(G.cars.indexOf(rc)+1)+'. Beat them today.')},11500)}};
+const _startGame=startGame;
+startGame=function(){XS={};const m=S.mode;
+ if(m==='weekly')return startWeekly();if(m==='event')return startEvent();if(m==='career')return startCareerRound();
+ rollConditions();prep();if(S.mode!=='tt'&&S.quali===2)startPractice();else if(S.mode!=='tt'&&S.quali)startQuali();else startRace(null)};
+const _toMenu=toMenu;
+toMenu=function(){XS={};if(G.photo)photoOff();_toMenu();refreshPlayerTeam();renderMyCar();renderHubBar()};
+// restart just the session you are in
+function restartSession(){if(G.practice)return startPractice();if(G.qs)return startQSess(G.qs.n);if(G.quali)return startQuali();
+ if(G.weekly)return startWeekly(true);if(G.mode==='race'){prep();return startRace(XS.lastGrid||null)}startGame()}
+
+function startWeekly(){const W=weeklyDef();XS={weekly:W};S.track=W.tr;S.tod=W.tod;S.weather=W.wx;applyTOD(S.tod);au.init();applyGfx();if(!T||T.def!==TRACKS[S.track])buildTrack(S.track);
+ setupSession('tt');S.weather='dry';G.weekly.tg=weeklyTargets(W);showHud();toast('WEEKLY EVENT',W.car.name+' · '+(TODS[W.tod]||TODS.day).n+' · set your best lap',2.6)}
+function startEvent(){const E=EVENTS[S.ev|0]||EVENTS[0];XS={event:E};rollConditions();if(E.id==='wet')S.weather='rain';prep();
+ if(E.id==='elim')XS.laps=5;if(E.id==='shootout')XS.laps=1;
+ let grid=null;if(E.id==='reverse'){G.qTime=simRefLap()/(Math.pow(0.95,0.85)*perfOf(TEAMS[PT].car.s));grid=qualiField().map(r=>r.name).reverse()}
+ if(E.id==='shootout'){const names=TEAMS.flatMap((t,ti)=>ti===PT?[]:[DRIVERS[ti*2],DRIVERS[ti*2+1]]);for(let i=names.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[names[i],names[j]]=[names[j],names[i]]}names.splice(7,0,'You');grid=names}
+ startRace(grid)}
+
+// ---------- race weekend: practice, then Q1 / Q2 / Q3 ----------
+function startPractice(){XS.wk={};setupSession('tt');G.practice={left:150};if(ghostCar){scene.remove(ghostCar.g);ghostCar=null}G.ghost=null;showHud();toast('PRACTICE','2:30 to learn the track · Esc to skip ahead',2.6)}
+function startQSess(n){if(n===1)XS.wk={};setupSession('tt');G.quali=true;G.qs={n};G.laps=S.laps;if(ghostCar){scene.remove(ghostCar.g);ghostCar=null}G.ghost=null;showHud();
+ toast('Q'+n,n===3?'Top-five shootout for pole · one flying lap':n===1?'One flying lap · only the top ten go through':'One flying lap · only the top five go through',2.6)}
+function sessHud(){const el=$('sessT');if(!el)return;el.classList.toggle('hide',!(G.practice||G.qs||G.weekly||G.ghostName||(G.event&&G.mode==='race')))}
+function practiceEnd(){if(!G.practice||G.state==='results')return;G.state='results';$('hud').classList.add('hide');$('touch').classList.add('hide');
+ const best=G.lapList.filter(l=>l.valid).reduce((m,l)=>Math.min(m,l.t),1e9),me=best<1e9?best:null;G.qTime=me==null?null:me*1.003;const rows=qualiField().map(r=>r.me?r:Object.assign(r,{t:r.t*1.012}));G.qTime=null;
+ rows.forEach(r=>{if(r.me)r.t=me});rows.sort((a,b)=>(a.t==null)-(b.t==null)||a.t-b.t);
+ $('resT').textContent='Practice complete';$('resS').textContent=TRACKS[S.track].name+' · '+WXN[S.weather]+' · '+G.lapList.length+' lap'+(G.lapList.length===1?'':'s')+' driven';
+ $('resTbl').innerHTML=qTable(rows,null)+'<p class="mu">Practice times do not count. Next: three knockout qualifying sessions.</p>';
+ setBtns([['q1','Go to Q1',1],['prac','More practice'],['menu','Menu']]);$('results').classList.remove('hide')}
+function qTable(rows,cut,prevMe){const best=rows[0]&&rows[0].t;return'<table><thead><tr><th>Pos</th><th>Driver</th><th>Time</th><th>Gap</th></tr></thead><tbody>'+rows.map((r,i)=>`<tr class="${r.me?'me':''}${cut!=null&&i>=cut?' ko':''}"><td>${i+1}</td><td><i style="background:${hex(r.team.c)}"></i>${esc(r.me?profName():fullName({name:r.name}))}<br><small class="mu">${esc(r.team.full||r.team.name)}</small></td><td>${r.t==null?'No time':fmt(r.t)}</td><td>${i&&r.t!=null&&best?'+'+(r.t-best).toFixed(3):''}</td></tr>`).join('')+'</tbody></table>'}
+function qsResults(){const n=G.qs.n,W=XS.wk||(XS.wk={});G.state='results';$('hud').classList.add('hide');$('touch').classList.add('hide');
+ let rows=qualiField();if(n>1){const al=new Set(W.alive);rows=rows.filter(r=>al.has(r.name));rows.forEach(r=>{if(!r.me)r.t*=1-0.003*(n-1)})}rows.sort((a,b)=>(a.t==null)-(b.t==null)||a.t-b.t);
+ const N=rows.length,keep=n===1?10:n===2?5:N,pos=rows.findIndex(r=>r.me)+1,out=pos>keep;W['r'+n]=rows;
+ if(n<3&&!out)W.alive=rows.slice(0,keep).map(r=>r.name);
+ const done=out||n===3;if(done)G.grid=n===1?W.r1.map(r=>r.name):n===2?W.r2.map(r=>r.name).concat(W.r1.slice(10).map(r=>r.name)):W.r3.map(r=>r.name).concat(W.r2.slice(5).map(r=>r.name),W.r1.slice(10).map(r=>r.name));
+ $('resT').textContent=out?'Knocked out in Q'+n+' — P'+(G.grid.indexOf('You')+1):n===3?(pos===1?'Pole position!':'Qualified P'+pos):'Through to Q'+(n+1)+' · P'+pos;
+ $('resS').textContent='Q'+n+' · '+TRACKS[S.track].name+' · '+WXN[S.weather]+(n<3?' · top '+keep+' go through':'');
+ $('resTbl').innerHTML=qTable(rows,n<3?keep:null);
+ if(done){const gp=G.grid.indexOf('You')+1;qualiDone(gp);setBtns([['race','Start the race from P'+gp,1],['menu','Menu']])}else setBtns([['q'+(n+1),'Go to Q'+(n+1),1],['menu','Menu']]);
+ if(done&&G.prog)placeRewards(G.prog);
+ $('results').classList.remove('hide')}
+function qualiDone(gp){if(G.prog)return;G.prog=progSession({type:'quali',pos:gp,night:S.tod==='night',track:S.track});
+ if(XS.career){const c=XS.career,tm=DRIVERS[c.team*2];XS.qVs=[gp,G.grid.indexOf(tm)+1]}}
+const _showQuali=showQuali;
+showQuali=function(){if(G.qs)return qsResults();_showQuali();const gp=G.grid.indexOf('You')+1;if(!G.prog){qualiDone(gp);placeRewards(G.prog)}};
+
+// ---------- per-step extras: practice clock, elimination, race tracking ----------
+const _step=step;
+step=function(dt){_step(dt);xsTick(dt)};
+function xsTick(dt){if(G.mode==='demo')return;
+ if(G.practice&&G.state==='race'){G.practice.left-=dt;if(G.practice.left<=0)practiceEnd()}
+ if(G.mode==='race'&&G.state==='race'&&!G.xsStarted&&P){G.xsStarted=true;G.startPos=standings().indexOf(P)+1;XS.base=P.done}
+ tkUpd(dt);
+ if(G.event&&G.event.id==='elim'&&G.mode==='race'&&G.state!=='lights'&&G.cars.length){const st=standings(),lead=st[0];
+  if(lead&&!lead.fin&&XS.base!=null){const lap=lead.done-XS.base;while(G.elimN<4&&lap>=G.elimN+1){G.elimN++;const alive=st.filter(c=>!c.dnf&&!c.fin);alive.slice(-3).forEach(elimCar)}}}
+ for(const c of G.cars)if(c.elimT>0){c.elimT-=dt;if(c.elimT<=0&&c.m&&c.m.g&&c!==P)c.m.g.visible=false}}
+function elimCar(c){if(c.dnf)return;c.dnf=true;c.elim=true;c.ai=true;c.box=false;c.sm=false;c.boost=false;c.ghostT=1e9;setGhostLook(c,true);c.elimT=2.5;
+ if(c===P){const pos=standings().indexOf(P)+1;toast('ELIMINATED','You are out in P'+pos,3);G.resT=4}else toast('OUT',fullName(c),1.2)}
+
+// ---------- results: rewards, events, weekly, career, online rating ----------
+const _showResults=showResults;
+showResults=function(refresh){_showResults(refresh);if(refresh&&G.prog){placeRewards(G.prog);return}
+ try{
+ if(G.mode==='race'&&P){const s=raceSummary();
+  if(G.event){const p0=progGet(),e=p0.ev[G.event.id]||(p0.ev[G.event.id]={best:0,runs:0});e.runs++;if(!s.dnf||G.event.id==='elim'){const pos=s.pos;if(!e.best||pos<e.best)e.best=pos}progSet(p0);
+   s.bonusXP=G.event.id==='elim'?(s.pos===1?300:150):s.pos===1?250:120;s.bonusTxt=G.event.n+' event';
+   if(G.event.id==='elim'){s.elim=!!P.elim;s.dnf=false;$('resT').textContent=s.pos===1?'Last car standing!':P.elim?'Eliminated — P'+s.pos:'Finished P'+s.pos;
+    const st=finalOrder();$('resTbl').querySelectorAll('tbody tr').forEach((tr,i)=>{const c=st[i];if(c&&c.elim){const b=tr.querySelector('b.ps');if(b)b.textContent=i+1;const td=tr.children[2];if(td)td.innerHTML='Knocked out'}})}
+   $('resS').textContent=G.event.n+' · '+$('resS').textContent;setBtns([['again','Go again',1],['replay','Watch replay'],['menu','Menu']])}
+  if(G.mp)s.ratingD=onlineRating(s);
+  if(!G.prog)G.prog=progSession(s);
+  if(G.career)careerAfterRace(s)}
+ else if(G.mode==='tt'&&!G.prog){const valid=G.lapList.filter(l=>l.valid).length,s={type:'tt',valid,pb:G.newPB,track:S.track};
+  if(G.weekly){const W=G.weekly,best=G.lapList.filter(l=>l.valid).reduce((m,l)=>Math.min(m,l.t),1e9),p0=progGet(),rec=p0.weekly[W.wk]||(p0.weekly[W.wk]={best:null,medal:0,paid:0});
+   if(best<1e9&&(!rec.best||best<rec.best)){rec.best=best}rec.medal=medalOf(rec.best,W.tg);let cr=0;const pay=[0,1500,3500,7000];if(rec.medal>rec.paid){cr=pay[rec.medal]-pay[rec.paid];rec.paid=rec.medal;const g=garage();g.credits+=cr;store.set('garage',g)}progSet(p0);
+   s.bonusXP=cr?[0,150,300,500][rec.medal]:0;s.bonusTxt='Weekly '+MEDAL[rec.medal];
+   $('resT').textContent='Weekly event';$('resS').textContent=TRACKS[W.tr].name+' · '+W.car.name+' · your best '+fmt(rec.best)+' · '+MEDAL[rec.medal]+(cr?' · +'+cr.toLocaleString()+' credits':'');
+   $('resTbl').insertAdjacentHTML('afterbegin',`<div class="medals">${['Bronze','Silver','Gold'].map((n,i)=>`<div class="${rec.medal>i?'got':''}"><b>${['🥉','🥈','🥇'][i]} ${n}</b><span>${fmt(W.tg[i])}</span></div>`).join('')}</div>`);
+   if(best<1e9&&typeof lbSubmit==='function')lbSubmit('wk-'+W.wk,best,null,W.tr)}
+  G.prog=progSession(s)}
+ if(G.prog)placeRewards(G.prog);
+ }catch(e){console.error(e)}};
+// keep the results buttons for new flows
+$('resBtns').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.act;
+ const mine={q1:()=>startQSess(1),q2:()=>startQSess(2),q3:()=>startQSess(3),prac:()=>startPractice(),cnext:()=>{XS={};startCareerRound()},chub:()=>toMenu(),again:()=>{if(G.weekly)startWeekly();else if(G.event)startEvent();else return false}};
+ if(mine[a]){if(mine[a]()===false)return;e.stopImmediatePropagation()}
+ if(a==='race'&&XS.career){e.stopImmediatePropagation();prep();startRace(G.grid)}},true);
+
+// online rating: Elo against the other human drivers in the race
+function onlineRating(s){const p=progGet(),me=p.rating||1000,st=s.st,mi=st.indexOf(P);let d=0,n=0;
+ st.forEach((c,i)=>{if(c===P||!c.remote)return;const pr=mpPeerInfo(c.peer)||{},ro=+pr.rt||1000,exp=1/(1+Math.pow(10,(ro-me)/400)),sc=P.dnf?0:c.dnf?1:i>mi?1:0;d+=sc-exp;n++});
+ if(!n)return 0;const delta=Math.round(32*d/Math.sqrt(n));p.rating=Math.max(100,me+delta);progSet(p);if(typeof lbSubmitRating==='function')lbSubmitRating(p.rating);return delta}
+
+// ---------- career ----------
+const SALARY=[900,1200,1600,2100,2700,3400,4200];
+function careerGet(){return progGet().career}
+function careerSet(c){const p=progGet();p.career=c;progSet(p)}
+function careerCal(season){const r=seeded(hashStr('cal'+season)),a=TRACKS.map((t,i)=>i);for(let i=a.length-1;i>0;i--){const j=r()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+function careerNew(team,diff,laps,fmt){careerSet({season:1,round:0,team,diff,laps,fmt,rep:30,contract:1,ch:{pts:{},tpts:{}},h2h:{q:[0,0],r:[0,0]},offers:[],next:null,hist:[],titles:0,cal:careerCal(1),log:['Signed for '+TEAMS[team].full+'.']})}
+const teamExp=ti=>15-ti*2;
+function startCareerRound(){const c=careerGet();if(!c)return toMenu();XS={career:c,skip:c.team*2+1};S.track=c.cal[c.round%NR];S.diff=c.diff;S.laps=c.laps;
+ rollConditions();applyTOD(S.tod);au.init();if(au.ctx&&au.ctx.state==='suspended')au.ctx.resume();applyGfx();if(!T||T.def!==TRACKS[S.track])buildTrack(S.track);
+ if(c.fmt===2)startPractice();else if(c.fmt===1)startQuali();else startRace(null)}
+function careerAfterRace(s){const c=careerGet();if(!c||c.round>=NR||G.careerDone)return;G.careerDone=true;const st=s.st,tm=DRIVERS[c.team*2],tmC=st.find(x=>x.name===tm);
+ let pos=0;st.forEach(x=>{if(x.dnf){return}const p=PTS[pos++]||0;c.ch.pts[x.name]=(c.ch.pts[x.name]||0)+p;c.ch.tpts[x.team.name]=(c.ch.tpts[x.team.name]||0)+p});
+ const myP=s.dnf?99:s.pos,tmP=tmC?(tmC.dnf?99:st.indexOf(tmC)+1):99;if(myP<tmP)c.h2h.r[0]++;else if(tmP<myP)c.h2h.r[1]++;
+ if(XS.qVs){if(XS.qVs[0]<XS.qVs[1])c.h2h.q[0]++;else c.h2h.q[1]++;XS.qVs=null}
+ const exp=teamExp(c.team),dRep=Math.round(clamp((exp-(s.dnf?16:s.pos))*1.5,-7,9)+(myP<tmP?3:-2));c.rep=clamp(c.rep+dRep,0,100);
+ const pay=SALARY[c.team]+(s.dnf?0:Math.max(0,11-s.pos)*150);const g=garage();g.credits+=pay;store.set('garage',g);
+ c.hist.push({tr:S.track,pos:s.dnf?0:s.pos,tm:tmP<99?tmP:0});c.round++;const msgs=[];
+ // offers from faster teams at mid-season and at the end
+ if(c.round===Math.ceil(NR/2)||c.round===NR){const beatTm=c.h2h.r[0]>=c.h2h.r[1];for(let t=6;t>c.team;t--){if(c.offers.some(o=>o.team===t)||c.next===t)continue;if(c.rep>=38+(t-c.team)*7&&beatTm&&c.offers.length<2){c.offers.push({team:t,yrs:t>=5?2:1});msgs.push('📩 Offer from '+TEAMS[t].full+'!')}}}
+ let seasonEnd=null;
+ if(c.round>=NR){const ds=Object.entries(c.ch.pts).sort((a,b)=>b[1]-a[1]),me=ds.findIndex(d=>d[0]==='You')+1;seasonEnd={pos:me,ds};
+  if(me===1){c.titles++;const p0=progGet();p0.st.cTitles++;progSet(p0);const g2=garage();g2.credits+=25000;store.set('garage',g2)}
+  c.log.push('Season '+c.season+': P'+me+' in the championship with '+TEAMS[c.team].name+'.')}
+ careerSet(c);s.cr=pay;
+ // results panel
+ const ds=Object.entries(c.ch.pts).sort((a,b)=>b[1]-a[1]),ts=Object.entries(c.ch.tpts).sort((a,b)=>b[1]-a[1]),nm=n=>n==='You'?profName():fullName({name:n});
+ $('resS').textContent='Career · season '+c.season+' · round '+c.round+' of '+NR+' · '+$('resS').textContent+' · salary +'+pay.toLocaleString();
+ $('resTbl').insertAdjacentHTML('beforeend',`<h3 class="sub">${seasonEnd?'Final standings — season '+c.season:'Drivers’ championship'}</h3><div class="two"><table><thead><tr><th>#</th><th>Driver</th><th>Pts</th></tr></thead><tbody>${ds.slice(0,10).map(([n,p],i)=>`<tr class="${n==='You'?'me':''}"><td>${i+1}</td><td>${esc(nm(n))}</td><td>${p}</td></tr>`).join('')}</tbody></table><table><thead><tr><th>#</th><th>Team</th><th>Pts</th></tr></thead><tbody>${ts.map(([n,p],i)=>`<tr class="${n===TEAMS[c.team].name?'me':''}"><td>${i+1}</td><td>${esc(n)}</td><td>${p}</td></tr>`).join('')}</tbody></table></div>
+  <div class="cbat"><div><small>TEAMMATE BATTLE vs ${esc(nm(tm))}</small><b>Races ${c.h2h.r[0]}–${c.h2h.r[1]} · Qualifying ${c.h2h.q[0]}–${c.h2h.q[1]}</b></div><div><small>TEAM REPUTATION ${dRep>=0?'+':''}${dRep}</small><div class="xpbar sm"><i style="width:${c.rep}%"></i></div></div></div>${msgs.map(m=>`<div class="rwriv">${m} Open the career hub to answer.</div>`).join('')}`);
+ if(seasonEnd)$('resT').textContent=seasonEnd.pos===1?'Career champion!':'Season '+c.season+' complete — P'+seasonEnd.pos;
+ setBtns(seasonEnd?[['chub','Career hub',1],['replay','Watch replay']]:[['cnext','Next round: '+TRACKS[c.cal[c.round%NR]].name,1],['chub','Career hub'],['replay','Watch replay']])}
+function careerNextSeason(){const c=careerGet();if(!c||c.round<NR)return;const exp=c.contract<=c.season;
+ if(c.next!=null){c.log.push('Moved to '+TEAMS[c.next].full+'.');c.team=c.next;c.contract=c.season+1+(c.nextYrs||1)-1;c.rep=Math.max(c.rep-10,35)}
+ else if(exp){if(c.rep<22&&c.team>0){c.team--;c.log.push('Contract not renewed. Dropped to '+TEAMS[c.team].full+'.')}else c.log.push('Contract renewed with '+TEAMS[c.team].full+'.');c.contract=c.season+1}
+ c.season++;c.round=0;c.ch={pts:{},tpts:{}};c.h2h={q:[0,0],r:[0,0]};c.offers=[];c.next=null;c.hist=[];c.cal=careerCal(c.season);careerSet(c)}
+function careerHTML(){const c=careerGet();
+ if(!c)return`<div class="cnew"><h3>Start your career</h3><p class="mu">Two backmarker teams want you. Beat your teammate, build your reputation and faster teams will come calling.</p>
+  <div class="coffers">${[0,1].map(t=>`<button class="coffer" data-cstart="${t}" style="--tc:${hex(TEAMS[t].c)}"><b>${esc(TEAMS[t].full)}</b><small>${esc(TEAMS[t].car.name)} · salary ${SALARY[t].toLocaleString()} cr a race</small><em>Sign</em></button>`).join('')}</div>
+  <h3>AI difficulty</h3><div class="seg" id="cDiff"><button data-v="0">Rookie</button><button data-v="1" class="on">Pro</button><button data-v="2">Legend</button></div>
+  <h3>Race distance</h3><div class="seg" id="cLaps"><button data-v="3">3 laps</button><button data-v="5" class="on">5 laps</button><button data-v="10">10 laps</button></div>
+  <h3>Race weekend</h3><div class="seg" id="cFmt"><button data-v="2" class="on">Full: practice, Q1–Q3</button><button data-v="1">One-lap qualifying</button><button data-v="0">Race only</button></div></div>`;
+ const t=TEAMS[c.team],ds=Object.entries(c.ch.pts).sort((a,b)=>b[1]-a[1]),me=ds.findIndex(d=>d[0]==='You')+1,tm=DRIVERS[c.team*2],end=c.round>=NR;
+ return`<div class="cteam" style="--tc:${hex(t.c)}"><small>SEASON ${c.season} · ${end?'COMPLETE':'ROUND '+(c.round+1)+' OF '+NR}</small><b>${esc(t.full)}</b><span>${esc(t.car.name)} · contract to end of season ${c.contract} · ${SALARY[c.team].toLocaleString()} cr a race</span></div>
+  <div class="cgrid"><div><small>Championship</small><b>${me?'P'+me:'—'}</b><span>${c.ch.pts.You||0} pts</span></div><div><small>vs ${esc(fullName({name:tm}))}</small><b>${c.h2h.r[0]}–${c.h2h.r[1]}</b><span>quali ${c.h2h.q[0]}–${c.h2h.q[1]}</span></div><div><small>Reputation</small><b>${c.rep}</b><div class="xpbar sm"><i style="width:${c.rep}%"></i></div></div><div><small>Titles</small><b>${c.titles}</b><span>${['Rookie','Pro','Legend'][c.diff]} · ${c.laps} laps</span></div></div>
+  ${c.offers.length?`<h3>Offers</h3>`+c.offers.map((o,i)=>`<div class="coffer static" style="--tc:${hex(TEAMS[o.team].c)}"><b>${esc(TEAMS[o.team].full)}</b><small>${o.yrs}-season deal from next season · ${SALARY[o.team].toLocaleString()} cr a race</small><span><button data-acc="${i}">Accept</button><button data-dec="${i}">Decline</button></span></div>`).join(''):''}
+  ${c.next!=null?`<p class="note">✍ Signed with <b>${esc(TEAMS[c.next].full)}</b> from next season.</p>`:''}
+  ${c.hist.length?`<h3>This season</h3><div class="chist">${c.hist.map(h=>`<span title="${esc(TRACKS[h.tr].name)}"><small>${esc(TRACKS[h.tr].name.split(' ')[0])}</small><b class="${h.pos===1?'w':h.pos&&h.pos<=3?'p':''}">${h.pos?'P'+h.pos:'DNF'}</b></span>`).join('')}</div>`:''}
+  <h3>Career log</h3><ul class="clog">${c.log.slice(-4).reverse().map(l=>`<li>${esc(l)}</li>`).join('')}</ul>
+  <button class="linkbtn" id="cQuit">Retire and start a new career</button>`}
+function careerWire(){$('careerBox').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const box=$('careerBox');
+ const seg=b.closest('.seg');if(seg){seg.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));return}
+ if(b.dataset.cstart!=null){const v=id=>+box.querySelector('#'+id+' .on').dataset.v;careerNew(+b.dataset.cstart,v('cDiff'),v('cLaps'),v('cFmt'));renderMenu();menuTrackSync();return}
+ const c=careerGet();if(!c)return;
+ if(b.dataset.acc!=null){const o=c.offers[+b.dataset.acc];c.next=o.team;c.nextYrs=o.yrs;c.offers=[];c.log.push('Signed a '+o.yrs+'-season deal with '+TEAMS[o.team].full+'.');careerSet(c);renderMenu();return}
+ if(b.dataset.dec!=null){c.offers.splice(+b.dataset.dec,1);careerSet(c);renderMenu();return}
+ if(b.id==='cQuit'){if(b.dataset.sure){const p=progGet();p.career=null;progSet(p);renderMenu()}else{b.dataset.sure=1;b.textContent='Tap again to confirm — this ends your career'}}})}
+
+// ---------- menu: new modes ----------
+function menuTrackSync(){let ti=S.track;if(S.mode==='weekly')ti=weeklyDef().tr;else if(S.mode==='career'){const c=careerGet();if(c)ti=c.cal[c.round%NR]}
+ if(!T||T.def!==TRACKS[ti]){buildTrack(ti);setupSession('demo')}}
+const _renderMenu=renderMenu;
+renderMenu=function(){const m=S.mode,nm=m==='career'||m==='weekly'||m==='event';_renderMenu();
+ const isNew=m==='career'||m==='weekly';$('trkWrap').classList.toggle('hide',m==='champ'||isNew);$('raceOpts').classList.toggle('hide',m==='tt'||isNew);$('tabRace').classList.toggle('hide',m==='tt'||isNew);
+ if((m==='tt'||isNew)&&$('tabRace').classList.contains('on'))mTab('trk');
+ $('careerBox').classList.toggle('hide',m!=='career');$('evBox').classList.toggle('hide',m!=='event');$('wkBox').classList.toggle('hide',m!=='weekly');
+ document.querySelectorAll('#raceOpts .evHide').forEach(e=>e.classList.toggle('hide',m==='event'));
+ if(m==='career'){$('careerBox').innerHTML=careerHTML();const c=careerGet();
+  if(c){if(c.round>=NR){$('go').textContent='START SEASON '+(c.season+1);}else $('go').textContent=c.fmt===2?'START PRACTICE':c.fmt===1?'GO TO QUALIFYING':'LIGHTS OUT';
+   const t=TRACKS[c.cal[c.round%NR]||0];$('psK').textContent='CAREER · SEASON '+c.season;$('psN').textContent=c.round>=NR?'Season '+(c.season+1):t.name;$('psD').textContent=c.round>=NR?'A new year awaits':t.sub;$('psM').textContent=esc(TEAMS[c.team].full);
+   $('mSum').innerHTML=['Career',TEAMS[c.team].name,c.round>=NR?'Season complete':'Round '+(c.round+1)+'/'+NR,['Rookie','Pro','Legend'][c.diff],c.laps+' laps'].map(x=>'<span>'+esc(x)+'</span>').join('')}
+  else{$('go').textContent='PICK A TEAM ABOVE';$('psK').textContent='CAREER';$('psN').textContent='Your story';$('psD').textContent='From the back of the grid to the title';$('psM').textContent='';$('mSum').innerHTML='<span>Career</span><span>Sign for a team to begin</span>'}}
+ if(m==='event'){const E=EVENTS[S.ev|0];$('evBox').innerHTML=`<h3>Special event</h3><div class="evs">${EVENTS.map((e,i)=>{const r=progGet().ev[e.id];return`<button data-ev="${i}" class="${i===(S.ev|0)?'on':''}"><i>${e.ic}</i><b>${e.n}</b><small>${e.d}</small>${r&&r.best?`<em>Best: P${r.best}</em>`:''}</button>`}).join('')}</div>`;
+  $('psK').textContent='SPECIAL EVENT';$('psM').textContent=E.n+' · '+(E.id==='elim'?'5 laps':E.id==='shootout'?'1 lap':S.laps+' laps');
+  $('mSum').innerHTML=['Event',E.n,TRACKS[S.track].name,E.id==='wet'?'Heavy rain':'Surprise conditions',['Rookie','Pro','Legend'][S.diff]].map(x=>'<span>'+esc(x)+'</span>').join('');$('go').textContent='START EVENT'}
+ if(m==='weekly'){const W=weeklyDef(),t=TRACKS[W.tr],rec=progGet().weekly[W.wk];const now=new Date(),end=new Date(now);end.setDate(now.getDate()+((8-(now.getDay()||7))%7||7));end.setHours(0,0,0,0);const hrs=Math.max(1,Math.round((end-now)/36e5));
+  $('wkBox').innerHTML=`<div class="wk"><small>WEEK ${esc(W.wk.split('-W')[1])} · ENDS IN ${hrs>48?Math.round(hrs/24)+' DAYS':hrs+' HOURS'}</small><b>${esc(t.name)}</b><span>${esc((TODS[W.tod]||TODS.day).n)} · ${W.wx==='dry'?'Dry':'Changing weather'} · everyone drives the ${esc(W.car.name)}</span>
+   <div class="wkme">Your best: <b>${rec&&rec.best?fmt(rec.best):'no time yet'}</b> ${rec&&rec.medal?MEDAL[rec.medal]:''}</div><p class="mu">Bronze, silver and gold pay 1,500 / 3,500 / 7,000 credits. Your best lap goes on the weekly leaderboard.</p></div><div id="wkLb" class="lbmini"></div>`;
+  if(typeof lbMini==='function')lbMini('wk-'+W.wk,$('wkLb'));
+  $('psK').textContent='WEEKLY EVENT';$('psN').textContent=t.name;$('psD').textContent=t.sub;$('psM').textContent=W.car.name+' · '+(TODS[W.tod]||TODS.day).n;
+  $('mSum').innerHTML=['Weekly event',t.name,W.car.name,'Hot laps'].map(x=>'<span>'+esc(x)+'</span>').join('');$('go').textContent='START WEEKLY EVENT'}
+ if(!nm&&S.quali===2&&m!=='tt'){$('go').textContent='START PRACTICE'}
+ renderHubBar()};
+function menuWire(){
+ $('evBox').addEventListener('click',e=>{const b=e.target.closest('button[data-ev]');if(!b)return;S.ev=+b.dataset.ev;store.set('set',S);renderMenu()});
+ $('modeSel').addEventListener('click',e=>{if(e.target.closest('button'))setTimeout(menuTrackSync,0)});
+ const go=$('go'),old=go.onclick;go.addEventListener('click',e=>{if(S.mode==='career'){const c=careerGet();if(!c){e.stopImmediatePropagation();$('careerBox').scrollIntoView({behavior:'smooth'});return}if(c.round>=NR){e.stopImmediatePropagation();careerNextSeason();renderMenu();menuTrackSync()}}},true)}
+
+/* ===================== ONLINE LEADERBOARDS, FRIENDS' GHOSTS, RATING ===================== */
+// ghost laps packed small: 10 samples a second, delta coded, base64url varints
+const B64='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+function ghostPack(rec){if(!rec||rec.length<9)return null;let out='',px=0,pz=0,ph=0;const put=v=>{v=v<0?(-v*2-1):v*2;do{let b=v&31;v=Math.floor(v/32);if(v)b|=32;out+=B64[b]}while(v)};
+ for(let i=0;i+2<rec.length;i+=6){const x=Math.round(rec[i]*10),z=Math.round(rec[i+1]*10),h=Math.round(rec[i+2]*100);put(x-px);put(z-pz);put(h-ph);px=x;pz=z;ph=h}return out}
+function ghostUnpack(s){if(!s)return null;const v=[];let i=0;const get=()=>{let r=0,m=1,b;do{b=B64.indexOf(s[i++]);if(b<0)return null;r+=(b&31)*m;m*=32}while(b&32);return r&1?-(r+1)/2:r/2};
+ let x=0,z=0,h=0;const pts=[];while(i<s.length){const a=get(),b=get(),c=get();if(a==null||b==null||c==null)break;x+=a;z+=b;h+=c;pts.push(x/10,z/10,h/100)}
+ for(let k=0;k+3<pts.length;k+=3){v.push(pts[k],pts[k+1],pts[k+2]);v.push((pts[k]+pts[k+3])/2,(pts[k+1]+pts[k+4])/2,pts[k+2]+wrapA(pts[k+5]-pts[k+2])/2)}
+ if(pts.length>=3)v.push(pts[pts.length-3],pts[pts.length-2],pts[pts.length-1]);return v}
+function myPid(){let id=store.get('pid');if(!id){id=Array.from(crypto.getRandomValues(new Uint8Array(9)),b=>(b%36).toString(36)).join('')+Date.now().toString(36).slice(-4);store.set('pid',id)}return id}
+const LB={mode:null,ready:null,db:null,uid:null,cache:{}};
+function lbInit(){if(LB.ready)return LB.ready;return LB.ready=(async()=>{
+ const host=location.hostname||'';
+ if(/^https?:$/.test(location.protocol)&&!/claude\.ai$|claudeusercontent|anthropic/.test(host)){try{const r=await fetch('/api/lb/ping',{cache:'no-store'});if(r.ok){LB.mode='srv';return}}catch(e){}}
+ try{if(window.claude&&typeof claude.use==='function'){const to=new Promise(r=>setTimeout(()=>r(null),15000));const db=await Promise.race([claude.use('db'),to]);
+   if(db){const u=await Promise.race([claude.use('user'),to]);const id=u&&await u.id();if(id){LB.db=db;LB.uid=id;LB.mode='db';return}}}}catch(e){}
+ LB.mode='local'})()}
+function meInfo(){const pf=profile();return{nm:pf?pf.name:'Driver',ct:pf?pf.country:'',num:NUMS.You|0}}
+function boardKind(k){return k==='rt'?'rt':k.slice(0,2)}
+async function lbSubmit(k,t,rec,tr){try{await lbInit();const me=meInfo(),car=(G.weekly?G.weekly.car:TEAMS[PT].car).name||'',g=rec?ghostPack(rec):null;delete LB.cache[k];
+ if(LB.mode==='srv'){const r=await fetch('/api/lb',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({k,id:myPid(),t:+t.toFixed(3),car,g},me))});return r.ok?await r.json():null}
+ if(LB.mode==='db'){const ref=LB.db.doc('lb/'+LB.uid),snap=await ref.get(),d=snap.exists?Object.assign({},snap.data()):{};const tr0=Object.assign({},d.tr||{}),gs=Object.assign({},d.g||{}),wk=Object.assign({},d.wk||{});
+  if(k==='rt')d.rt=Math.round(t);else if(k.startsWith('wk-')){if(wk.k!==k||!wk.t||t<wk.t){wk.k=k;wk.t=+t.toFixed(3);wk.car=car;d.wk=wk}else return null}
+  else{const i=k.slice(3);if(tr0[i]&&tr0[i]<=t)return null;tr0[i]=+t.toFixed(3);d.tr=tr0;if(g&&g.length<9000){gs[i]=g;d.g=gs}}
+  Object.assign(d,me,{car,at:Date.now()});await ref.set(d);return{ok:1}}}catch(e){console.warn('leaderboard',e);return null}}
+function lbSubmitRating(r){lbSubmit('rt',r,null)}
+async function lbFetch(k){await lbInit();const c=LB.cache[k];if(c&&Date.now()-c.at<20000)return c.v;let v=null;
+ try{if(LB.mode==='srv'){const r=await fetch('/api/lb?k='+encodeURIComponent(k)+'&n=50&id='+myPid(),{cache:'no-store'});if(r.ok){const j=await r.json();v={top:j.top.map(e=>Object.assign(e,{me:e.id===myPid()})),total:j.total,me:j.me}}}
+ else if(LB.mode==='db'){const snap=await LB.db.collection('lb').get(),rows=[];snap.docs.forEach(s=>{const d=s.data()||{};let t=null;
+   if(k==='rt')t=d.rt;else if(k.startsWith('wk-'))t=d.wk&&d.wk.k===k?d.wk.t:null;else t=d.tr&&d.tr[k.slice(3)];
+   if(typeof t==='number'&&isFinite(t))rows.push({id:s.id,nm:String(d.nm||'Driver').slice(0,24),ct:String(d.ct||'').slice(0,3),num:d.num|0,car:String(d.car||'').slice(0,24),t,g:!!(k.startsWith('tr-')&&d.g&&d.g[k.slice(3)]),me:s.id===LB.uid})});
+  rows.sort((a,b)=>k==='rt'?b.t-a.t:a.t-b.t);const mi=rows.findIndex(r=>r.me);v={top:rows.slice(0,50),total:rows.length,me:mi>=0?Object.assign({rank:mi+1},rows[mi]):null}}}catch(e){console.warn('leaderboard',e)}
+ if(!v){const p=progGet();const local=[];if(k==='rt')local.push({nm:meInfo().nm,ct:meInfo().ct,t:p.rating,me:true});else if(k.startsWith('wk-')){const w=p.weekly[k.slice(3)];if(w&&w.best)local.push(Object.assign(meInfo(),{t:w.best,me:true}))}else{const pb=store.get('pb-'+k.slice(3));if(pb)local.push(Object.assign(meInfo(),{t:pb,me:true}))}
+  v={top:local,total:local.length,me:local[0]?Object.assign({rank:1},local[0]):null,offline:true}}
+ LB.cache[k]={at:Date.now(),v};return v}
+async function lbGhost(k,id){await lbInit();try{if(LB.mode==='srv'){const r=await fetch('/api/ghost?k='+encodeURIComponent(k)+'&id='+encodeURIComponent(id));if(r.ok){const j=await r.json();return ghostUnpack(j.g)}}
+ else if(LB.mode==='db'){const s=await LB.db.doc('lb/'+id).get();const d=s.exists&&s.data();if(d&&d.g)return ghostUnpack(d.g[k.slice(3)])}}catch(e){}return null}
+// send your bests again so the boards refill after a server restart
+async function lbSync(){await lbInit();if(LB.mode!=='srv')return;const done=store.get('lbsync')||{};const day=todayKey();if(done.d===day&&done.m===LB.mode)return;
+ for(let i=0;i<TRACKS.length;i++){const pb=store.get('pb-'+i);if(pb)await lbSubmit('tr-'+i,pb,store.get('ghost-'+i),i)}
+ const p=progGet();const wk='wk-'+weekKey(),w=p.weekly[weekKey()];if(w&&w.best)await lbSubmit(wk,w.best,store.get('ghost-wk-'+weekKey()));if(p.st.onl)await lbSubmit('rt',p.rating,null);
+ store.set('lbsync',{d:day,m:LB.mode})}
+function lbRowHTML(e,i,k){const val=k==='rt'?Math.round(e.t):fmt(e.t);return`<tr class="${e.me?'me':''}"><td>${e.rank||i+1}</td><td>${esc(e.nm)}${e.ct?` <small class="mu">${esc(e.ct)}</small>`:''}${e.num?` <small class="mu">#${e.num|0}</small>`:''}${e.car&&k!=='rt'?`<br><small class="mu">${esc(e.car)}</small>`:''}</td><td><b>${val}</b></td><td>${e.g&&!e.me&&k.startsWith('tr-')?`<button class="ghb" data-gk="${esc(k)}" data-gid="${esc(e.id)}" data-gn="${esc(e.nm)}">Race ghost</button>`:''}</td></tr>`}
+let lbSel='tr-0';
+async function lbRender(el){const host=el||$('hubBody');const opts=TRACKS.map((t,i)=>[`tr-${i}`,t.name]).concat([['wk-'+weekKey(),'This week’s event'],['rt','Online rating']]);if(!opts.some(o=>o[0]===lbSel))lbSel='tr-'+S.track;
+ host.innerHTML=`<div class="chips lbsel">${opts.map(([k,n])=>`<button data-lb="${k}" class="${k===lbSel?'on':''}">${esc(n)}</button>`).join('')}</div><div id="lbBody"><p class="mu">Loading…</p></div>`;
+ host.querySelector('.lbsel').onclick=e=>{const b=e.target.closest('button');if(!b)return;lbSel=b.dataset.lb;lbRender(host)};
+ const v=await lbFetch(lbSel),b=host.querySelector('#lbBody');if(!b)return;
+ const note=LB.mode==='srv'?'Everyone who plays on this website.':LB.mode==='db'?'Everyone signed in who opens this game in Claude.':'Online boards are not available here, so this shows your own record.';
+ b.innerHTML=`<p class="mu">${note}${lbSel.startsWith('tr-')?' Race anyone’s ghost to see where they are faster.':''}</p>`+(v.top.length?`<table class="lbt"><thead><tr><th>#</th><th>Driver</th><th>${lbSel==='rt'?'Rating':'Lap'}</th><th></th></tr></thead><tbody>${v.top.map((e,i)=>lbRowHTML(e,i,lbSel)).join('')}${v.me&&!v.top.some(e=>e.me)?lbRowHTML(v.me,v.me.rank-1,lbSel):''}</tbody></table>`:'<p>No times yet. Be the first.</p>')}
+async function lbMini(k,el){if(!el)return;el.innerHTML='<p class="mu">Loading leaderboard…</p>';const v=await lbFetch(k);if(!el.isConnected)return;
+ el.innerHTML=v.top.length?`<table class="lbt sm"><tbody>${v.top.slice(0,5).map((e,i)=>lbRowHTML(e,i,k)).join('')}${v.me&&v.me.rank>5?lbRowHTML(v.me,v.me.rank-1,k):''}</tbody></table>`:'<p class="mu">No times this week yet.</p>'}
+async function raceGhost(k,id,nm){const g=await lbGhost(k,id);if(!g||g.length<30){$('hubBody').insertAdjacentHTML('afterbegin','<p class="note">That ghost could not be loaded. Try again in a moment.</p>');return}
+ $('hub').classList.add('hide');const tr=+k.slice(3);S.mode='tt';S.track=tr;store.set('set',S);XS={friendGhost:g,friendName:nm};S.weather='dry';
+ const t=Math.random();S.tod=t<0.3?'day':t<0.6?'sunset':t<0.8?'morning':'night';prep();setupSession('tt');showHud();toast('GHOST BATTLE','Chasing '+nm+'’s best lap',2.6)}
+document.addEventListener('click',e=>{const b=e.target.closest('.ghb');if(b){e.preventDefault();raceGhost(b.dataset.gk,b.dataset.gid,b.dataset.gn)}});
+// called by the game when you set a personal best
+function onPB(lt){if(G.quali||G.practice||G.mp)return;if(G.weekly){lbSubmit('wk-'+G.weekly.wk,lt,G.rec,G.weekly.tr);return}if(G.mode==='tt'&&!XS.career)lbSubmit('tr-'+S.track,lt,G.rec,S.track)}
+
+/* ===================== PHOTO MODE: free camera, depth of field, filters, save ===================== */
+const PH={rt:null,q:null,mat:null,scene:null,ocam:null,filters:[['none','Natural'],['vivid','Vivid'],['warm','Warm'],['cool','Cool'],['mono','Mono'],['noir','Noir'],['vintage','Vintage']]};
+const FILT={none:[1,1,0,0,0],vivid:[1.35,1.12,0,0,0],warm:[1.08,1.04,0.07,0,0],cool:[1.02,1.05,-0.07,0,0],mono:[0,1.08,0,1,0],noir:[0,1.35,0,1,0.04],vintage:[0.72,0.92,0.09,0,0.06]};
+function photoInit(){if(PH.mat)return;
+ PH.mat=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{tC:{value:null},tD:{value:null},res:{value:new THREE.Vector2(1,1)},near:{value:0.1},far:{value:1000},focus:{value:10},ap:{value:0},exp:{value:1},sat:{value:1},con:{value:1},warm:{value:0},mono:{value:0},grain:{value:0},vig:{value:0.3},seed:{value:0}},
+  vertexShader:'varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}',
+  fragmentShader:`precision highp float;varying vec2 vU;uniform sampler2D tC,tD;uniform vec2 res;uniform float near,far,focus,ap,exp,sat,con,warm,mono,grain,vig,seed;
+  float lin(vec2 u){float z=texture2D(tD,u).x*2.-1.;return 2.*near*far/(far+near-z*(far-near));}
+  float coc(float d){return clamp(abs(d-focus)/max(d,0.001)*ap*1.5,0.,1.);}
+  vec3 rrt(vec3 v){vec3 a=v*(v+0.0245786)-0.000090537;vec3 b=v*(0.983729*v+0.4329510)+0.238081;return a/b;}
+  vec3 aces(vec3 c){const mat3 I=mat3(vec3(0.59719,0.07600,0.02840),vec3(0.35458,0.90834,0.13383),vec3(0.04823,0.01566,0.83777));const mat3 O=mat3(vec3(1.60475,-0.10208,-0.00327),vec3(-0.53108,1.10813,-0.07276),vec3(-0.07367,-0.00605,1.07602));c*=exp/0.6;c=I*c;c=rrt(c);c=O*c;return clamp(c,0.,1.);}
+  float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233))+seed)*43758.5453);}
+  void main(){float d=lin(vU),c0=coc(d);vec3 acc=texture2D(tC,vU).rgb;float wsum=1.;
+   if(ap>0.001){float R=c0*14.;for(int i=0;i<40;i++){float fi=float(i);float r=sqrt((fi+.5)/40.);float a=fi*2.39996;vec2 o=vec2(cos(a),sin(a))*r*max(R,0.5)/res;
+     vec2 u=vU+o;float ds=lin(u),cs=coc(ds)*14.;float cmp=ds<d?cs:min(cs,R);float w=clamp(cmp-r*max(R,0.5)+1.,0.,1.)+0.0001;acc+=texture2D(tC,u).rgb*w;wsum+=w;}}
+   vec3 col=aces(acc/wsum);
+   col=pow(col,vec3(1./2.2));
+   float l=dot(col,vec3(0.2126,0.7152,0.0722));col=mix(vec3(l),col,sat);col=mix(col,vec3(l),mono);col=(col-0.5)*con+0.5;col+=vec3(warm,warm*0.25,-warm);
+   vec2 q=vU-0.5;col*=1.-vig*smoothstep(0.25,0.85,length(q*vec2(res.x/res.y,1.)));col+=(h(vU*res)-0.5)*grain;gl_FragColor=vec4(clamp(col,0.,1.),1.);}`});
+ PH.q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),PH.mat);PH.q.frustumCulled=false;PH.scene=new THREE.Scene();PH.scene.add(PH.q);PH.ocam=new THREE.OrthographicCamera(-1,1,1,-1,0,1)}
+function photoRT(w,h){const hf=R.capabilities.isWebGL2,rt=new THREE.WebGLRenderTarget(w,h,{type:hf?THREE.HalfFloatType:THREE.UnsignedByteType,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter});
+ rt.depthTexture=new THREE.DepthTexture(w,h);rt.depthTexture.type=hf?THREE.UnsignedIntType:THREE.UnsignedShortType;return rt}
+function photoUniforms(w,h){const o=G.photo,u=PH.mat.uniforms,f=FILT[o.filter]||FILT.none;u.res.value.set(w,h);u.near.value=cam.near;u.far.value=cam.far;u.focus.value=o.focus;u.ap.value=o.ap*o.ap*0.6;
+ u.exp.value=R.toneMappingExposure*Math.pow(2,o.ev);u.sat.value=f[0];u.con.value=f[1];u.warm.value=f[2];u.mono.value=f[3];u.grain.value=f[4]+0.012;u.vig.value=o.vig;u.seed.value=(u.seed.value+1.7)%100}
+function photoRender(target,w,h,rt){const tm=R.toneMapping;R.toneMapping=THREE.NoToneMapping;R.setRenderTarget(rt);R.render(scene,cam);R.toneMapping=tm;
+ PH.mat.uniforms.tC.value=rt.texture;PH.mat.uniforms.tD.value=rt.depthTexture;photoUniforms(w,h);R.setRenderTarget(target||null);PH.render0(PH.scene,PH.ocam)}
+// hook the renderer so photo mode draws through the post-process
+PH.render0=R.render.bind(R);
+R.render=function(s,c){if(G.photo&&s===scene&&c===cam&&!PH.busy){PH.busy=true;try{const sz=R.getDrawingBufferSize(new THREE.Vector2());if(!PH.rt||PH.rt.width!==sz.x||PH.rt.height!==sz.y){if(PH.rt){PH.rt.depthTexture.dispose();PH.rt.dispose()}PH.rt=photoRT(sz.x,sz.y)}photoRender(null,sz.x,sz.y,PH.rt)}catch(e){console.error(e);photoOff()}PH.busy=false;return}PH.render0(s,c)};
+
+function photoOn(){if(G.mp||!T||G.mode==='demo')return;photoInit();const tgt=(P&&P.m?P.m.g.position:new THREE.Vector3()).clone();const off=cam.position.clone().sub(tgt);
+ G.photo={tgt,yaw:Math.atan2(off.x,off.z),pitch:Math.asin(clamp(off.y/Math.max(off.length(),0.1),-0.2,1.4)),dist:clamp(off.length(),2.5,60),roll:0,fov:cam.fov,ap:0.45,focus:off.length(),autoF:true,ev:0,vig:0.3,filter:'none',ui:true,keys:{}};
+ document.body.classList.add('photo');$('pause').classList.add('hide');$('photo').classList.remove('hide');photoPanel()}
+function photoOff(){if(!G.photo)return;G.photo=null;document.body.classList.remove('photo');$('photo').classList.add('hide');if(PH.rt){PH.rt.depthTexture.dispose();PH.rt.dispose();PH.rt=null}cam.up.set(0,1,0);if(G.paused)$('pause').classList.remove('hide')}
+function photoPanel(){const o=G.photo;if(!o)return;
+ const sl=(k,l,min,max,st,v)=>`<label class="psl"><span>${l}</span><input type="range" data-k="${k}" min="${min}" max="${max}" step="${st}" value="${v}"></label>`;
+ $('phCtl').innerHTML=sl('fov','Field of view',15,100,1,o.fov)+sl('ap','Depth of field',0,1,0.01,o.ap)+sl('focus','Focus distance',1,80,0.1,o.focus.toFixed(1))+sl('ev','Exposure',-2,2,0.05,o.ev)+sl('roll','Tilt',-30,30,0.5,o.roll)+sl('vig','Vignette',0,1,0.01,o.vig)+
+  `<div class="chips phf">${PH.filters.map(([k,n])=>`<button data-f="${k}" class="${o.filter===k?'on':''}">${n}</button>`).join('')}</div>`}
+function photoCam(dt){const o=G.photo,k=o.keys,sp=(k.ShiftLeft||k.ShiftRight?30:10)*dt,fx=Math.sin(o.yaw),fz=Math.cos(o.yaw);
+ const mv=(a,b)=>{o.tgt.x+=a;o.tgt.z+=b};if(k.KeyW||k.ArrowUp)mv(-fx*sp,-fz*sp);if(k.KeyS||k.ArrowDown)mv(fx*sp,fz*sp);if(k.KeyA||k.ArrowLeft)mv(-fz*sp,fx*sp);if(k.KeyD||k.ArrowRight)mv(fz*sp,-fx*sp);
+ if(k.KeyE)o.tgt.y+=sp;if(k.KeyQ)o.tgt.y=Math.max(0,o.tgt.y-sp);
+ const cp=Math.cos(o.pitch);cam.position.set(o.tgt.x+Math.sin(o.yaw)*cp*o.dist,Math.max(0.25,o.tgt.y+Math.sin(o.pitch)*o.dist),o.tgt.z+Math.cos(o.yaw)*cp*o.dist);
+ cam.up.set(0,1,0);cam.lookAt(o.tgt.x,o.tgt.y+0.6,o.tgt.z);cam.rotateZ(o.roll*Math.PI/180);if(o.autoF){o.focus=cam.position.distanceTo(o.tgt);const i=$('phCtl').querySelector('[data-k=focus]');if(i&&document.activeElement!==i)i.value=o.focus.toFixed(1)}
+ cam.fov=o.fov;cam.updateProjectionMatrix()}
+const _camera=camera;camera=function(dt){if(G.photo)return photoCam(dt);_camera(dt)};
+async function photoSave(){const o=G.photo;if(!o)return;const btn=$('phSave');btn.disabled=true;btn.textContent='Saving…';
+ try{const sz=R.getDrawingBufferSize(new THREE.Vector2()),sc=Math.min(2,4096/sz.x,4096/sz.y),w=Math.round(sz.x*sc),h=Math.round(sz.y*sc);
+  const rt=photoRT(w,h),out=new THREE.WebGLRenderTarget(w,h,{type:THREE.UnsignedByteType});const ocam=cam.aspect;
+  PH.busy=true;photoRender(out,w,h,rt);PH.busy=false;const px=new Uint8Array(w*h*4);R.readRenderTargetPixels(out,0,0,w,h,px);R.setRenderTarget(null);rt.depthTexture.dispose();rt.dispose();out.dispose();
+  const big=document.createElement('canvas');big.width=w;big.height=h;const bg=big.getContext('2d'),id=bg.createImageData(w,h);for(let y=0;y<h;y++)id.data.set(px.subarray((h-1-y)*w*4,(h-y)*w*4),y*w*4);bg.putImageData(id,0,0);
+  const fin=document.createElement('canvas');fin.width=Math.round(w/sc);fin.height=Math.round(h/sc);const fg=fin.getContext('2d');fg.imageSmoothingQuality='high';fg.drawImage(big,0,0,fin.width,fin.height);
+  fg.font=`italic 900 ${Math.round(fin.height*0.028)}px "Titillium Web",sans-serif`;fg.fillStyle='rgba(255,255,255,.75)';fg.textAlign='right';fg.fillText('APEX GP',fin.width-fin.height*0.03,fin.height*0.965);
+  const blob=await new Promise(r=>fin.toBlob(r,'image/png')),name='Apex GP '+TRACKS[S.track].name+' '+new Date().toISOString().slice(0,19).replace(/[T:]/g,'-')+'.png';
+  let ok=false;try{const dl=window.claude&&claude.use?await Promise.race([claude.use('downloads'),new Promise(r=>setTimeout(()=>r(null),4000))]):null;if(dl){await dl.save({filename:name,data:blob});ok=true}}catch(e){if(e&&e.code==='declined'){btn.textContent='Not saved';setTimeout(()=>{btn.textContent='Save photo';btn.disabled=false},1500);return}}
+  if(!ok){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+  const p=progGet();p.st.photos=(p.st.photos||0)+1;progSet(p);btn.textContent='Saved ✓'}catch(e){console.error(e);btn.textContent='Could not save'}
+ PH.busy=false;setTimeout(()=>{btn.textContent='Save photo';btn.disabled=false},1600)}
+function photoWire(){
+ $('phCtl').addEventListener('input',e=>{const i=e.target,o=G.photo;if(!o||!i.dataset.k)return;o[i.dataset.k]=+i.value;if(i.dataset.k==='focus')o.autoF=false});
+ $('phCtl').addEventListener('click',e=>{const b=e.target.closest('button[data-f]');if(b&&G.photo){G.photo.filter=b.dataset.f;photoPanel()}});
+ $('phSave').onclick=photoSave;$('phExit').onclick=photoOff;$('phHide').onclick=()=>{if(G.photo){G.photo.ui=false;$('photo').classList.add('min')}};
+ $('phFocus').onclick=()=>{if(G.photo){G.photo.autoF=true}};
+ $('bPhoto').onclick=photoOn;
+ // drag to orbit, wheel or pinch to zoom
+ let drag=null,pinch=null;const cv=$('gl');
+ cv.addEventListener('pointerdown',e=>{if(!G.photo)return;if(!G.photo.ui){G.photo.ui=true;$('photo').classList.remove('min')}drag={x:e.clientX,y:e.clientY,id:e.pointerId};try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+ cv.addEventListener('pointermove',e=>{if(!G.photo||!drag||e.pointerId!==drag.id||pinch)return;const o=G.photo;o.yaw-=(e.clientX-drag.x)*0.006;o.pitch=clamp(o.pitch+(e.clientY-drag.y)*0.005,-0.15,1.45);drag.x=e.clientX;drag.y=e.clientY});
+ addEventListener('pointerup',()=>{drag=null});
+ cv.addEventListener('wheel',e=>{if(!G.photo)return;e.preventDefault();G.photo.dist=clamp(G.photo.dist*Math.exp(e.deltaY*0.0012),1.2,120)},{passive:false});
+ cv.addEventListener('touchstart',e=>{if(G.photo&&e.touches.length===2){const[a,b]=e.touches;pinch={d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),dist:G.photo.dist}}},{passive:true});
+ cv.addEventListener('touchmove',e=>{if(G.photo&&pinch&&e.touches.length===2){const[a,b]=e.touches;G.photo.dist=clamp(pinch.dist*pinch.d/Math.max(10,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)),1.2,120)}},{passive:true});
+ cv.addEventListener('touchend',e=>{if(e.touches.length<2)pinch=null},{passive:true});
+ addEventListener('keydown',e=>{if(!G.photo)return;const tg=e.target&&e.target.tagName;if(tg==='INPUT'&&e.target.type!=='range')return;
+  if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();photoOff();return}
+  if(e.code==='KeyH'){G.photo.ui=!G.photo.ui;$('photo').classList.toggle('min',!G.photo.ui);return}
+  if(e.code==='KeyP'){photoSave();return}
+  G.photo.keys[e.code]=true;e.stopImmediatePropagation();if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault()},true);
+ addEventListener('keyup',e=>{if(G.photo){G.photo.keys[e.code]=false;e.stopImmediatePropagation()}},true)}
+
+/* ===================== WIRING: hub, pause menu, session label, driver card ===================== */
+function xsStartTrack(){if(S.track>=TRACKS.length)S.track=0;try{if(S.mode==='weekly')return weeklyDef().tr;if(S.mode==='career'){const c=careerGet();if(c)return c.cal[c.round%NR]}}catch(e){}return S.track}
+function sessUpd(){const el=$('sessT');if(!el||el.classList.contains('hide')||!P)return;let h='';
+ if(G.practice){const t=Math.max(0,G.practice.left),best=G.lapList.filter(l=>l.valid).reduce((m,l)=>Math.min(m,l.t),1e9);h=`<b>PRACTICE</b><span>${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}</span>${best<1e9?`<small>Best ${fmt(best)}</small>`:''}`}
+ else if(G.qs)h=`<b>Q${G.qs.n}</b><span>${G.qs.n===3?'For pole':'Top '+(G.qs.n===1?10:5)+' go through'}</span>`;
+ else if(G.weekly){const pb=store.get('pb-wk-'+G.weekly.wk),tg=G.weekly.tg,m=medalOf(pb,tg),nx=tg&&m<3?tg[m]:null;h=`<b>WEEKLY</b><span>${pb?fmt(pb):'No time'}</span><small>${m?MEDAL[m]:'No medal yet'}${nx?' · next '+fmt(nx):''}</small>`}
+ else if(G.ghostName)h=`<b>GHOST</b><span>${esc(G.ghostName)}</span>`;
+ else if(G.event&&G.mode==='race'){const alive=G.cars.filter(c=>!c.dnf).length;h=`<b>${esc(G.event.n.toUpperCase())}</b>${G.event.id==='elim'?`<span>${alive} left</span>`:''}`}
+ if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h}}
+let sessAcc=0;
+function hubWire(){$('hubBar').addEventListener('click',e=>{const b=e.target.closest('[data-hub]');if(b)openHub(b.dataset.hub)});
+ $('hubTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)hubTab(b.dataset.t)});
+ $('hubX').onclick=()=>$('hub').classList.add('hide');$('hub').addEventListener('click',e=>{if(e.target.id==='hub')$('hub').classList.add('hide')});
+ addEventListener('keydown',e=>{if(e.code==='Escape'&&!$('hub').classList.contains('hide')){$('hub').classList.add('hide');e.stopImmediatePropagation()}},true)}
+function badgesHTML(n){const p=progGet(),got=ACH.filter(a=>p.ach[a[0]]).sort((a,b)=>p.ach[b[0]]-p.ach[a[0]]);return`<span class="lvt">LV ${p.lvl}</span>`+got.slice(0,n).map(a=>`<i title="${esc(a[2])}">${a[1]}</i>`).join('')+(got.length>n?`<em>+${got.length-n}</em>`:'')}
+const _renderDriver=renderDriver;
+renderDriver=function(){_renderDriver()};
+const _openProfile=openProfile;
+openProfile=function(first){_openProfile(first);const b=$('pcBadges');if(b)b.innerHTML=badgesHTML(8)};
+const _setPause=setPause;
+setPause=function(on,by){_setPause(on,by);$('bPhoto').classList.toggle('hide',!!G.mp||!!G.replay);$('bSkip').classList.toggle('hide',!G.practice)};
+function streakPop(st){if(!st)return;const el=document.createElement('div');el.className='spop';el.innerHTML=`<b>🔥 Day ${st.n} streak</b><span>+${st.cr.toLocaleString()} credits · +${st.xp} XP${st.n%7===0?' · weekly bonus!':''}</span>${st.ach.length?`<small>Badge: ${esc(ACH.find(a=>a[0]===st.ach[0])[2])}</small>`:''}`;document.body.appendChild(el);setTimeout(()=>el.classList.add('out'),5200);setTimeout(()=>el.remove(),6000);renderMyCar();renderHubBar()}
+function xsInit(){if(S.ev==null)S.ev=0;if(![0,1,2].includes(S.quali))S.quali=1;XS={};
+ garageWire();careerWire();menuWire();photoWire();hubWire();
+ $('go').onclick=()=>startGame();
+ $('bRestart').onclick=()=>{if(G.mp){G.paused=false;$('pause').classList.add('hide');if(au.ctx)au.ctx.resume();mpRestart()}else{G.paused=false;$('pause').classList.add('hide');restartSession()}};
+ $('bSkip').onclick=()=>{G.paused=false;$('pause').classList.add('hide');practiceEnd()};
+ const _q=$('bQuit').onclick;$('bQuit').onclick=()=>{if(G.weekly&&G.lapList.length){G.paused=false;$('pause').classList.add('hide');showResults()}else if(G.practice){G.paused=false;$('pause').classList.add('hide');practiceEnd()}else _q()};
+ let st=null;try{st=streakCheck()}catch(e){}
+ const iv=setInterval(()=>{if(!$('menu').classList.contains('hide')){clearInterval(iv);streakPop(st);renderDriver()}},500);
+ setInterval(()=>{if(G.mode!=='demo')sessUpd()},250);
+ setTimeout(()=>{lbSync().catch(()=>{})},4000)}
+
+
 if(store.get('set')==null&&isTouch)S.gfx=0;
 addEventListener('resize',resize);resize();
 if(S.track>=TRACKS.length)S.track=0;
-applyGfx();applyTOD('night');buildTrack(S.track);setupSession('demo');renderMenu();G.demoView=1;$('menu').classList.add('hide');$('spDest').textContent=TRACKS[S.track].name+' by night';
+applyGfx();applyTOD('night');xsInit();buildTrack(xsStartTrack());setupSession('demo');renderMenu();G.demoView=1;$('menu').classList.add('hide');$('spDest').textContent=TRACKS[S.track].name+' by night';
 function play(){if($('splash').classList.contains('hide'))return;au.init();$('splash').classList.add('hide');$('menu').classList.remove('hide');applyTOD(S.tod);G.demoView=0;if(!profile())openProfile(true)}
 $('playBtn').onclick=play;addEventListener('keydown',e=>{if(e.code==='Enter'||e.code==='NumpadEnter')play()});
 $('load').classList.add('hide');

@@ -9,12 +9,68 @@ const PORT = process.env.PORT || 3000;
 const PUBLIC = path.join(__dirname, 'public');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.json': 'application/json' };
 
+
+// --- leaderboards: best laps per destination, the weekly event and online rating ---
+// Kept in memory and saved to data/leaderboards.json when the disk allows. On hosts without a
+// lasting disk the boards empty after a restart, and players' games send their bests again.
+const DATA = path.join(__dirname, 'data', 'leaderboards.json');
+const boards = new Map(); // key -> Map(id -> entry)
+try { const j = JSON.parse(fs.readFileSync(DATA, 'utf8')); for (const k in j) boards.set(k, new Map(Object.entries(j[k]))); } catch {}
+let dirty = false;
+setInterval(() => { if (!dirty) return; dirty = false; const o = {}; for (const [k, m] of boards) o[k] = Object.fromEntries(m);
+  fs.mkdir(path.dirname(DATA), { recursive: true }, () => fs.writeFile(DATA, JSON.stringify(o), () => {})); }, 20000);
+const KEY = /^(tr-\d{1,2}|wk-\d{4}-W\d{2}|rt)$/;
+const hits = new Map();
+setInterval(() => hits.clear(), 60000);
+const json = (res, code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(obj)); };
+const clean = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f<>]/g, '').slice(0, n);
+function ranked(k) { const m = boards.get(k); if (!m) return []; const desc = k === 'rt'; return [...m.values()].sort((a, b) => desc ? b.t - a.t : a.t - b.t); }
+function trim(k) { const list = ranked(k), m = boards.get(k); list.forEach((e, i) => { if (i >= 300) m.delete(e.id); else if (i >= 50) delete e.g; }); }
+function api(req, res, pathname, q) {
+  if (pathname === '/api/lb/ping') return json(res, 200, { ok: 1 });
+  if (req.method === 'GET' && pathname === '/api/lb') {
+    const k = q.get('k'); if (!KEY.test(k || '')) return json(res, 400, { err: 'board' });
+    const n = Math.min(100, Math.max(1, +q.get('n') || 50)), list = ranked(k);
+    const me = q.get('id'), mi = me ? list.findIndex(e => e.id === me) : -1;
+    const out = e => ({ id: e.id, nm: e.nm, ct: e.ct, num: e.num, t: e.t, car: e.car, g: !!e.g, at: e.at });
+    return json(res, 200, { k, total: list.length, top: list.slice(0, n).map(out), me: mi >= 0 ? { rank: mi + 1, ...out(list[mi]) } : null });
+  }
+  if (req.method === 'GET' && pathname === '/api/ghost') {
+    const m = boards.get(q.get('k') || ''), e = m && m.get(q.get('id') || '');
+    return e && e.g ? json(res, 200, { g: e.g, nm: e.nm, t: e.t }) : json(res, 404, { err: 'none' });
+  }
+  if (req.method === 'POST' && pathname === '/api/lb') {
+    const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+    const h = (hits.get(ip) || 0) + 1; hits.set(ip, h); if (h > 40) return json(res, 429, { err: 'slow down' });
+    let body = '', big = false;
+    req.on('data', c => { body += c; if (body.length > 20000) { big = true; req.destroy(); } });
+    req.on('end', () => {
+      if (big) return;
+      let m; try { m = JSON.parse(body); } catch { return json(res, 400, { err: 'json' }); }
+      const k = m && m.k, t = +m.t, id = clean(m.id, 24);
+      if (!KEY.test(k || '') || !/^[a-z0-9]{6,24}$/.test(id) || !isFinite(t)) return json(res, 400, { err: 'bad' });
+      if (k === 'rt' ? (t < 100 || t > 4000) : (t < 15 || t > 900)) return json(res, 400, { err: 'range' });
+      const g = typeof m.g === 'string' && m.g.length <= 16000 && /^[A-Za-z0-9_-]*$/.test(m.g) ? m.g : null;
+      const b = boards.get(k) || new Map(); boards.set(k, b);
+      const old = b.get(id), better = !old || (k === 'rt' ? true : t < old.t);
+      const e = { id, nm: clean(m.nm, 24) || 'Driver', ct: clean(m.ct, 3), num: Math.max(0, Math.min(99, m.num | 0)), car: clean(m.car, 24), at: Date.now(),
+        t: better ? t : old.t, g: better ? (g || null) : (old.g || g || null) };
+      if (!e.g) delete e.g; b.set(id, e); trim(k); dirty = true;
+      const rank = ranked(k).findIndex(x => x.id === id) + 1;
+      json(res, 200, { ok: 1, rank, best: e.t });
+    });
+    return;
+  }
+  json(res, 404, { err: 'not found' });
+}
+
 // --- website: static files from ./public ---
 const server = http.createServer((req, res) => {
   let pathname;
   try { pathname = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { res.writeHead(400); return res.end(); }
   if (pathname === '/') pathname = '/index.html';
   if (pathname === '/health') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('ok'); }
+  if (pathname.startsWith('/api/')) return api(req, res, pathname, new URL(req.url, 'http://x').searchParams);
   const file = path.resolve(PUBLIC, '.' + pathname);
   if (!file.startsWith(PUBLIC + path.sep)) { res.writeHead(403); return res.end(); }
   fs.readFile(file, (err, data) => {

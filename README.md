@@ -47,7 +47,20 @@ Notes:
 - Online races have no AI cars. Each player's own car drives on their own
   screen, and you see the others as they move. Cars don't push each other
   around, so a laggy connection can't wreck your race.
-- The server keeps nothing: no accounts, no saved data. Rooms disappear
-  when everyone leaves.
+- Rooms disappear when everyone leaves. There are no accounts.
+
+## Leaderboards
+
+The website keeps online leaderboards: the best lap at each destination
+(with a ghost lap anyone can race), the weekly event and the online rating.
+Players' names, countries, race numbers and lap times are stored on the
+server.
+
+The server saves the boards to `data/leaderboards.json` every 20 seconds.
+Render's free plan has no lasting disk, so the file is lost whenever the
+server restarts or redeploys. When that happens, each player's game sends
+their personal bests again the next time they open the site, so the boards
+fill back up on their own. To keep them for good, add a Render disk
+(paid) mounted at the `data` folder.
 - Change the port with the `PORT` environment variable (hosts set this
   for you).
