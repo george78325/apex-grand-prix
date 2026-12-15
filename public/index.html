@@ -1206,7 +1206,7 @@ function chooseTyre(c,rem){
  return need==='H'?'M':'H'}
 function vtFor(g){const key=Math.round(g*40);T.vtc=T.vtc||{};if(T.vtc[key])return T.vtc[key];const gg=key/40,n=T.n,vt=new Float32Array(n);
  for(let i=0;i<n;i++){const kk=T.kk[i];vt[i]=kk>0.0038*gg+0.0001?Math.min(105,Math.sqrt(17*gg/(kk-0.0038*gg))):105}
- for(let p=0;p<2;p++)for(let i=n-1;i>=0;i--){const v2=vt[(i+1)%n];const lim=Math.sqrt(v2*v2+2*(16+0.0048*v2*v2)*gg*0.78*T.ds);if(lim<vt[i])vt[i]=lim}
+ for(let p=0;p<2;p++)for(let i=n-1;i>=0;i--){const v2=vt[(i+1)%n];const lim=Math.sqrt(v2*v2+2*(16+0.0048*v2*v2)*gg*0.88*T.ds);if(lim<vt[i])vt[i]=lim}
  return T.vtc[key]=vt}
 
 /* ---------- weather ---------- */
@@ -1312,8 +1312,8 @@ function setupSession(mode,grid,mp){
  }else{
   const pool=[];TEAMS.forEach((t,ti)=>{if(ti!==PT)pool.push([t,DRIVERS[ti*2]],[t,DRIVERS[ti*2+1]])});
   let cars=pool.map(([t,nm])=>newCar(t,nm,nm.slice(0,3).toUpperCase(),false));
-  const base=[0.86,0.935,0.985][S.diff];
-  cars.forEach((c,i)=>c.skill=base+((i*37)%7-3)*0.005);
+  const base=[0.9,0.945,0.985][S.diff],gmD=[1.0,1.05,1.1][S.diff];
+  cars.forEach((c,i)=>{c.skill=Math.min(1,base+((i*37)%7-3)*0.004);c.gm=gmD});
   if(mode==='race'){applyProfile();P=newCar(TEAMS[PT],'You',profCode(),true);P.ai=false;cars.push(P)}
   else cars.forEach(c=>c.skill=0.97+((c.name.length*13)%5)*0.004);
   if(grid&&mode==='race')cars.sort((a,b)=>grid.indexOf(a.name)-grid.indexOf(b.name));
@@ -1430,7 +1430,7 @@ function physics(c,dt){
  // steering; damage makes the car pull to one side
  // grip: downforce drops in Straight Mode, with a damaged rear wing or floor, and in dirty air
  const aero=0.0038*v*v*lerpN(1,0.45,c.m.aero)*(1-0.45*D.rw)*(1-0.25*D.floor);
- const AS=c.isP&&!c.remote&&!c.ai?(S.assist|0):2,lat=(17+aero)*c.spec.grip*gm*tg*(1-0.08*c.dirty)*(1-0.45*pun)*(1-0.15*sus)*[1.1,1.05,1][AS];
+ const AS=c.isP&&!c.remote&&!c.ai?(S.assist|0):2,lat=(17+aero)*c.spec.grip*gm*tg*(1-0.08*c.dirty)*(1-0.45*pun)*(1-0.15*sus)*gripMul(c);
  const ms=steerMax(v,lat),pull=(D.fw[0]-D.fw[1])*0.05+(D.sus[0]+D.sus[2]-D.sus[1]-D.sus[3])*0.1+(D.pun[0]+D.pun[2]-D.pun[1]-D.pun[3])*0.12;
  c.steer+=clamp((I.steer+pull)*ms-c.steer,-dt*2.2,dt*2.2);
  let yaw=vf*Math.tan(c.steer)/WB;
@@ -1448,6 +1448,8 @@ function physics(c,dt){
 }
 const lerpN=(a,b,t)=>a+(b-a)*t;
 // full steering lock at speed v: about what the tyres can turn into cornering force (lat, m/s²), with a little extra
+// extra grip: your assist level for you, the difficulty for the bots
+function gripMul(c){return c.gm!=null?c.gm:(c.isP&&!c.ai&&!c.remote?[1.1,1.05,1][S.assist|0]:1)}
 function steerMax(v,lat){return Math.min(0.42/(1+v/24),Math.atan(lat*WB/Math.max(v*v,1))*1.3+0.006)}
 function crossed(prev,cur,mark){const n=T.n;let d=cur-prev;if(d<-n/2)d+=n;if(d<=0||d>n/2)return false;const m=((mark-prev)%n+n)%n;return m>0&&m<=d}
 function lapSector(c){const n=T.n;const Lc=Math.floor(c.prog/n);if(Lc>c.done){c.done=Lc;lapEvent(c)}
@@ -1530,9 +1532,9 @@ function ai(c,dt){
  const ptl=c.pitMode?pitTarget(c,relD(j)):null,off=ptl!=null?ptl:clamp(T.off[j]+c.lane,-(HW-1.2),HW-1.2);
  const tx=T.px[j]+T.nx[j]*off,tz=T.pz[j]+T.nz[j]*off,dx=tx-c.x,dz=tz-c.z;
  const al=wrapA(Math.atan2(dx,dz)-c.h),ld=Math.max(4,Math.hypot(dx,dz));
- const delta=Math.atan(2*WB*Math.sin(al)/ld),ms=steerMax(v,(17+0.0038*v*v)*c.spec.grip*tyreGrip(c));
+ const delta=Math.atan(2*WB*Math.sin(al)/ld),ms=steerMax(v,(17+0.0038*v*v)*c.spec.grip*tyreGrip(c)*gripMul(c));
  c.in.steer=clamp(delta/ms,-1,1);
- const VT=vtFor(tyreGrip(c)*c.spec.grip);let tv=1e9;for(let k=0;k<5;k++)tv=Math.min(tv,VT[(c.idx+k)%n]);if(G.vsc>0&&!c.sim)tv=Math.min(tv,vscLim(c.idx)-1);
+ const VT=vtFor(tyreGrip(c)*c.spec.grip*gripMul(c));let tv=1e9;for(let k=0;k<5;k++)tv=Math.min(tv,VT[(c.idx+k)%n]);if(G.vsc>0&&!c.sim)tv=Math.min(tv,vscLim(c.idx)-1);
  const dmgSlow=1-0.06*(D.fw[0]+D.fw[1])/2-0.08*D.rw-0.2*Math.max(...D.pun)-0.05*Math.max(...D.sus);
  tv=Math.min(tv*c.skill*dmgSlow*(Math.abs(c.lat)>HW+0.5&&!c.inCx?0.8:1),cap);
  if(c.pitMode){const dc=relD(c.idx),t=teamIdx(c),bd=PIT.BOXES[t];if(dc>PIT.E1-120&&dc<PIT.X0)tv=Math.min(tv,dc<PIT.E1?Math.sqrt(PIT.LIM**2+2*9*(PIT.E1-dc)):PIT.LIM-0.6);
