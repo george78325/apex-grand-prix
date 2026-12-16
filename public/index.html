@@ -482,6 +482,12 @@ body.spec #dash,body.spec #touch,body.spec #sessT{display:none!important}
 #trkSel.trk em b.tlb{margin-top:2px;align-self:flex-end;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;border:1px solid rgba(0,229,255,.5);color:#dffcff;background:rgba(0,229,255,.08)}
 @media(max-width:520px){#trkSel.trk em{width:132px}#trkSel.trk button{grid-template-columns:44px 1fr auto;column-gap:8px;padding:7px 8px}#trkSel.trk svg{width:44px}}
 #hub.trkb #hubTabs{display:none}
+#crashBar{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:27;display:flex;align-items:center;gap:14px;padding:12px 14px 12px 20px;border-radius:14px;background:rgba(14,8,20,.86);border:1px solid var(--red);box-shadow:var(--glowM);max-width:94vw}
+#crashBar b{font:italic 900 24px/1 "Titillium Web",sans-serif;letter-spacing:.06em;color:#ff6b9a;text-shadow:var(--glowM)}
+#crashBar span{color:#d6d8e0;font-size:14px}
+#crashBar button{min-height:42px;padding:0 18px;border-radius:10px;border:0;font-weight:900;font-size:15px;background:linear-gradient(90deg,#ff2bd6,#8a3bff);box-shadow:var(--glowM)}
+body.crashv #dash,body.crashv #touch{display:none!important}
+@media(max-width:520px){#crashBar span{display:none}}
 
 #menu .pn{display:flex;flex-direction:column;width:min(520px,100%);padding:0;overflow:hidden;background:linear-gradient(90deg,rgba(9,9,13,.97) 72%,rgba(9,9,13,.84))}
 .mtop{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:22px 24px 14px}
@@ -747,6 +753,7 @@ body.intro #lights,body.intro #msg{display:none}
 </div></div>
 <div id="setPg" class="ov hide"><div class="card"><button class="x" id="setX" aria-label="Close">✕</button><h2>Settings</h2><div id="setBody"></div><button id="wcAgain" class="linkbtn">About the game</button></div></div>
 <div id="specBar" class="hide"><b>👁 SPECTATING</b><button data-sp="-1" aria-label="Previous driver">◀</button><select id="specSel" aria-label="Driver to watch"></select><button data-sp="1" aria-label="Next driver">▶</button><span id="specInfo"></span><button id="specRes">Results</button></div>
+<div id="crashBar" class="hide"><b>RETIRED</b><span>Too much damage to continue</span><button id="crashSkip">Skip ▸</button></div>
 <div id="offHint"><kbd>R</kbd> to respawn on track<small>Or tap here</small></div>
 <div id="chatHud" class="hide"><div id="chatFeed"></div><div id="chatBar" class="hide"><input id="chatIn" maxlength="120" placeholder="Message everyone · Enter to send · Esc to close" autocomplete="off"></div><button id="chatBtn">💬 Chat (T)</button></div>
 <div id="hub" class="ov hide"><div class="card hubc"><button class="x" id="hubX" aria-label="Close">✕</button><h2 id="hubTitle">Driver hub</h2>
@@ -2842,7 +2849,7 @@ const MEDAL=['—','🥉 Bronze','🥈 Silver','🥇 Gold'];
 // ---------- session wrappers ----------
 const _setupSession=setupSession;
 setupSession=function(mode,grid,mp){if(mp)XS={};_setupSession(mode,grid,mp);
- G.practice=null;G.qs=null;G.event=XS.event||null;G.weekly=XS.weekly||null;G.career=!!XS.career;G.prog=null;G.rtRes=null;G.careerDone=false;G.elimN=0;G.xsStarted=false;tkReset();
+ G.practice=null;G.qs=null;G.event=XS.event||null;G.weekly=XS.weekly||null;G.career=!!XS.career;G.prog=null;G.rtRes=null;G.specMode=false;G.specC=null;G.crashView=null;$('crashBar')&&$('crashBar').classList.add('hide');G.careerDone=false;G.elimN=0;G.xsStarted=false;tkReset();
  if(G.weekly&&mode==='tt'){G.ghost=store.get('ghost-wk-'+G.weekly.wk);if(G.ghost&&!ghostCar){ghostCar=makeCar(TEAMS[PT],true);ghostCar.g.visible=false}else if(!G.ghost&&ghostCar){scene.remove(ghostCar.g);ghostCar=null}}
  if(XS.friendGhost&&mode==='tt'){G.ghost=XS.friendGhost;G.ghostName=XS.friendName;if(!ghostCar){ghostCar=makeCar({c:0x7fd1ff,a:0xffffff},true);ghostCar.g.visible=false}}else G.ghostName=null;
  sessHud()};
@@ -3235,7 +3242,7 @@ const _setPause=setPause;
 setPause=function(on,by){_setPause(on,by);$('bPhoto').classList.toggle('hide',!!G.mp||!!G.replay);$('bSkip').classList.toggle('hide',!G.practice)};
 function streakPop(st){if(!st)return;const el=document.createElement('div');el.className='spop';el.innerHTML=`<b>🔥 Day ${st.n} streak</b><span>+${st.cr.toLocaleString()} credits · +${st.xp} XP${st.n%7===0?' · weekly bonus!':''}</span>${st.ach.length?`<small>Badge: ${esc(ACH.find(a=>a[0]===st.ach[0])[2])}</small>`:''}`;document.body.appendChild(el);setTimeout(()=>el.classList.add('out'),5200);setTimeout(()=>el.remove(),6000);renderMyCar();renderHubBar()}
 function xsInit(){if(S.ev==null)S.ev=0;if(![0,1,2].includes(S.quali))S.quali=1;XS={};
- garageWire();careerWire();menuWire();photoWire();hubWire();lobbyWire();chatWire();mpKindWire();specWire();roomWire();welcomeWire();rtWire();recWire();$('bResume').onclick=()=>togglePause();$('bPause').onclick=()=>togglePause();
+ garageWire();careerWire();menuWire();photoWire();hubWire();lobbyWire();chatWire();mpKindWire();specWire();roomWire();welcomeWire();rtWire();recWire();crashWire();$('bResume').onclick=()=>togglePause();$('bPause').onclick=()=>togglePause();
  $('go').onclick=()=>startGame();
  const op=document.querySelector('#menu .tpane[data-p=opt]');if(op){op.classList.add('act');$('setBody').appendChild(op)}
  $('openSet').onclick=()=>$('setPg').classList.remove('hide');$('setX').onclick=()=>$('setPg').classList.add('hide');$('setPg').addEventListener('click',e=>{if(e.target.id==='setPg')$('setPg').classList.add('hide')});
@@ -3293,7 +3300,7 @@ function mpKindWire(){const sel=$('mpKind');sel.value=S.mpKind==='casual'?'casua
 G.specC=null;let specList='';
 function specCands(){return standings().filter(c=>c!==P&&!c.dnf)}
 function specName(c){return c.remote?c.name:fullName(c)}
-function specOn(){return !!(P&&P.dnf&&G.mode==='race'&&$('results').classList.contains('hide')&&!G.replay&&!G.photo&&!G.paused)}
+function specOn(){return !!(G.specMode&&P&&P.dnf&&G.mode==='race'&&$('results').classList.contains('hide')&&!G.replay&&!G.photo&&!G.paused)}
 function specTick(){const on=specOn(),bar=$('specBar');document.body.classList.toggle('spec',on);bar.classList.toggle('hide',!on);
  // offer spectating from the results while others are still racing
  const rb=$('resBtns');if(P&&P.dnf&&G.mode==='race'&&!$('results').classList.contains('hide')&&specCands().length&&!rb.querySelector('[data-act=spec]'))rb.insertAdjacentHTML('afterbegin','<button data-act="spec">👁 Watch the race</button>');
@@ -3306,9 +3313,9 @@ function specTick(){const on=specOn(),bar=$('specBar');document.body.classList.t
  $('specInfo').textContent=c?(c.fin?'Finished P'+pos:'P'+pos+' · lap '+lap+' of '+G.laps):''}
 function specStep(d){const cs=specCands();if(!cs.length)return;let i=cs.indexOf(G.specC);i=(i+d+cs.length)%cs.length;G.specC=cs[i];G.tvPt=null;G.camPos=null;specList='';specTick()}
 function specWire(){
- $('specBar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.sp)specStep(+b.dataset.sp);else if(b.id==='specRes'){G.specC=null;$('hud').classList.add('hide');try{showResults(true)}catch(x){}$('results').classList.remove('hide')}});
+ $('specBar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.sp)specStep(+b.dataset.sp);else if(b.id==='specRes'){G.specC=null;G.specMode=false;$('hud').classList.add('hide');try{showResults(true)}catch(x){}$('results').classList.remove('hide')}});
  $('specSel').onchange=()=>{const c=G.cars.find(k=>k.name===$('specSel').value);if(c){G.specC=c;G.tvPt=null;G.camPos=null}};
- $('resBtns').addEventListener('click',e=>{const b=e.target.closest('button[data-act=spec]');if(!b)return;e.stopImmediatePropagation();$('results').classList.add('hide');specTick()},true);
+ $('resBtns').addEventListener('click',e=>{const b=e.target.closest('button[data-act=spec]');if(!b)return;e.stopImmediatePropagation();G.specMode=true;$('results').classList.add('hide');specTick()},true);
  addEventListener('keydown',e=>{if(!specOn())return;const tg=e.target&&e.target.tagName;if(/^(INPUT|SELECT|TEXTAREA)$/.test(tg))return;
   if(e.code==='ArrowRight'||e.code==='BracketRight'){e.preventDefault();e.stopImmediatePropagation();specStep(1)}else if(e.code==='ArrowLeft'||e.code==='BracketLeft'){e.preventDefault();e.stopImmediatePropagation();specStep(-1)}},true);
  // the see-through hint when you are stuck in the gravel or stopped on the grass
@@ -3390,6 +3397,21 @@ function openTrackBoard(i){const h=$('hub');h.classList.remove('hide');h.classLi
 function recWire(){$('trkSel').addEventListener('click',e=>{const em=e.target.closest('em[data-lb]');if(em){e.stopImmediatePropagation();e.preventDefault();openTrackBoard(+em.dataset.lb)}},true);
  const tick=()=>{if(!$('menu').classList.contains('hide'))lbRecords()};setTimeout(tick,1500);setInterval(tick,30000);
  const _ls=lbSubmit;lbSubmit=async function(...a){const r=await _ls(...a);REC.at=0;return r}}
+
+/* ===================== SHOW YOUR CRASH BEFORE THE RESULTS ===================== */
+G.crashView=null;
+const _retire=retire;
+retire=function(c){const was=c.dnf;_retire(c);if(was||c!==P||G.mode!=='race'||c.elim)return;
+ G.resT=null;G.crashView={t:0,dur:P.air?8:6,yaw:(P.h||0)+2.2};$('crashBar').classList.remove('hide');document.body.classList.add('crashv')};
+function crashViewEnd(){if(!G.crashView)return;G.crashView=null;$('crashBar').classList.add('hide');document.body.classList.remove('crashv');if(G.mode==='race'&&G.state!=='results')G.resT=0.01;else if(G.mode==='race')showResults()}
+function crashViewTick(dt){const v=G.crashView;if(!v)return;if(G.mode!=='race'||!P){G.crashView=null;$('crashBar').classList.add('hide');document.body.classList.remove('crashv');return}
+ v.t+=dt;const flying=P.air&&!(P.air.rest&&P.air.t-P.air.restAt>1.5);if(v.t>=v.dur&&(!flying||v.t>v.dur+5))crashViewEnd()}
+function crashViewCam(dt){const v=G.crashView,g=P.m.g.position;v.yaw+=dt*0.32;const d=11,h=3.2+Math.sin(v.t*0.4)*0.8;
+ cam.position.set(g.x+Math.sin(v.yaw)*d,Math.max(1.2,g.y+h),g.z+Math.cos(v.yaw)*d);cam.up.set(0,1,0);cam.lookAt(g.x,g.y+0.5,g.z);cam.fov=48;cam.updateProjectionMatrix()}
+const _cam2=camera;camera=function(dt){if(G.crashView&&!G.replay&&!G.photo&&P&&P.m){if(P.air&&!(P.air.rest&&P.air.t-P.air.restAt>1.2))return _cam2(dt);return crashViewCam(dt)}return _cam2(dt)};
+const _step2=step;step=function(dt){_step2(dt);crashViewTick(dt)};
+function crashWire(){$('crashSkip').onclick=crashViewEnd;
+ addEventListener('keydown',e=>{if(!G.crashView||G.paused)return;const tg=e.target&&e.target.tagName;if(/^(INPUT|SELECT|TEXTAREA)$/.test(tg))return;if(['Space','Enter','NumpadEnter'].includes(e.code)){e.preventDefault();e.stopImmediatePropagation();crashViewEnd()}},true)}
 
 
 if(store.get('set')==null&&isTouch)S.gfx=0;
