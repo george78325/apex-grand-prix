@@ -80,7 +80,7 @@ const server = http.createServer((req, res) => {
   });
 });
 
-// --- multiplayer: rooms of up to 16 players; each player shares one small state object ---
+// --- multiplayer: rooms of up to 16 players (the shared 'who is online' lobby takes 300); each player shares one small state object ---
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 8 * 1024 });
 const rooms = new Map();
 let next = 1;
@@ -100,7 +100,7 @@ wss.on('connection', ws => {
     if (!m || typeof m !== 'object') return;
     if (m.t === 'join' && !ws.room && typeof m.room === 'string' && /^[a-z0-9-]{1,40}$/.test(m.room)) {
       const r = rooms.get(m.room) || new Set();
-      if (r.size >= 16) return send(ws, { t: 'full' });
+      if (r.size >= (m.room === 'apexgp-lobby-main' ? 300 : 16)) return send(ws, { t: 'full' });
       rooms.set(m.room, r);
       ws.room = m.room;
       send(ws, { t: 'welcome', id: ws.id, peers: [...r].map(o => ({ id: o.id, p: o.p })) });

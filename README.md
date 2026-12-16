@@ -37,7 +37,11 @@ can show the game, but online races need the server running.
 
 ## How to race a friend
 
-1. Both open your website, press PLAY GAME, then **Online multiplayer**.
+Everyone who has the site open shows up under **Players online** on the
+Online screen. Press **Invite** next to someone and they get a pop-up with a
+**Join** button. You can still use room codes for friends who aren't on yet:
+
+1. Both open your website, press PLAY GAME, then **Online**.
 2. One of you presses **Create a room**, picks the destination, time of day,
    weather and laps, and tells the other the room code.
 3. The other types the code and presses **Join**.

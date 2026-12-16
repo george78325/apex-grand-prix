@@ -144,6 +144,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <div id="mp" class="hide"><div class="pn">
  <h2>ONLINE</h2><p id="mpNote"></p><div id="mpStatus"></div>
  <label class="tn">Your driver name<input id="mpName" maxlength="16" autocomplete="off"></label>
+ <div class="onlhd"><h3>Players online</h3><span id="mpOnlineN"></span></div><div id="mpOnline"><p class="mu">Looking for other players…</p></div>
  <div id="mpJoinBox"><h3>Join a friend</h3><div class="mprow"><input id="mpCode" maxlength="6" placeholder="Room code" autocomplete="off"><button id="mpJoin">Join</button></div>
   <h3>Or host a race</h3><button id="mpCreate" class="big pri">Create a room</button></div>
  <div id="mpLobby" class="hide"><div class="code">Room code<b id="mpCodeShow"></b></div><p class="mu" id="mpSettings"></p>
@@ -401,6 +402,18 @@ body.photo #hud,body.photo #touch,body.photo #tv{display:none!important}
 #setPg .tpane{display:block!important}
 .mrow3{display:grid!important;grid-template-columns:1fr 1fr 1fr;gap:8px}
 #setPg h2{margin:0 0 6px}
+#menu .pn{overflow-y:auto!important;overflow-x:hidden!important}
+#menu .pn>*{flex-shrink:0}
+.onlhd{display:flex;align-items:baseline;justify-content:space-between}.onlhd span{color:var(--green);font-weight:800;font-size:13px;text-shadow:0 0 10px rgba(57,255,136,.6)}
+#mpOnline{display:grid;gap:6px;max-height:280px;overflow-y:auto;margin-bottom:6px}
+.onl{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;background:#15131f;border:1px solid #2a2440}
+.onl .lv{width:30px;height:22px;border-radius:5px;position:relative;overflow:hidden}.onl .lv i{position:absolute;left:0;right:0;bottom:0;height:7px}
+.onl small.st{display:block;font-size:12px;color:var(--green)}.onl small.st.racing{color:#ffb020}.onl small.st.room{color:var(--cyan)}
+.onl .oa{display:flex;gap:6px}.onl button{min-height:36px;padding:0 12px;border-radius:8px;border:0;font-weight:800;background:linear-gradient(90deg,#ff2bd6,#8a3bff);box-shadow:var(--glowM)}
+.onl button[data-ojoin]{background:rgba(0,229,255,.12);border:1px solid var(--cyan);box-shadow:none;color:#dffcff}.onl button.done{background:#262833;box-shadow:none;color:var(--green)}
+.invpop{position:fixed;right:18px;top:18px;z-index:70;width:min(340px,calc(100vw - 36px));padding:14px 16px;border-radius:14px;background:rgba(14,10,24,.96);border:1px solid var(--red);box-shadow:var(--glowM),0 10px 40px #000a;animation:pop .4s both}
+.invpop b{display:block;font-size:16px}.invpop span{display:block;color:var(--muted);font-size:13px;margin:4px 0 10px}.invpop div{display:flex;gap:8px}
+.invpop button{flex:1;min-height:40px;border-radius:9px;border:0;font-weight:800;background:#262833}.invpop .pri{background:linear-gradient(90deg,#ff2bd6,#8a3bff)}
 
 #menu .pn{display:flex;flex-direction:column;width:min(520px,100%);padding:0;overflow:hidden;background:linear-gradient(90deg,rgba(9,9,13,.97) 72%,rgba(9,9,13,.84))}
 .mtop{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:22px 24px 14px}
@@ -2422,7 +2435,7 @@ function mpHostPeer(){const ps=MP.room.peers().filter(x=>x.p&&x.p.host);ps.sort(
 function mpStatus(t,bad){const el=$('mpStatus');el.textContent=t;el.className=bad?'bad':''}
 async function mpOpen(){$('menu').classList.add('hide');$('mp').classList.remove('hide');$('mpName').value=mpName();mpRender();
  mpStatus('Checking for multiplayer…');const k=await NET.detect();
- $('mpNote').textContent=k==='room'?'Online play on this Claude page works for people who are signed in to Claude and invited to this page from its Share menu. Send your friend the room code.':k==='ws'?'Share this website’s address and your room code with your friend.':'Multiplayer needs the Claude page or your own website with its server. It does not work from a downloaded file.';
+ $('mpNote').textContent=k==='room'?'Online play on this Claude page works for people who are signed in to Claude and invited to this page from its Share menu. Invite anyone in the list below, or send a friend a room code.':k==='ws'?'Invite anyone in the list below. Friends who are not on yet can open this website and type your room code.':'Multiplayer needs the Claude page or your own website with its server. It does not work from a downloaded file.';
  if(k==='none'){mpStatus('Multiplayer is not available here',true);$('mpJoinBox').classList.add('hide')}else{mpStatus(MP.room?'Connected':'Ready');if(!MP.room)$('mpJoinBox').classList.remove('hide')}}
 function mpClose(){$('mp').classList.add('hide');$('menu').classList.remove('hide');renderMenu()}
 async function mpEnter(code,host){code=String(code||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,6);if(code.length<3){mpStatus('Room codes have at least 3 letters or numbers',true);return}
@@ -3077,6 +3090,42 @@ function photoWire(){
   G.photo.keys[e.code]=true;e.stopImmediatePropagation();if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault()},true);
  addEventListener('keyup',e=>{if(G.photo){G.photo.keys[e.code]=false;e.stopImmediatePropagation()}},true)}
 
+/* ===================== WHO'S ONLINE AND INVITES ===================== */
+// Everyone with the game open joins one shared lobby room (on the Claude page or the website server).
+// Each player shares their name, level and what they are doing; an invite is a short entry in the sender's shared state.
+const LOB={r:null,joining:false,pubJ:'',inv:[],seen:new Map(),open:new Set(),ui:0};
+async function lobbyJoin(){if(LOB.r||LOB.joining)return;LOB.joining=true;try{const k=await NET.detect();if(k!=='none'){LOB.r=await NET.join('lobby-main');lobbyPub(true)}}catch(e){LOB.r=null}LOB.joining=false}
+function lobbyStatus(){if(G.mp)return'racing';if(MP.room)return'room';if(G.mode&&G.mode!=='demo')return'playing';return'menu'}
+function lobbyPub(force){if(!LOB.r)return;const pf=profile(),now=Date.now();LOB.inv=LOB.inv.filter(i=>now-i.at<60000);
+ const p={v:1,nm:mpName(),ct:pf?pf.country:'',n:NUMS.You|0,c:TEAMS[PT].c,a:TEAMS[PT].a,lv:progGet().lvl,s:lobbyStatus(),code:MP.room&&!G.mp?MP.code:null,inv:LOB.inv.map(i=>({to:i.to,code:i.code,id:i.id}))};
+ const j=JSON.stringify(p);if(!force&&j===LOB.pubJ)return;LOB.pubJ=j;LOB.r.presence(p)}
+function lobbyPeers(){if(!LOB.r)return[];const me=LOB.r.myId();return LOB.r.peers().filter(x=>x.p&&x.p.v&&x.peer!==me&&!x.me)}
+const ST_TXT={menu:'In the menu',playing:'Playing solo',room:'In an online room',racing:'Racing online'};
+function onlineRender(){const el=$('mpOnline');if(!el)return;const ps=lobbyPeers();
+ $('mpOnlineN').textContent=LOB.r?ps.length+' online':'connecting…';
+ if(!LOB.r){el.dataset.h='';el.innerHTML='<p class="mu">Looking for other players…</p>';return}
+ if(!ps.length){el.dataset.h='';el.innerHTML='<p class="mu">Nobody else is online right now. When friends open the game, they appear here and you can invite them.</p>';return}
+ ps.sort((a,b)=>(a.p.s==='racing')-(b.p.s==='racing')||String(a.p.nm).localeCompare(String(b.p.nm)));
+ const html=ps.slice(0,60).map(x=>{const p=x.p,inv=LOB.inv.some(i=>i.to===x.peer),canJoin=p.s==='room'&&p.code&&/^[a-z0-9]{3,6}$/.test(p.code)&&p.code!==MP.code;
+  return`<div class="onl"><span class="lv" style="background:${hex(+p.c||0x888888)}"><i style="background:${hex(+p.a||0xffffff)}"></i></span><div><b>${esc(String(p.nm||'Driver').slice(0,16))}</b> <small class="mu">${esc(String(p.ct||'').slice(0,3))} · Lv ${(+p.lv|0)||1}</small><small class="st ${esc(p.s||'')}">● ${ST_TXT[p.s]||'Online'}</small></div>
+  <span class="oa">${canJoin?`<button data-ojoin="${esc(p.code)}">Join</button>`:''}${p.s==='racing'?'':`<button data-oinv="${esc(x.peer)}" class="${inv?'done':''}">${inv?'Invited ✓':'Invite'}</button>`}</span></div>`}).join('');if(el.dataset.h!==html){el.dataset.h=html;el.innerHTML=html}}
+async function invitePeer(peer){if(!LOB.r)return;if(!MP.room){const code=Math.random().toString(36).replace(/[^a-z0-9]/g,'').slice(2,7)||'race1';await mpEnter(code,true);if(!MP.room)return}
+ LOB.inv=LOB.inv.filter(i=>i.to!==peer);LOB.inv.push({to:peer,code:MP.code,id:Math.random().toString(36).slice(2,8),at:Date.now()});if(LOB.inv.length>8)LOB.inv.shift();lobbyPub();onlineRender();au.init&&au.click&&au.click()}
+async function acceptInvite(code){document.querySelectorAll('.invpop').forEach(e=>e.remove());if(G.mode!=='demo'&&!G.mp)toMenu();if(G.mp)return;
+ if(MP.room&&MP.code!==code)await mpLeave();if($('mp').classList.contains('hide'))await mpOpen();if(!MP.room)await mpEnter(code,false)}
+function invitePop(from,code,key){if(document.querySelector('.invpop[data-k="'+key+'"]'))return;const el=document.createElement('div');el.className='invpop';el.dataset.k=key;
+ el.innerHTML=`<b>🏁 ${esc(String(from).slice(0,16))} invited you to race</b><span>${G.mode!=='demo'&&!G.mp?'Joining leaves the session you are in.':'Room '+esc(code.toUpperCase())}</span><div><button class="pri" data-acc>Join</button><button data-no>Not now</button></div>`;
+ el.querySelector('[data-acc]').onclick=()=>acceptInvite(code);el.querySelector('[data-no]').onclick=()=>el.remove();document.body.appendChild(el);setTimeout(()=>el.remove(),45000);try{au.init();au.click()}catch(e){}}
+function lobbyTick(){if(!LOB.r)return;lobbyPub();const me=LOB.r.myId(),now=Date.now();
+ for(const x of lobbyPeers()){const inv=Array.isArray(x.p.inv)?x.p.inv:[];for(const i of inv){if(!i||i.to!==me||!/^[a-z0-9]{3,6}$/.test(String(i.code)))continue;const key=x.peer+':'+String(i.id).slice(0,8);
+   if(!LOB.seen.has(key)){LOB.seen.set(key,now);if(!G.mp&&MP.code!==i.code)invitePop(x.p.nm||'A friend',i.code,key)}}}
+ for(const [k,t] of LOB.seen)if(now-t>180000)LOB.seen.delete(k);
+ const n=lobbyPeers().length,b=$('mpOpen');if(b){const t='● Online'+(n?' · '+n:'');if(b.textContent!==t)b.textContent=t}
+ if(!$('mp').classList.contains('hide'))onlineRender()}
+function lobbyWire(){$('mpOnline').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.oinv)invitePeer(b.dataset.oinv);else if(b.dataset.ojoin)acceptInvite(b.dataset.ojoin)});
+ setInterval(lobbyTick,1500);
+ const go=()=>{if(!$('menu').classList.contains('hide')){lobbyJoin();return true}};const iv=setInterval(()=>{if(go())clearInterval(iv)},1000)}
+
 /* ===================== WIRING: hub, pause menu, session label, driver card ===================== */
 function xsStartTrack(){if(S.track>=TRACKS.length)S.track=0;try{if(S.mode==='weekly')return weeklyDef().tr;if(S.mode==='career'){const c=careerGet();if(c)return c.cal[c.round%NR]}}catch(e){}return S.track}
 function sessUpd(){const el=$('sessT');if(!el||el.classList.contains('hide')||!P)return;let h='';
@@ -3100,7 +3149,7 @@ const _setPause=setPause;
 setPause=function(on,by){_setPause(on,by);$('bPhoto').classList.toggle('hide',!!G.mp||!!G.replay);$('bSkip').classList.toggle('hide',!G.practice)};
 function streakPop(st){if(!st)return;const el=document.createElement('div');el.className='spop';el.innerHTML=`<b>🔥 Day ${st.n} streak</b><span>+${st.cr.toLocaleString()} credits · +${st.xp} XP${st.n%7===0?' · weekly bonus!':''}</span>${st.ach.length?`<small>Badge: ${esc(ACH.find(a=>a[0]===st.ach[0])[2])}</small>`:''}`;document.body.appendChild(el);setTimeout(()=>el.classList.add('out'),5200);setTimeout(()=>el.remove(),6000);renderMyCar();renderHubBar()}
 function xsInit(){if(S.ev==null)S.ev=0;if(![0,1,2].includes(S.quali))S.quali=1;XS={};
- garageWire();careerWire();menuWire();photoWire();hubWire();
+ garageWire();careerWire();menuWire();photoWire();hubWire();lobbyWire();
  $('go').onclick=()=>startGame();
  const op=document.querySelector('#menu .tpane[data-p=opt]');if(op){op.classList.add('act');$('setBody').appendChild(op)}
  $('openSet').onclick=()=>$('setPg').classList.remove('hide');$('setX').onclick=()=>$('setPg').classList.add('hide');$('setPg').addEventListener('click',e=>{if(e.target.id==='setPg')$('setPg').classList.add('hide')});
