@@ -2165,7 +2165,7 @@ function hud(dt){
  lightsEl.classList.toggle('hide',G.state!=='lights'||!!G.intro);
  if(G.state==='lights'){lampEls.forEach((e,i)=>e.querySelectorAll('i').forEach(x=>x.classList.toggle('on',i<G.litN)));if(G.litN!==G.lastLit){if(G.litN>0)au.beep(false);G.lastLit=G.litN}}
  if(T.lamps)T.lamps.forEach(l=>l.m.material.color.setHex(G.state==='lights'&&l.i<G.litN?0xff2200:0x300808));
- if(G.state==='race'&&P.v>6&&!P.ai&&!P.pit){const dp=Math.sin(P.h)*T.tx[P.idx]+Math.cos(P.h)*T.tz[P.idx];if(dp<-0.3){G.wrongT+=dt;if(G.wrongT>1&&msgT<=0.1)toast('WRONG WAY','Press R to reset',1)}else G.wrongT=0}
+ if(G.state==='race'&&G.mode!=='tag'&&P.v>6&&!P.ai&&!P.pit){const dp=Math.sin(P.h)*T.tx[P.idx]+Math.cos(P.h)*T.tz[P.idx];if(dp<-0.3){G.wrongT+=dt;if(G.wrongT>1&&msgT<=0.1)toast('WRONG WAY','Press R to reset',1)}else G.wrongT=0}
  hudT-=dt;if(hudT>0)return;hudT=0.2;
  const st=standings(),lead=st[0];
  if(G.mode==='race'){
