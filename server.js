@@ -71,6 +71,8 @@ const server = http.createServer((req, res) => {
   if (pathname === '/') pathname = '/index.html';
   if (pathname === '/health') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('ok'); }
   if (pathname.startsWith('/api/')) return api(req, res, pathname, new URL(req.url, 'http://x').searchParams);
+  if (pathname === '/robots.txt') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: https://' + (req.headers.host || 'apex-grand-prix-4h7s.onrender.com') + '/sitemap.xml\n'); }
+  if (pathname === '/sitemap.xml') { const h = 'https://' + (req.headers.host || 'apex-grand-prix-4h7s.onrender.com'); res.writeHead(200, { 'Content-Type': 'application/xml' }); return res.end('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>' + h + '/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url></urlset>\n'); }
   const file = path.resolve(PUBLIC, '.' + pathname);
   if (!file.startsWith(PUBLIC + path.sep)) { res.writeHead(403); return res.end(); }
   fs.readFile(file, (err, data) => {
