@@ -142,7 +142,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 @media(max-width:700px){#mp .pn{background:rgba(10,10,14,.96);border-right:0;padding:18px 14px}}
 </style>
 <div id="mp" class="hide"><div class="pn">
- <h2>ONLINE</h2><p id="mpNote"></p><div id="mpStatus"></div>
+ <h2>ONLINE</h2><div id="mpRating" class="rtcard"></div><p id="mpNote"></p><div id="mpStatus"></div>
  <label class="tn">Your driver name<input id="mpName" maxlength="16" autocomplete="off"></label>
  <div class="onlhd"><h3>Players online</h3><span id="mpOnlineN"></span></div><div id="mpOnline"><p class="mu">Looking for other players…</p></div>
  <div id="mpJoinBox"><h3>Join a friend</h3><div class="mprow"><input id="mpCode" maxlength="6" placeholder="Room code" autocomplete="off"><button id="mpJoin">Join</button></div>
@@ -452,6 +452,26 @@ body.spec #dash,body.spec #touch,body.spec #sessT{display:none!important}
 @media(max-width:560px){.wcg{grid-template-columns:1fr}.wch{font-size:34px}}
 #wcAgain{margin-top:16px}
 #wcGo{position:sticky;bottom:0}
+/* online rating */
+.rtp{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:999px;border:1px solid var(--tc);color:#fff;font:italic 900 13px/1 "Titillium Web",sans-serif;background:color-mix(in srgb,var(--tc) 16%,transparent);box-shadow:0 0 10px color-mix(in srgb,var(--tc) 45%,transparent);white-space:nowrap;cursor:pointer;vertical-align:middle}
+.rtp em{font-style:normal;font-size:10px;letter-spacing:.1em;color:var(--tc)}
+.drvchip small .rtp{font-size:14px;padding:4px 9px}
+.rtcard{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:8px 0 12px;padding:14px 16px;border-radius:14px;border:1px solid var(--tc);background:linear-gradient(120deg,color-mix(in srgb,var(--tc) 18%,#120f1c),#120f1c 70%);box-shadow:0 0 22px color-mix(in srgb,var(--tc) 35%,transparent)}
+.rtcard small{display:block;font-weight:800;letter-spacing:.12em;font-size:11px;color:#d8dbe4}
+.rtcard>div:first-child b{display:block;font:italic 900 44px/1 "Titillium Web",sans-serif;color:var(--tc);text-shadow:0 0 14px color-mix(in srgb,var(--tc) 70%,transparent);margin:4px 0}
+.rtcard>div:first-child span{font-size:13px;color:#cfd2da}
+.rtr{text-align:right}.rtr b{display:block;font:italic 900 30px/1 "Titillium Web",sans-serif}.rtr button{margin-top:8px;min-height:34px;padding:0 10px;border-radius:8px;border:1px solid var(--tc);background:transparent;color:#fff;font-weight:800;font-size:12px}
+.rwrt{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;margin-bottom:12px;padding:10px 12px;border-radius:10px;border:1px solid var(--tc);background:color-mix(in srgb,var(--tc) 10%,transparent)}
+.rwrt span{font-weight:800;font-size:12px;letter-spacing:.1em;color:#d8dbe4;text-transform:uppercase}.rwrt b{font:italic 900 22px/1 "Titillium Web",sans-serif}
+.rwrt em{font-style:normal;font-weight:900}.rwrt em.up{color:var(--green)}.rwrt em.dn{color:#ff6b7a}.rwrt strong{width:100%;color:var(--tc)}
+/* destinations as rows */
+#trkSel.trk{grid-template-columns:1fr;gap:6px}
+#trkSel.trk button{display:grid;grid-template-columns:62px 1fr auto;grid-template-rows:auto auto;column-gap:12px;align-items:center;text-align:left;padding:7px 12px;min-height:58px}
+#trkSel.trk svg{grid-row:1/3;width:62px;height:42px}
+#trkSel.trk b{margin:0;font-size:16px;align-self:end}
+#trkSel.trk small{grid-column:2;align-self:start;font-size:13px}
+#trkSel.trk em{grid-column:3;grid-row:1/3;font-style:normal;font:italic 800 13px/1.2 "Titillium Web",sans-serif;color:var(--cyan);text-align:right;white-space:nowrap}
+#trkSel.trk em i{display:block;font-style:normal;font-size:10px;letter-spacing:.12em;color:var(--muted)}
 
 #menu .pn{display:flex;flex-direction:column;width:min(520px,100%);padding:0;overflow:hidden;background:linear-gradient(90deg,rgba(9,9,13,.97) 72%,rgba(9,9,13,.84))}
 .mtop{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:22px 24px 14px}
@@ -2499,7 +2519,7 @@ async function mpLeave(){if(MP.room){await MP.room.leave();MP.room=null}MP.host=
 function mpRender(){const inRoom=!!MP.room;$('mpLobby').classList.toggle('hide',!inRoom);$('mpJoinBox').classList.toggle('hide',inRoom||NET.kind==='none');if(!inRoom)return;
  $('mpCodeShow').textContent=MP.code.toUpperCase();const ps=MP.room.peers(),hp=mpHostPeer(),set=hp&&hp.p.set;
  $('mpSettings').textContent=set?`${(TRACKS[set.tr]||TRACKS[0]).name} · ${set.laps} laps · ${set.kind==='casual'?'Casual race':'Proper race'} · surprise weather and time of day`:'Waiting for a host…';
- $('mpPlayers').innerHTML=ps.filter(x=>x.p&&x.p.v).map(x=>`<div class="mpp"><span class="lv" style="background:${hex(+x.p.c||0x888888)}"><i style="background:${hex(+x.p.a||0xffffff)}"></i></span><b>${esc(mpNick(x.p))}${x.me?' (you)':''}</b><small>${esc((CARS.find(c=>c.id===x.p.car)||CARS[0]).name)}${x.p.host?' · host':''}</small></div>`).join('')||'<p class="mu">Nobody here yet</p>';
+ $('mpPlayers').innerHTML=ps.filter(x=>x.p&&x.p.v).map(x=>`<div class="mpp"><span class="lv" style="background:${hex(+x.p.c||0x888888)}"><i style="background:${hex(+x.p.a||0xffffff)}"></i></span><b>${esc(mpNick(x.p))}${x.me?' (you)':''} ${rtPill(clamp(+x.p.rt||1000,100,4000))}</b><small>${esc((CARS.find(c=>c.id===x.p.car)||CARS[0]).name)}${x.p.host?' · host':''}</small></div>`).join('')||'<p class="mu">Nobody here yet</p>';
  $('mpHostBox').classList.toggle('hide',!MP.host);$('mpWait').classList.toggle('hide',MP.host);
  if(MP.host){$('mpTr').value=S.track;$('mpLaps').value=S.laps}}
 function mpRestart(){if(!MP.room||!MP.host||!G.mp)return;const here=MP.room.peers().filter(x=>x.p&&x.p.v).map(x=>x.peer),grid=G.mp.grid.filter(id=>here.includes(id)).concat(here.filter(id=>!G.mp.grid.includes(id)));
@@ -2701,7 +2721,8 @@ function rewardsHTML(o){if(!o)return'';const pct=x=>Math.round(clamp(x,0,1)*100)
  const ach=o.ach.map(id=>{const a=ACH.find(x=>x[0]===id);return`<span class="rwach">${a[1]} ${esc(a[2])}<small>+1,500 cr</small></span>`}).join('');
  const ch=o.chal.map(c=>`<div class="rwch">✔ ${esc(c.txt)}<b>+${c.cr.toLocaleString()} cr</b></div>`).join('');
  const rv=o.rival?`<div class="rwriv">⚔ Rival ${esc(fullName({name:o.rival.name}))}: ${o.rival.ahead?'<b>you beat them</b>':'they beat you'} · head to head ${o.rival.rec.beat}–${o.rival.rec.lost}</div>`:o.newRival?`<div class="rwriv">⚔ New rival: <b>${esc(fullName({name:o.newRival}))}</b>. Beat them to settle it.</div>`:'';
- return`<div class="rew"><div class="rwhead"><b>+${o.xp} XP</b><span>Level ${o.lvl}</span></div><div class="xpbar"><i data-w="${o.ups.length?100:pct(o.xpNow/xpNeed(o.lvl))}" style="width:${pct(o.xp0/xpNeed(o.lvl0))}%"></i></div>
+ const rt=G.rtRes?`<div class="rwrt" style="--tc:${rtTier(G.rtRes.to)[2]}"><span>Online rating</span><b>${Math.round(G.rtRes.from)} → ${Math.round(G.rtRes.to)}</b><em class="${G.rtRes.d>=0?'up':'dn'}">${G.rtRes.d>=0?'▲ +':'▼ '}${G.rtRes.d}</em>${rtTier(G.rtRes.to)[1]!==rtTier(G.rtRes.from)[1]?`<strong>${G.rtRes.d>0?'Promoted to':'Dropped to'} ${rtTier(G.rtRes.to)[1]}!</strong>`:''}</div>`:'';
+ return`<div class="rew">${rt}<div class="rwhead"><b>+${o.xp} XP</b><span>Level ${o.lvl}</span></div><div class="xpbar"><i data-w="${o.ups.length?100:pct(o.xpNow/xpNeed(o.lvl))}" style="width:${pct(o.xp0/xpNeed(o.lvl0))}%"></i></div>
   ${ups}${lines?`<div class="rwls">${lines}</div>`:''}${ch}${ach?`<div class="rwachs">${ach}</div>`:''}${rv}</div>`}
 function placeRewards(o){const t=$('resTbl');if(!o||t.querySelector('.rew'))return;const pod=t.querySelector('.podium'),med=t.querySelector('.medals');const h=rewardsHTML(o);if(pod)pod.insertAdjacentHTML('afterend',h);else if(med)med.insertAdjacentHTML('afterend',h);else t.insertAdjacentHTML('afterbegin',h);animateRewards()}
 function animateRewards(){const i=document.querySelector('#resTbl .xpbar i');if(!i)return;setTimeout(()=>{i.style.width=i.dataset.w+'%'},350)}
@@ -2811,7 +2832,7 @@ const MEDAL=['—','🥉 Bronze','🥈 Silver','🥇 Gold'];
 // ---------- session wrappers ----------
 const _setupSession=setupSession;
 setupSession=function(mode,grid,mp){if(mp)XS={};_setupSession(mode,grid,mp);
- G.practice=null;G.qs=null;G.event=XS.event||null;G.weekly=XS.weekly||null;G.career=!!XS.career;G.prog=null;G.careerDone=false;G.elimN=0;G.xsStarted=false;tkReset();
+ G.practice=null;G.qs=null;G.event=XS.event||null;G.weekly=XS.weekly||null;G.career=!!XS.career;G.prog=null;G.rtRes=null;G.careerDone=false;G.elimN=0;G.xsStarted=false;tkReset();
  if(G.weekly&&mode==='tt'){G.ghost=store.get('ghost-wk-'+G.weekly.wk);if(G.ghost&&!ghostCar){ghostCar=makeCar(TEAMS[PT],true);ghostCar.g.visible=false}else if(!G.ghost&&ghostCar){scene.remove(ghostCar.g);ghostCar=null}}
  if(XS.friendGhost&&mode==='tt'){G.ghost=XS.friendGhost;G.ghostName=XS.friendName;if(!ghostCar){ghostCar=makeCar({c:0x7fd1ff,a:0xffffff},true);ghostCar.g.visible=false}}else G.ghostName=null;
  sessHud()};
@@ -2917,7 +2938,7 @@ $('resBtns').addEventListener('click',e=>{const b=e.target.closest('button');if(
 // online rating: Elo against the other human drivers in the race
 function onlineRating(s){const p=progGet(),me=p.rating||1000,st=s.st,mi=st.indexOf(P);let d=0,n=0;
  st.forEach((c,i)=>{if(c===P||!c.remote)return;const pr=mpPeerInfo(c.peer)||{},ro=+pr.rt||1000,exp=1/(1+Math.pow(10,(ro-me)/400)),sc=P.dnf?0:c.dnf?1:i>mi?1:0;d+=sc-exp;n++});
- if(!n)return 0;const delta=Math.round(32*d/Math.sqrt(n));p.rating=Math.max(100,me+delta);progSet(p);if(typeof lbSubmitRating==='function')lbSubmitRating(p.rating);return delta}
+ if(!n)return 0;const delta=Math.round(32*d/Math.sqrt(n));p.rating=Math.max(100,me+delta);progSet(p);G.rtRes={from:me,to:p.rating,d:delta};if(typeof lbSubmitRating==='function')lbSubmitRating(p.rating);return delta}
 
 // ---------- career ----------
 const SALARY=[900,1200,1600,2100,2700,3400,4200];
@@ -3000,6 +3021,7 @@ renderMenu=function(){const m=S.mode,nm=m==='career'||m==='weekly'||m==='event';
   $('psK').textContent='WEEKLY EVENT';$('psN').textContent=t.name;$('psD').textContent=t.sub;$('psM').textContent=W.car.name+' · '+(TODS[W.tod]||TODS.day).n;
   $('mSum').innerHTML=['Weekly event',t.name,W.car.name,'Hot laps'].map(x=>'<span>'+esc(x)+'</span>').join('');$('go').textContent='START WEEKLY EVENT'}
  if(!nm&&S.quali===2&&m!=='tt'){$('go').textContent='START PRACTICE'}
+ document.querySelectorAll('#trkSel button').forEach(b=>{const pb=store.get('pb-'+b.dataset.v);let e=b.querySelector('em');if(pb){if(!e){e=document.createElement('em');b.appendChild(e)}e.innerHTML='<i>YOUR BEST</i>'+fmt(pb)}else if(e)e.remove()});
  renderHubBar()};
 function menuWire(){
  $('evBox').addEventListener('click',e=>{const b=e.target.closest('button[data-ev]');if(!b)return;S.ev=+b.dataset.ev;store.set('set',S);renderMenu()});
@@ -3151,7 +3173,7 @@ const LOB={r:null,joining:false,pubJ:'',inv:[],seen:new Map(),open:new Set(),ui:
 async function lobbyJoin(){if(LOB.r||LOB.joining)return;LOB.joining=true;try{const k=await NET.detect();if(k!=='none'){LOB.r=await NET.join('lobby-main');lobbyPub(true)}}catch(e){LOB.r=null}LOB.joining=false}
 function lobbyStatus(){if(G.mp)return'racing';if(MP.room)return'room';if(G.mode&&G.mode!=='demo')return'playing';return'menu'}
 function lobbyPub(force){if(!LOB.r)return;const pf=profile(),now=Date.now();LOB.inv=LOB.inv.filter(i=>now-i.at<60000);
- const p={v:1,nm:mpName(),ct:pf?pf.country:'',n:NUMS.You|0,c:TEAMS[PT].c,a:TEAMS[PT].a,lv:progGet().lvl,s:lobbyStatus(),code:MP.room&&!G.mp?MP.code:null,inv:LOB.inv.map(i=>({to:i.to,code:i.code,id:i.id}))};
+ const p={v:1,nm:mpName(),ct:pf?pf.country:'',n:NUMS.You|0,c:TEAMS[PT].c,a:TEAMS[PT].a,lv:progGet().lvl,rt:Math.round(progGet().rating||1000),rp:rtProv()?1:0,s:lobbyStatus(),code:MP.room&&!G.mp?MP.code:null,inv:LOB.inv.map(i=>({to:i.to,code:i.code,id:i.id}))};
  const j=JSON.stringify(p);if(!force&&j===LOB.pubJ)return;LOB.pubJ=j;LOB.r.presence(p)}
 function lobbyPeers(){if(!LOB.r)return[];const me=LOB.r.myId();return LOB.r.peers().filter(x=>x.p&&x.p.v&&x.peer!==me&&!x.me)}
 const ST_TXT={menu:'In the menu',playing:'Playing solo',room:'In an online room',racing:'Racing online'};
@@ -3161,7 +3183,7 @@ function onlineRender(){const el=$('mpOnline');if(!el)return;const ps=lobbyPeers
  if(!ps.length){el.dataset.h='';el.innerHTML='<p class="mu">Nobody else is online right now. When friends open the game, they appear here and you can invite them.</p>';return}
  ps.sort((a,b)=>(a.p.s==='racing')-(b.p.s==='racing')||String(a.p.nm).localeCompare(String(b.p.nm)));
  const html=ps.slice(0,60).map(x=>{const p=x.p,inv=LOB.inv.some(i=>i.to===x.peer),canJoin=p.s==='room'&&p.code&&/^[a-z0-9]{3,6}$/.test(p.code)&&p.code!==MP.code;
-  return`<div class="onl"><span class="lv" style="background:${hex(+p.c||0x888888)}"><i style="background:${hex(+p.a||0xffffff)}"></i></span><div><b>${esc(String(p.nm||'Driver').slice(0,16))}</b> <small class="mu">${esc(String(p.ct||'').slice(0,3))} · Lv ${(+p.lv|0)||1}</small><small class="st ${esc(p.s||'')}">● ${ST_TXT[p.s]||'Online'}</small></div>
+  return`<div class="onl"><span class="lv" style="background:${hex(+p.c||0x888888)}"><i style="background:${hex(+p.a||0xffffff)}"></i></span><div><b>${esc(String(p.nm||'Driver').slice(0,16))}</b> <small class="mu">${esc(String(p.ct||'').slice(0,3))} · Lv ${(+p.lv|0)||1}</small> ${rtPill(clamp(+p.rt||1000,100,4000),!!p.rp)}<small class="st ${esc(p.s||'')}">● ${ST_TXT[p.s]||'Online'}</small></div>
   <span class="oa">${canJoin?`<button data-ojoin="${esc(p.code)}">Join</button>`:''}${p.s==='racing'?'':`<button data-oinv="${esc(x.peer)}" class="${inv?'done':''}">${inv?'Invited ✓':'Invite'}</button>`}</span></div>`}).join('');if(el.dataset.h!==html){el.dataset.h=html;el.innerHTML=html}}
 async function invitePeer(peer){if(!LOB.r)return;if(!MP.room){const code=Math.random().toString(36).replace(/[^a-z0-9]/g,'').slice(2,7)||'race1';await mpEnter(code,true);if(!MP.room)return}
  LOB.inv=LOB.inv.filter(i=>i.to!==peer);LOB.inv.push({to:peer,code:MP.code,id:Math.random().toString(36).slice(2,8),at:Date.now()});if(LOB.inv.length>8)LOB.inv.shift();lobbyPub();onlineRender();au.init&&au.click&&au.click()}
@@ -3203,7 +3225,7 @@ const _setPause=setPause;
 setPause=function(on,by){_setPause(on,by);$('bPhoto').classList.toggle('hide',!!G.mp||!!G.replay);$('bSkip').classList.toggle('hide',!G.practice)};
 function streakPop(st){if(!st)return;const el=document.createElement('div');el.className='spop';el.innerHTML=`<b>🔥 Day ${st.n} streak</b><span>+${st.cr.toLocaleString()} credits · +${st.xp} XP${st.n%7===0?' · weekly bonus!':''}</span>${st.ach.length?`<small>Badge: ${esc(ACH.find(a=>a[0]===st.ach[0])[2])}</small>`:''}`;document.body.appendChild(el);setTimeout(()=>el.classList.add('out'),5200);setTimeout(()=>el.remove(),6000);renderMyCar();renderHubBar()}
 function xsInit(){if(S.ev==null)S.ev=0;if(![0,1,2].includes(S.quali))S.quali=1;XS={};
- garageWire();careerWire();menuWire();photoWire();hubWire();lobbyWire();chatWire();mpKindWire();specWire();roomWire();welcomeWire();$('bResume').onclick=()=>togglePause();$('bPause').onclick=()=>togglePause();
+ garageWire();careerWire();menuWire();photoWire();hubWire();lobbyWire();chatWire();mpKindWire();specWire();roomWire();welcomeWire();rtWire();$('bResume').onclick=()=>togglePause();$('bPause').onclick=()=>togglePause();
  $('go').onclick=()=>startGame();
  const op=document.querySelector('#menu .tpane[data-p=opt]');if(op){op.classList.add('act');$('setBody').appendChild(op)}
  $('openSet').onclick=()=>$('setPg').classList.remove('hide');$('setX').onclick=()=>$('setPg').classList.add('hide');$('setPg').addEventListener('click',e=>{if(e.target.id==='setPg')$('setPg').classList.add('hide')});
@@ -3317,6 +3339,25 @@ function welcomeShow(){$('welcome').classList.remove('hide')}
 function welcomeWire(){$('wcGo').onclick=()=>{$('welcome').classList.add('hide');store.set('welcomed',1);try{au.init();au.click()}catch(e){}};
  $('wcAgain').onclick=()=>{$('setPg').classList.add('hide');welcomeShow()};
  if(!store.get('welcomed')){const iv=setInterval(()=>{if(!$('menu').classList.contains('hide')){clearInterval(iv);welcomeShow()}},300)}}
+
+/* ===================== ONLINE RATING: tiers, badges in the menu, online screen and results ===================== */
+const RTIERS=[[0,'Bronze','#d08a4e'],[900,'Silver','#c9d2de'],[1100,'Gold','#ffd21a'],[1300,'Platinum','#5ee7ff'],[1500,'Diamond','#b98cff'],[1750,'Legend','#ff2bd6']];
+function rtTier(r){let t=RTIERS[0];for(const x of RTIERS)if(r>=x[0])t=x;return t}
+function rtProv(){return (progGet().st.onl|0)<3}
+function rtPill(r,prov,big){r=Math.round(+r||1000);const t=rtTier(r);return`<span class="rtp${big?' big':''}" style="--tc:${t[2]}" title="Online rating ${r}${prov?' (provisional: fewer than 3 online races)':' · '+t[1]}">⚡ ${r} <em>${prov?'NEW':t[1].toUpperCase()}</em></span>`}
+let rtRank=null;
+async function rtRankFetch(){try{const v=await lbFetch('rt');if(v&&!v.offline&&v.me)rtRank={rank:v.me.rank,total:v.total};else rtRank=null}catch(e){rtRank=null}rtCard()}
+function rtCard(){const el=$('mpRating');if(!el)return;const p=progGet(),r=p.rating||1000,t=rtTier(r),prov=rtProv(),nx=RTIERS.find(x=>x[0]>r);
+ el.style.setProperty('--tc',t[2]);
+ el.innerHTML=`<div><small>YOUR ONLINE RATING</small><b>${Math.round(r)}</b><span>${prov?'Provisional · '+(3-(p.st.onl|0))+' more online race'+((3-(p.st.onl|0))===1?'':'s')+' to get ranked':t[1]+(nx?' · '+(nx[0]-Math.round(r))+' to '+nx[1]:'')}</span></div>
+  <div class="rtr">${rtRank?`<b>#${rtRank.rank}</b><small>of ${rtRank.total}</small>`:'<small>Race online<br>to get ranked</small>'}<button data-rtlb>See the rankings</button></div>`}
+function rtOpenBoard(){lbSel='rt';openHub('lb')}
+function rtWire(){
+ const _rd=renderDriver;renderDriver=function(){_rd();const ch=$('drvChip'),sm=ch&&ch.querySelector('small');if(sm&&profile()){sm.title=sm.textContent;sm.innerHTML=rtPill(progGet().rating,rtProv())}};renderDriver();
+ $('drvChip').addEventListener('click',e=>{if(e.target.closest('.rtp')){e.stopImmediatePropagation();e.preventDefault();rtOpenBoard()}},true);
+ $('mpRating').addEventListener('click',e=>{if(e.target.closest('[data-rtlb]')){$('mp').classList.add('hide');$('menu').classList.remove('hide');rtOpenBoard()}});
+ const _mo=mpOpen;mpOpen=async function(){rtCard();rtRankFetch();return _mo()};
+ setInterval(()=>{if(!$('mp').classList.contains('hide'))rtCard()},3000)}
 
 
 if(store.get('set')==null&&isTouch)S.gfx=0;
