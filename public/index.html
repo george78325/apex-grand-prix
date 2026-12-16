@@ -179,6 +179,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
  <div id="mpLobby" class="hide"><div class="code">Room code<b id="mpCodeShow"></b></div><p class="mu" id="mpSettings"></p>
   <div id="mpHostBox" class="hide"><div class="mpset"><label>Destination<select id="mpTr"></select></label>
    <label>Laps<select id="mpLaps"><option value="3">3</option><option value="5">5</option><option value="10">10</option></select></label>
+   <label>Game<select id="mpGame"><option value="race">Race</option><option value="tag">🏷 Neon Tag (arena)</option></select></label>
+   <label id="mpDurL" class="hide">Tag length<select id="mpDur"><option value="120">2 minutes</option><option value="180">3 minutes</option><option value="300">5 minutes</option><option value="480">8 minutes</option></select></label>
    <label>Race type<select id="mpKind"><option value="proper">Proper race: a pause stops everyone</option><option value="casual">Casual race: a pause is just for you</option></select></label></div>
    <button id="mpStartBtn" class="big pri">Start race</button></div>
   <p id="mpWait" class="mu">Waiting for the host to start the race…</p>
@@ -231,16 +233,17 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   <div id="hubBar" class="hubbar"></div>
   <div class="modes" id="modeSel">
    <button data-v="race"><i>01</i><b>Grand prix</b><small>One race against 14 rivals</small></button>
-   <button data-v="tt"><i>02</i><b>Practice track</b><small>Learn it, beat your ghost</small></button>
-   <button data-v="career"><i>03</i><b>Career</b><small>Climb from the back</small></button>
-   <button data-v="event"><i>04</i><b>Events</b><small>Elimination and more</small></button>
-   <button data-v="weekly"><i>05</i><b>Weekly</b><small>One car, one track</small></button>
+   <button data-v="tag"><i>02</i><b>Neon Arena</b><small>Tag in a glowing stadium</small></button>
+   <button data-v="tt"><i>03</i><b>Practice track</b><small>Learn it, beat your ghost</small></button>
+   <button data-v="career"><i>04</i><b>Career</b><small>Climb from the back</small></button>
+   <button data-v="event"><i>05</i><b>Events</b><small>Elimination and more</small></button>
+   <button data-v="weekly"><i>06</i><b>Weekly</b><small>One car, one track</small></button>
   </div>
   <div class="tabs" id="mTabs"><button data-t="trk" class="on">Destination</button><button data-t="race" id="tabRace">Race type</button></div>
   <div class="mbody">
    <div class="tpane act" data-p="trk">
     <div id="champBox" class="note hide"></div>
-    <div id="careerBox" class="hide"></div><div id="wkBox" class="hide"></div><div id="evBox" class="hide"></div>
+    <div id="careerBox" class="hide"></div><div id="tagBox" class="hide"></div><div id="wkBox" class="hide"></div><div id="evBox" class="hide"></div>
     <div id="trkWrap"><div class="trk" id="trkSel"></div></div>
     <div id="pb"></div>
    </div>
@@ -540,6 +543,22 @@ body.crashv #dash,body.crashv #touch{display:none!important}
 .fchow ol{margin:8px 0 6px;padding-left:20px;line-height:1.5;font-size:14px;color:#dfe2ea}.fchow li{margin:3px 0}.fchow p{margin:0;font-size:13px;color:var(--muted)}
 .modes button b{padding-right:26px}
 #frRecent{display:grid;gap:6px;max-height:240px;overflow-y:auto}.mu.sm{font-size:13px;margin:0 0 6px}
+/* neon tag */
+body.tag #tower,body.tag #map,body.tag #lapBox,body.tag #timing,body.tag .lapc,body.tag #ers,body.tag #dmg,body.tag #pitBtn,body.tag #sessT{display:none!important}
+#tagHud{position:fixed;inset:0;pointer-events:none;z-index:20}
+.tgtop{position:absolute;left:50%;top:12px;transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:8px 16px;border-radius:14px;background:rgba(10,8,18,.82);border:1px solid var(--cyan);box-shadow:var(--glowC)}
+#tgTime{font:italic 900 34px/1 "Titillium Web",sans-serif;color:#fff;min-width:84px;text-align:center}#tgTime.low{color:#ff4060;animation:pulse .6s infinite alternate}
+#tgState b{display:block;font:italic 900 18px/1.1 "Titillium Web",sans-serif;letter-spacing:.06em;color:var(--cyan)}#tgState b.it{color:#ff2040;text-shadow:0 0 12px #ff2040}#tgState span{font-size:13px;color:#d6d8e0}
+#tagHud.meit .tgtop{border-color:#ff2040;box-shadow:0 0 24px rgba(255,32,64,.6)}
+#tgList{position:absolute;right:12px;top:12px;width:170px;padding:8px;border-radius:12px;background:rgba(10,8,18,.78);border:1px solid #2a2440}
+#tgList div{display:grid;grid-template-columns:10px 1fr auto;gap:8px;align-items:center;padding:3px 4px;font-size:13px;border-radius:6px}#tgList i{width:10px;height:10px;border-radius:3px}#tgList b{font:italic 900 15px/1 "Titillium Web",sans-serif}
+#tgList div.me{background:rgba(0,229,255,.12)}#tgList div.it span::after{content:' 🔴'}
+#tgMap{position:absolute;left:12px;top:12px;width:150px;height:150px}
+@keyframes pulse{to{opacity:.45}}
+@media(max-width:640px){#tgList{width:130px;font-size:12px}#tgMap{width:110px;height:110px;top:auto;bottom:150px}.tgtop{top:8px;padding:6px 10px}#tgTime{font-size:26px;min-width:64px}}
+body.tag #dash .ind,body.tag #tyre,body.tag #bat,body.tag #tow{display:none!important}
+.tagc{background:linear-gradient(140deg,#2a0f2e,#14101e);border-color:var(--red)}.tagc small{color:#ff8ae6}
+.modes button[data-v=tag] i{color:#ff2bd6}
 
 #menu .pn{display:flex;flex-direction:column;width:min(520px,100%);padding:0;overflow:hidden;background:linear-gradient(90deg,rgba(9,9,13,.97) 72%,rgba(9,9,13,.84))}
 .mtop{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:22px 24px 14px}
@@ -794,6 +813,7 @@ body.intro #lights,body.intro #msg{display:none}
  <h1 class="wch">Welcome to APEX <span>GP</span></h1>
  <p class="wcsub">A Formula-style racing game you play right in your browser. Pick a destination, line up on the grid with 14 rivals and race wheel to wheel through rain, sunsets and night races.</p>
  <div class="wcg">
+  <div><b>🏷 Neon Arena</b><small>Tag in a glowing stadium. Whoever is “it” glows red. Touch another car to pass it on. Fewest tags wins, against bots or your friends.</small></div>
   <div><b>🏁 Race</b><small>Single races, a practice track to learn each circuit against your own ghost, and full race weekends with practice and Q1–Q3.</small></div>
   <div><b>🎖 Career</b><small>Start at the back of the grid, beat your teammate, earn offers from faster teams and chase the title.</small></div>
   <div><b>🌐 Multiplayer</b><small>Race your friends online. To add a friend, you both type the same secret code (like ZOOM42) on the Online screen. Then invite them, chat, and join or watch their races.</small></div>
@@ -806,6 +826,7 @@ body.intro #lights,body.intro #msg{display:none}
 <div id="setPg" class="ov hide"><div class="card"><button class="x" id="setX" aria-label="Close">✕</button><h2>Settings</h2><div id="setBody"></div><button id="wcAgain" class="linkbtn">About the game</button></div></div>
 <div id="specBar" class="hide"><b>👁 SPECTATING</b><button data-sp="-1" aria-label="Previous driver">◀</button><select id="specSel" aria-label="Driver to watch"></select><button data-sp="1" aria-label="Next driver">▶</button><span id="specInfo"></span><button id="specRes">Results</button><button id="specJoin" class="hide pri">Join race</button><button id="specRoom" class="hide">Back to room</button></div>
 <div id="modeInfo" class="ov hide"><div class="card"><button class="x" id="miX" aria-label="Close">✕</button><h2 id="miTitle"></h2><p id="miSub"></p><p id="miBody"></p><ul id="miList"></ul><button id="miGo"></button></div></div>
+<div id="tagHud" class="hide"><div class="tgtop"><b id="tgTime">3:00</b><div id="tgState"></div></div><div id="tgList"></div><canvas id="tgMap" width="170" height="170"></canvas></div>
 <div id="crashBar" class="hide"><b>RETIRED</b><span>Too much damage to continue</span><button id="crashSkip">Skip ▸</button></div>
 <div id="offHint"><kbd>R</kbd> to respawn on track<small>Or tap here</small></div>
 <div id="chatHud" class="hide"><div id="chatFeed"></div><div id="chatBar" class="hide"><input id="chatIn" maxlength="120" placeholder="Message everyone · Enter to send · Esc to close" autocomplete="off"></div><button id="chatBtn">💬 Chat (T)</button></div>
@@ -2574,7 +2595,7 @@ const MP={pzSeen:new Map(),room:null,code:null,host:false,raceId:null,sendAcc:0,
 const mpNick=p=>String(p&&p.nm||'Player').slice(0,16);
 const mpCodeOf=p=>(mpNick(p).replace(/[^A-Za-z0-9]/g,'').slice(0,3).toUpperCase()||'P');
 const mpName=()=>{let n=(store.get('mpname')||'').trim();return n||(profile()?profile().name:'Driver')};
-function mpMe(){const pf=profile();return{v:1,nm:mpName(),n:NUMS.You,ct:pf?pf.country:'',c:TEAMS[PT].c,a:TEAMS[PT].a,st:TEAMS[PT].st|0,k:TEAMS[PT].k,fin:TEAMS[PT].fin||'',rt:progGet().rating,car:garage().sel,host:MP.host?1:0,set:MP.host?{tr:S.track,tod:S.tod,wx:S.weather,laps:S.laps,kind:S.mpKind==='casual'?'casual':'proper'}:null}}
+function mpMe(){const pf=profile();return{v:1,nm:mpName(),n:NUMS.You,ct:pf?pf.country:'',c:TEAMS[PT].c,a:TEAMS[PT].a,st:TEAMS[PT].st|0,k:TEAMS[PT].k,fin:TEAMS[PT].fin||'',rt:progGet().rating,car:garage().sel,host:MP.host?1:0,set:MP.host?{tr:S.track,tod:S.tod,wx:S.weather,laps:S.laps,kind:S.mpKind==='casual'?'casual':'proper',game:S.mpGame==='tag'?'tag':'race',dur:S.mpDur||180}:null}}
 function mpHostPeer(){const ps=MP.room.peers().filter(x=>x.p&&x.p.host);ps.sort((a,b)=>a.peer<b.peer?-1:1);return ps[0]||null}
 function mpStatus(t,bad){const el=$('mpStatus');el.textContent=t;el.className=bad?'bad':''}
 async function mpOpen(){$('menu').classList.add('hide');$('mp').classList.remove('hide');$('mpName').value=mpName();mpRender();
@@ -2588,7 +2609,7 @@ async function mpEnter(code,host){code=String(code||'').toLowerCase().replace(/[
 async function mpLeave(){if(MP.room){await MP.room.leave();MP.room=null}MP.host=false;MP.code=null;mpRender()}
 function mpRender(){const inRoom=!!MP.room;$('mpLobby').classList.toggle('hide',!inRoom);$('mpJoinBox').classList.toggle('hide',inRoom||NET.kind==='none');if(!inRoom)return;
  $('mpCodeShow').textContent=MP.code.toUpperCase();const ps=MP.room.peers(),hp=mpHostPeer(),set=hp&&hp.p.set;
- $('mpSettings').textContent=set?`${(TRACKS[set.tr]||TRACKS[0]).name} · ${set.laps} laps · ${set.kind==='casual'?'Casual race':'Proper race'} · surprise weather and time of day`:'Waiting for a host…';
+ $('mpSettings').textContent=set?`${(TRACKS[set.tr]||TRACKS[0]).name} · ${set.game==='tag'?'🏷 NEON TAG in the arena · '+Math.round((+set.dur||180)/60)+' minutes · fewest tags wins':set.laps+' laps · '+(set.kind==='casual'?'Casual race':'Proper race')+' · surprise weather and time of day'}`:'Waiting for a host…';
  $('mpPlayers').innerHTML=ps.filter(x=>x.p&&x.p.v).map(x=>`<div class="mpp"><span class="lv" style="background:${hex(+x.p.c||0x888888)}"><i style="background:${hex(+x.p.a||0xffffff)}"></i></span><b>${esc(mpNick(x.p))}${x.me?' (you)':''} ${rtPill(clamp(+x.p.rt||1000,100,4000))}</b><small>${esc((CARS.find(c=>c.id===x.p.car)||CARS[0]).name)}${x.p.host?' · host':''}</small></div>`).join('')||'<p class="mu">Nobody here yet</p>';
  $('mpHostBox').classList.toggle('hide',!MP.host);$('mpWait').classList.toggle('hide',MP.host);
  if(MP.host){$('mpTr').value=S.track;$('mpLaps').value=S.laps}}
@@ -2596,7 +2617,7 @@ function mpRestart(){if(!MP.room||!MP.host||!G.mp)return;const here=MP.room.peer
  const race=Object.assign({},G.mp,{id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),seed:(Math.random()*1e9)|0,out:5.2+Math.random()*1.6,grid,at:Date.now()});mpPub({race});mpRace(race);toast('RACE RESTARTED','Everyone back to the grid',1.6)}
 function mpPub(patch){if(!MP.room)return;MP.pub=Object.assign(MP.pub||{},patch);MP.room.presence(MP.pub)}
 function mpStart(){if(!MP.room||!MP.host)return;rollConditions();const ps=MP.room.peers().filter(x=>x.p&&x.p.v),grid=ps.map(x=>x.peer).sort(()=>Math.random()-0.5);
- const race={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),tr:S.track,tod:S.tod,wx:S.weather,laps:S.laps,kind:S.mpKind==='casual'?'casual':'proper',out:5.2+Math.random()*1.6,seed:(Math.random()*1e9)|0,grid,at:Date.now()};
+ const race={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),tr:S.track,tod:S.tod,wx:S.weather,laps:S.laps,kind:S.mpKind==='casual'?'casual':'proper',game:S.mpGame==='tag'?'tag':'race',dur:S.mpDur||180,out:5.2+Math.random()*1.6,seed:(Math.random()*1e9)|0,grid,at:Date.now()};
  mpPub({race});mpRace(race)}
 function mpRace(race){MP.pzSeen.clear();if(G.replay){G.replay=null;$('rp').classList.add('hide')}MP.raceId=race.id;S.track=race.tr;S.tod=race.tod;S.weather=race.wx;S.laps=race.laps;
  au.init();if(au.ctx&&au.ctx.state==='suspended')au.ctx.resume();applyGfx();applyTOD(S.tod);if(!T||T.def!==TRACKS[S.track])buildTrack(S.track);
@@ -2606,7 +2627,7 @@ function mpRemoteCar(id){const pr=mpPeerInfo(id)||{},tm={name:mpNick(pr)+"'s tea
  const c=newCar(tm,mpNick(pr),mpCodeOf(pr),false,false,clamp(pr.n|0,1,99)||1);c.num=clamp(pr.n|0,1,99)||1;c.nat=String(pr.ct||'').replace(/[^A-Z]/g,'').slice(0,3);c.remote=true;c.peer=id;c.ai=false;c.buf=[];return c}
 // called every frame
 function mpTick(dt){if(!MP.room)return;MP.uiAcc+=dt;const lobby=!G.mp;
- if(lobby&&MP.uiAcc>0.5){MP.uiAcc=0;mpPub({s:null,nm:mpName(),c:TEAMS[PT].c,a:TEAMS[PT].a,st:TEAMS[PT].st|0,k:TEAMS[PT].k,fin:TEAMS[PT].fin||'',rt:progGet().rating,car:garage().sel,host:MP.host?1:0,set:MP.host?{tr:S.track,tod:S.tod,wx:S.weather,laps:S.laps,kind:S.mpKind==='casual'?'casual':'proper'}:null});if(!$('mp').classList.contains('hide'))mpRender();
+ if(lobby&&MP.uiAcc>0.5){MP.uiAcc=0;mpPub({s:null,nm:mpName(),c:TEAMS[PT].c,a:TEAMS[PT].a,st:TEAMS[PT].st|0,k:TEAMS[PT].k,fin:TEAMS[PT].fin||'',rt:progGet().rating,car:garage().sel,host:MP.host?1:0,set:MP.host?{tr:S.track,tod:S.tod,wx:S.weather,laps:S.laps,kind:S.mpKind==='casual'?'casual':'proper',game:S.mpGame==='tag'?'tag':'race',dur:S.mpDur||180}:null});if(!$('mp').classList.contains('hide'))mpRender();
   }
  if(!MP.host){const hp=mpHostPeer();const rc=hp&&hp.p.race,me=MP.room.myId();if(rc&&rc.id!==MP.raceId&&Array.isArray(rc.grid)&&(!me||rc.grid.includes(me))&&(Date.now()-(+rc.at||0)<120000||(typeof raceRunning==='function'&&raceRunning())))mpRace(rc)}
  if(!G.mp||!P)return;
@@ -2918,6 +2939,7 @@ startRace=function(grid){XS.lastGrid=grid;const keep=[S.laps,S.weather];if(XS.la
  const p=progGet();if(p.rival&&!G.mp){const rc=G.cars.find(c=>c.name===p.rival);if(rc)setTimeout(()=>{if(G.mode==='race'&&G.cars.includes(rc))radio('Your rival '+fullName(rc)+' starts P'+(G.cars.indexOf(rc)+1)+'. Beat them today.')},11500)}};
 const _startGame=startGame;
 startGame=function(){XS={};const m=S.mode;
+ if(m==='tag')return tagStart({dur:TAG_DUR.includes(+S.tagDur)?+S.tagDur:180,bots:[3,5,7].includes(+S.tagBots)?+S.tagBots:7});
  if(m==='weekly')return startWeekly();if(m==='event')return startEvent();if(m==='career')return startCareerRound();
  rollConditions();prep();if(S.mode!=='tt'&&S.quali===2)startPractice();else if(S.mode!=='tt'&&S.quali)startQuali();else startRace(null)};
 const _toMenu=toMenu;
@@ -3071,9 +3093,9 @@ function menuTrackSync(){let ti=S.track;if(S.mode==='weekly')ti=weeklyDef().tr;e
  if(!T||T.def!==TRACKS[ti]){buildTrack(ti);setupSession('demo')}}
 const _renderMenu=renderMenu;
 renderMenu=function(){const m=S.mode,nm=m==='career'||m==='weekly'||m==='event';_renderMenu();
- const isNew=m==='career'||m==='weekly';$('trkWrap').classList.toggle('hide',m==='champ'||isNew);$('raceOpts').classList.toggle('hide',m==='tt'||isNew);$('tabRace').classList.toggle('hide',m==='tt'||isNew);
+ const isNew=m==='career'||m==='weekly'||m==='tag';$('trkWrap').classList.toggle('hide',m==='champ'||isNew);$('raceOpts').classList.toggle('hide',m==='tt'||isNew);$('tabRace').classList.toggle('hide',m==='tt'||isNew);
  if((m==='tt'||isNew)&&$('tabRace').classList.contains('on'))mTab('trk');
- $('careerBox').classList.toggle('hide',m!=='career');$('evBox').classList.toggle('hide',m!=='event');$('wkBox').classList.toggle('hide',m!=='weekly');
+ $('careerBox').classList.toggle('hide',m!=='career');$('tagBox').classList.toggle('hide',m!=='tag');$('evBox').classList.toggle('hide',m!=='event');$('wkBox').classList.toggle('hide',m!=='weekly');
  document.querySelectorAll('#raceOpts .evHide').forEach(e=>e.classList.toggle('hide',m==='event'));
  if(m==='career'){$('careerBox').innerHTML=careerHTML();const c=careerGet();
   if(c){if(c.round>=NR){$('go').textContent='START SEASON '+(c.season+1);}else $('go').textContent=c.fmt===2?'START PRACTICE':c.fmt===1?'GO TO QUALIFYING':'LIGHTS OUT';
@@ -3089,10 +3111,18 @@ renderMenu=function(){const m=S.mode,nm=m==='career'||m==='weekly'||m==='event';
   if(typeof lbMini==='function')lbMini('wk-'+W.wk,$('wkLb'));
   $('psK').textContent='WEEKLY EVENT';$('psN').textContent=t.name;$('psD').textContent=t.sub;$('psM').textContent=W.car.name+' · '+(TODS[W.tod]||TODS.day).n;
   $('mSum').innerHTML=['Weekly event',t.name,W.car.name,'Hot laps'].map(x=>'<span>'+esc(x)+'</span>').join('');$('go').textContent='START WEEKLY EVENT'}
- if(!nm&&S.quali===2&&m!=='tt'){$('go').textContent='START PRACTICE'}
+ if(m==='tag'){const dur=TAG_DUR.includes(+S.tagDur)?+S.tagDur:180,bots=[3,5,7].includes(+S.tagBots)?+S.tagBots:7;
+  $('tagBox').innerHTML=`<div class="wk tagc"><small>NEON ARENA · TAG</small><b>Don't get caught</b><span>One car is “it” and glows red. Touch another car to pass it on. Every time you are tagged you respawn somewhere random and become “it”. When the timer ends, the driver tagged the fewest times wins.</span></div>
+   <h3>Game length</h3><div class="seg" id="tagDurSel">${TAG_DUR.map(d=>`<button data-dur="${d}" class="${dur===d?'on':''}">${d/60} min</button>`).join('')}</div>
+   <h3>Bots</h3><div class="seg" id="tagBotSel">${[3,5,7].map(n=>`<button data-bots="${n}" class="${bots===n?'on':''}">${n} bots</button>`).join('')}</div>
+   <p class="mu">Want to play your friends? Open <b>Online</b>, make a room and pick <b>Game: Neon Tag</b>.</p>`;
+  $('psK').textContent='NEON ARENA';$('psN').textContent='Neon Tag';$('psD').textContent='Fewest tags wins';$('psM').textContent=dur/60+' minutes · '+bots+' bots';
+  $('mSum').innerHTML=['Neon Arena','Tag',dur/60+' min',bots+' bots'].map(x=>'<span>'+esc(x)+'</span>').join('');$('go').textContent='START NEON TAG'}
+ if(!nm&&m!=='tag'&&S.quali===2&&m!=='tt'){$('go').textContent='START PRACTICE'}
  trkDecorate();if(!REC.v||Date.now()-REC.at>30000)lbRecords();
  renderHubBar()};
 function menuWire(){
+ $('tagBox').addEventListener('click',e=>{const d=e.target.closest('button[data-dur]'),n=e.target.closest('button[data-bots]');if(d){S.tagDur=+d.dataset.dur}else if(n){S.tagBots=+n.dataset.bots}else return;store.set('set',S);renderMenu()});
  $('evBox').addEventListener('click',e=>{const b=e.target.closest('button[data-ev]');if(!b)return;S.ev=+b.dataset.ev;store.set('set',S);renderMenu()});
  $('modeSel').addEventListener('click',e=>{if(e.target.closest('button'))setTimeout(menuTrackSync,0)});
  const go=$('go'),old=go.onclick;go.addEventListener('click',e=>{if(S.mode==='career'){const c=careerGet();if(!c){e.stopImmediatePropagation();$('careerBox').scrollIntoView({behavior:'smooth'});return}if(c.round>=NR){e.stopImmediatePropagation();careerNextSeason();renderMenu();menuTrackSync()}}},true)}
@@ -3296,8 +3326,8 @@ openProfile=function(first){_openProfile(first);const b=$('pcBadges');if(b)b.inn
 const _setPause=setPause;
 setPause=function(on,by){_setPause(on,by);$('bPhoto').classList.toggle('hide',!!G.mp||!!G.replay);$('bSkip').classList.toggle('hide',!G.practice)};
 function streakPop(st){if(!st)return;const el=document.createElement('div');el.className='spop';el.innerHTML=`<b>🔥 Day ${st.n} streak</b><span>+${st.cr.toLocaleString()} credits · +${st.xp} XP${st.n%7===0?' · weekly bonus!':''}</span>${st.ach.length?`<small>Badge: ${esc(ACH.find(a=>a[0]===st.ach[0])[2])}</small>`:''}`;document.body.appendChild(el);setTimeout(()=>el.classList.add('out'),5200);setTimeout(()=>el.remove(),6000);renderMyCar();renderHubBar()}
-function xsInit(){if(S.ev==null)S.ev=0;if(S.mode==='champ'||!['race','tt','career','event','weekly'].includes(S.mode))S.mode='race';if(![0,1,2].includes(S.quali))S.quali=1;XS={};
- garageWire();careerWire();menuWire();photoWire();hubWire();lobbyWire();chatWire();mpKindWire();specWire();roomWire();welcomeWire();rtWire();recWire();crashWire();modeInfoWire();mpSpecWire();recentWire();saveWire();$('bResume').onclick=()=>togglePause();$('bPause').onclick=()=>togglePause();
+function xsInit(){if(S.ev==null)S.ev=0;if(S.mode==='champ'||!['race','tag','tt','career','event','weekly'].includes(S.mode))S.mode='race';if(![0,1,2].includes(S.quali))S.quali=1;XS={};
+ garageWire();careerWire();menuWire();photoWire();hubWire();lobbyWire();chatWire();mpKindWire();specWire();roomWire();welcomeWire();rtWire();recWire();crashWire();modeInfoWire();mpSpecWire();recentWire();saveWire();tagWire();$('bResume').onclick=()=>togglePause();$('bPause').onclick=()=>togglePause();
  $('go').onclick=()=>startGame();
  const op=document.querySelector('#menu .tpane[data-p=opt]');if(op){op.classList.add('act');$('setBody').appendChild(op)}
  $('openSet').onclick=()=>$('setPg').classList.remove('hide');$('setX').onclick=()=>$('setPg').classList.add('hide');$('setPg').addEventListener('click',e=>{if(e.target.id==='setPg')$('setPg').classList.add('hide')});
@@ -3497,6 +3527,7 @@ function frWire(){frHowSync();$('fcHow').addEventListener('toggle',()=>{$('fcHow
 /* ===================== WHAT EACH MODE IS (the ⓘ buttons) ===================== */
 const MODEINFO={
  race:['Grand prix','One race, your way','Pick a destination and race 14 AI drivers. Choose the laps, the difficulty, and whether to do qualifying or a full race weekend first.',['Best for a quick race','Earns credits and XP','Finishing places count towards daily challenges']],
+ tag:['Neon Arena','Tag in a glowing stadium','One car is “it” and glows red. Touch another car to pass it on. Every time you get tagged you respawn somewhere random and become “it”. When the timer runs out, the driver tagged the fewest times wins.',['Choose 2, 3, 5 or 8 minutes','Play against bots, or your friends online (pick Game: Neon Tag in a room)','Boost pads, pillars to dodge round, and a radar showing who is it']],
  tt:['Practice track','Just you and the clock','No other cars, so you can learn each circuit at your own pace. Drive as many laps as you like and set your fastest time. A see-through ghost of your best lap drives with you so you can see where you are losing time.',['Your best lap goes on that destination’s leaderboard','Race other players’ ghosts from the leaderboards','Always dry, so times are fair']],
  career:['Career','From the back to the title','Sign for one of the slowest teams and race full seasons. Beat your teammate and build your reputation, and faster teams will send you offers. You earn a salary every race.',['Multi-season story','Contracts and team offers','Your progress saves automatically']],
  event:['Events','Races with a twist','Special races with their own rules: Reverse grid (fastest cars start at the back), Elimination (the last three are knocked out every lap), Wet race (rain from the start) and One-lap sprint.',['Each event tracks your best result','Bonus XP for winning','Win them all for a badge']],
@@ -3597,6 +3628,160 @@ function frRepairTick(){if(!LOB.r)return;const me=myPid();for(const x of lobbyPe
    el.innerHTML=`<b>👥 ${esc(nm)} has you as a friend</b><span>They're not in your friends list. Add them back?</span><div><button class="pri" data-acc>Add back</button><button data-no>No thanks</button></div>`;
    el.querySelector('[data-acc]').onclick=()=>{frAddPid(pid,p.nm,p.ct);el.remove();toast('FRIEND ADDED',nm,1.6)};el.querySelector('[data-no]').onclick=()=>el.remove();document.body.appendChild(el)}}}
 function saveWire(){setTimeout(saveInit,2500);setInterval(frRepairTick,2000)}
+
+/* ===================== NEON ARENA TAG ===================== */
+// One car is "it". Touch another car to pass it on: the tagged car gets +1 tag, respawns somewhere random and is now "it".
+// When the timer runs out, the fewest tags wins (ties: less time spent as "it").
+// Solo: you against bots. Online: the host decides every tag; the player who is "it" reports touches to the host.
+const ARENA={g:null,R:95,obs:[],pads:[],marker:null,ring:null,on:false};
+const TAG_DUR=[120,180,300,480];
+function arenaBuild(){if(ARENA.g)return ARENA.g;const g=new THREE.Group(),R=ARENA.R;
+ const M2=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.6},o||{}));
+ // floor: dark glossy with a glowing neon grid
+ const ft=ctex(1024,1024,(x,W,H)=>{x.fillStyle='#07060d';x.fillRect(0,0,W,H);x.strokeStyle='rgba(0,229,255,.55)';x.lineWidth=2;for(let i=0;i<=W;i+=32){x.beginPath();x.moveTo(i,0);x.lineTo(i,H);x.stroke();x.beginPath();x.moveTo(0,i);x.lineTo(W,i);x.stroke()}
+  x.strokeStyle='rgba(255,43,214,.9)';x.lineWidth=10;x.beginPath();x.arc(W/2,H/2,W*0.46,0,7);x.stroke();x.lineWidth=6;x.beginPath();x.arc(W/2,H/2,W*0.22,0,7);x.stroke();
+  x.fillStyle='rgba(255,43,214,.85)';x.font='italic 900 64px "Titillium Web",sans-serif';x.textAlign='center';x.fillText('NEON ARENA',W/2,H*0.31);x.fillText('NEON ARENA',W/2,H*0.74)});
+ ft.anisotropy=8;const floor=new THREE.Mesh(new THREE.CircleGeometry(R+6,96),M2(0xffffff,{map:ft,emissive:0xffffff,emissiveMap:ft,emissiveIntensity:0.9,roughness:.25,metalness:.3}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;g.add(floor);
+ const under=new THREE.Mesh(new THREE.CircleGeometry(R+60,64),M2(0x05040a));under.rotation.x=-Math.PI/2;under.position.y=-0.05;g.add(under);
+ // outer wall with neon stripes
+ const wall=new THREE.Mesh(new THREE.CylinderGeometry(R+1.2,R+1.2,2.4,128,1,true),M2(0x14121f,{side:THREE.DoubleSide,roughness:.4}));wall.position.y=1.2;g.add(wall);
+ for(const [y,c] of [[2.45,0xff2bd6],[0.35,0x00e5ff]]){const s=new THREE.Mesh(new THREE.TorusGeometry(R+1.05,0.12,6,160),new THREE.MeshBasicMaterial({color:c}));s.rotation.x=Math.PI/2;s.position.y=y;g.add(s)}
+ // grandstands with a sea of phone lights
+ const crowd=ctex(512,128,(x,W,H)=>{x.fillStyle='#0c0a16';x.fillRect(0,0,W,H);for(let i=0;i<900;i++){const c=['#ff2bd6','#00e5ff','#ffffff','#ffd21a','#39ff88'][i%5];x.fillStyle=c;x.globalAlpha=0.25+Math.random()*0.75;x.fillRect(Math.random()*W,Math.random()*H,2,2)}});crowd.wrapS=THREE.RepeatWrapping;crowd.repeat.set(10,1);
+ for(let k=0;k<4;k++){const st=new THREE.Mesh(new THREE.CylinderGeometry(R+9+k*6,R+9+k*6,3,96,1,true,0,Math.PI*2),M2(0x0d0b16,{map:crowd,emissive:0xffffff,emissiveMap:crowd,emissiveIntensity:.8,side:THREE.BackSide}));st.position.y=3.5+k*3;g.add(st)}
+ const roof=new THREE.Mesh(new THREE.TorusGeometry(R+22,1.2,8,128),new THREE.MeshBasicMaterial({color:0x8a3bff}));roof.rotation.x=Math.PI/2;roof.position.y=17;g.add(roof);
+ // light towers
+ for(let k=0;k<8;k++){const a=k/8*Math.PI*2,x=Math.cos(a)*(R+30),z=Math.sin(a)*(R+30);const p=new THREE.Mesh(new THREE.CylinderGeometry(.6,.9,30,8),M2(0x222233));p.position.set(x,15,z);g.add(p);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:texGlow,color:k%2?0x00e5ff:0xff2bd6,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));sp.scale.set(22,22,1);sp.position.set(x,31,z);g.add(sp)}
+ // obstacles: centre hub, inner pillars, outer pillars
+ ARENA.obs=[[0,0,9]];for(let k=0;k<8;k++){const a=k/8*Math.PI*2+0.2;ARENA.obs.push([Math.cos(a)*42,Math.sin(a)*42,3.6])}for(let k=0;k<6;k++){const a=k/6*Math.PI*2+0.55;ARENA.obs.push([Math.cos(a)*72,Math.sin(a)*72,2.8])}
+ ARENA.obs.forEach(([x,z,r],i)=>{const h=i===0?3:9,col=i===0?0xff2bd6:(i<9?0x00e5ff:0xff2bd6);
+  const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,32),M2(0x15131f,{roughness:.3,metalness:.5}));m.position.set(x,h/2,z);m.castShadow=true;g.add(m);
+  for(const y of [0.4,h-0.3]){const b=new THREE.Mesh(new THREE.TorusGeometry(r+0.02,0.1,6,48),new THREE.MeshBasicMaterial({color:col}));b.rotation.x=Math.PI/2;b.position.set(x,y,z);g.add(b)}});
+ // centre hologram
+ const holo=new THREE.Mesh(new THREE.CylinderGeometry(6,8,14,6,1,true),new THREE.MeshBasicMaterial({color:0x00e5ff,transparent:true,opacity:.12,side:THREE.DoubleSide,depthWrite:false}));holo.position.y=10;g.add(holo);ARENA.holo=holo;
+ // boost pads
+ ARENA.pads=[];const pt=ctex(128,128,(x,W,H)=>{x.clearRect(0,0,W,H);x.fillStyle='rgba(57,255,136,.95)';for(let k=0;k<3;k++){x.beginPath();const y=20+k*34;x.moveTo(20,y+30);x.lineTo(64,y);x.lineTo(108,y+30);x.lineTo(108,y+44);x.lineTo(64,y+14);x.lineTo(20,y+44);x.fill()}});
+ for(let k=0;k<6;k++){const a=k/6*Math.PI*2,x=Math.cos(a)*58,z=Math.sin(a)*58;const p=new THREE.Mesh(new THREE.PlaneGeometry(6,6),new THREE.MeshBasicMaterial({map:pt,transparent:true,depthWrite:false}));p.rotation.x=-Math.PI/2;p.rotation.z=-a;p.position.set(x,0.04,z);g.add(p);ARENA.pads.push([x,z])}
+ // "it" marker: a red glow and a ring on the floor
+ const mk=new THREE.Sprite(new THREE.SpriteMaterial({map:texGlow,color:0xff2040,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));mk.scale.set(7,7,1);g.add(mk);ARENA.marker=mk;
+ const ring=new THREE.Mesh(new THREE.RingGeometry(3.4,4.2,40),new THREE.MeshBasicMaterial({color:0xff2040,transparent:true,opacity:.85,side:THREE.DoubleSide,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.y=0.06;g.add(ring);ARENA.ring=ring;
+ g.visible=false;scene.add(g);return ARENA.g=g}
+function arenaOn(on){arenaBuild();ARENA.on=on;ARENA.g.visible=on;if(T&&T.group)T.group.visible=!on;document.body.classList.toggle('tag',on);if(!on){$('tagHud').classList.add('hide')}}
+function arenaSpot(avoid,minD){for(let k=0;k<80;k++){const a=Math.random()*Math.PI*2,r=Math.sqrt(Math.random())*(ARENA.R-10);const x=Math.cos(a)*r,z=Math.sin(a)*r;
+  if(ARENA.obs.some(([ox,oz,or])=>Math.hypot(x-ox,z-oz)<or+5))continue;if(avoid&&Math.hypot(x-avoid.x,z-avoid.z)<(minD||45)&&k<70)continue;return{x,z,h:Math.atan2(-x,-z)}}return{x:30,z:30,h:0}}
+function carPlace(c,p){c.x=p.x;c.z=p.z;c.h=p.h;c.vx=c.vz=0;c.v=c.vf=0;c.steer=0;c.surf=0;c.sm=false;c.boost=false;c.air=null;c.pit=null;c.inLane=false;c.inCx=false}
+// ---- start ----
+function tagStart(cfg){const solo=!cfg.mp;if(G.replay)try{replayClose()}catch(e){}
+ S.weather='dry';S.tod='night';applyTOD('night');au.init();if(au.ctx&&au.ctx.state==='suspended')au.ctx.resume();applyGfx();
+ const keepLaps=S.laps;S.laps=99;setupSession('race',null,cfg.mp||undefined);S.laps=keepLaps;
+ if(solo){const keep=[P].concat(G.cars.filter(c=>c!==P).slice(0,cfg.bots|0));G.cars.filter(c=>!keep.includes(c)).forEach(c=>{if(c.m&&c.m.g)scene.remove(c.m.g)});G.cars=keep}
+ arenaOn(true);G.mode='tag';G.state='race';G.vsc=0;G.flag=null;G.resT=null;G.rain=0;G.wet=0;
+ const n=G.cars.length;G.cars.forEach((c,i)=>{const a=i/n*Math.PI*2;carPlace(c,{x:Math.cos(a)*55,z:Math.sin(a)*55,h:Math.atan2(-Math.cos(a),-Math.sin(a))});c.tagN=0;c.itT=0;c.gm=1.22;c.dnf=false;c.fin=null;
+  if(c.D){c.D.fw=[0,0];c.D.rw=0;c.D.floor=0;c.D.sus=[0,0,0,0];c.D.pun=[0,0,0,0]}if(c.ai){c.wan={x:0,z:0,t:0}}});
+ G.tag={solo,dur:cfg.dur,t:0,end:performance.now()+(cfg.dur+3)*1000,count:3,it:null,cool:2.5,seq:0,last:null,n:{},itT:{},by:null,done:false};
+ if(solo){G.tag.it=G.cars[Math.floor(Math.random()*n)]}
+ else{G.tag.it=null;if(MP.host){const ids=G.cars.map(tagId);const it=ids[Math.floor(Math.random()*ids.length)];G.tag.hs={id:G.raceId,it,n:{},seq:0,by:null};ids.forEach(id=>G.tag.hs.n[id]=0);mpPub({tg:G.tag.hs})}}
+ showHud();document.body.classList.remove('cine');G.camPos=null;$('tagHud').classList.remove('hide');
+ toast('NEON TAG',Math.round(cfg.dur/60)+' minutes · fewest tags wins',2.4);try{au.beep(false)}catch(e){}}
+const tagId=c=>c.remote?c.peer:(G.mp?MP.room&&MP.room.myId():null)||c.name;
+function tagItCar(){const T2=G.tag;if(!T2)return null;if(T2.solo)return T2.it;const hs=tagHostState();if(!hs)return null;return G.cars.find(c=>tagId(c)===hs.it)||null}
+function tagHostState(){if(!G.tag)return null;if(MP.host)return G.tag.hs;const hp=mpHostPeer(),tg=hp&&hp.p.tg;return tg&&tg.id===G.raceId?tg:null}
+// ---- the game loop for tag ----
+function tagStep(dt){const T2=G.tag;if(!T2)return;
+ if(T2.count>0){const before=Math.ceil(T2.count);T2.count-=dt;const now=Math.ceil(T2.count);if(now!==before&&now>0){toast(String(now),'',0.7);try{au.beep(false)}catch(e){}}
+  if(T2.count<=0){toast('GO!',tagItCar()===P?'You are it — tag someone!':'Run!',1.2);try{au.beep(true)}catch(e){}}if(P)readInput(dt);return}
+ if(T2.done)return;
+ G.time+=dt;T2.t+=dt;T2.cool=Math.max(0,T2.cool-dt);
+ const it=tagItCar();
+ for(const c of G.cars){if(c.remote){remoteUpd(c,dt);continue}if(c.ai)tagAI(c,dt,it);else readInput(dt);
+  if(c.v>46)c.in.thr=0;c.surf=0;c.sm=false;physics(c,dt);arenaCollide(c);
+  for(const [px,pz] of ARENA.pads)if(Math.hypot(c.x-px,c.z-pz)<3.4&&!(c.padT>0)){const sh=Math.sin(c.h),ch=Math.cos(c.h);c.vx+=sh*14;c.vz+=ch*14;c.padT=1;if(c===P){toast('BOOST','',0.5);try{au.click()}catch(e){}}}
+  if(c.padT>0)c.padT-=dt}
+ carsBump();
+ if(it){it.itT=(it.itT||0)+dt}
+ // tags
+ if(T2.solo){if(it&&T2.cool<=0)for(const c of G.cars){if(c===it)continue;if(Math.hypot(c.x-it.x,c.z-it.z)<4.3){tagApply(it,c);break}}}
+ else tagNet(it);
+ const left=T2.solo?T2.dur-T2.t:(T2.end-performance.now())/1000-0;if(left<=0&&!T2.done)tagEnd()}
+function tagApply(tagger,victim){const T2=G.tag;victim.tagN=(victim.tagN||0)+1;T2.it=victim;T2.cool=2.5;carPlace(victim,arenaSpot(tagger,45));
+ if(victim===P){toast('TAGGED!','Now you are it — go get them',1.8);G.shake=0.6}else if(tagger===P){toast('TAG!',fullName(victim)+' is it now',1.4)}else if(nearCam(victim.x,victim.z))toast('TAG',fullName(victim)+' is it',0.8);
+ try{au.hit(8)}catch(e){}}
+// online: the host owns the score; the player who is "it" tells the host when they touch someone
+function tagNet(it){const T2=G.tag,me=MP.room&&MP.room.myId(),hs=tagHostState();if(!hs||!me)return;
+ // everyone: react to new tags
+ if(hs.seq!==T2.seq){const was=T2.last;T2.seq=hs.seq;T2.last=hs.it;T2.cool=2.5;
+  if(hs.seq>0){const nm=id=>{const c=G.cars.find(k=>tagId(k)===id);return c?(c===P?'You':(c.remote?c.name:fullName(c))):'Someone'};
+   if(hs.it===me){const tg=G.cars.find(k=>tagId(k)===hs.by);carPlace(P,arenaSpot(tg||null,45));toast('TAGGED!','By '+nm(hs.by)+' — now you are it',1.8);G.shake=0.6;try{au.hit(8)}catch(e){}}
+   else toast(nm(hs.by)==='You'?'TAG!':'TAG',nm(hs.it)+' is it',1)}}
+ tagSyncCounts();
+ // "it" player (host or not): touch someone
+ if(hs.it===me&&T2.cool<=0){for(const c of G.cars){if(c===P||(c.remote&&!c.buf.length))continue;if(Math.hypot(c.x-P.x,c.z-P.z)<4.6){if(MP.host)tagHostApply(me,tagId(c));else{mpPub({tq:{seq:hs.seq,v:tagId(c),id:G.raceId}});T2.cool=1}break}}}
+ // host: accept touches reported by whoever is "it"
+ if(MP.host){for(const x of MP.room.peers()){const q=x.p&&x.p.tq;if(!q||q.id!==G.raceId||q.seq!==hs.seq||x.peer!==hs.it)continue;if(T2.hostCool>0)continue;if(typeof q.v==='string'&&G.cars.some(c=>tagId(c)===q.v))tagHostApply(x.peer,q.v)}
+  T2.hostCool=Math.max(0,(T2.hostCool||0)-1/120);
+  for(const c of G.cars){const id=tagId(c);if(!(id in hs.n))hs.n[id]=0}}}
+function tagHostApply(by,victim){const hs=G.tag.hs;if(!hs||G.tag.hostCool>0||victim===by)return;hs.n[victim]=(hs.n[victim]|0)+1;hs.it=victim;hs.by=by;hs.seq++;G.tag.hostCool=2.5;mpPub({tg:Object.assign({},hs,{n:Object.assign({},hs.n)})})}
+// ---- walls, pillars, and cars bumping ----
+function arenaCollide(c){const R=ARENA.R-1.4,d=Math.hypot(c.x,c.z);
+ if(d>R){const nx=c.x/d,nz=c.z/d;c.x=nx*R;c.z=nz*R;const vn=c.vx*nx+c.vz*nz;if(vn>0){c.vx-=nx*vn*1.5;c.vz-=nz*vn*1.5;c.vx*=0.85;c.vz*=0.85;if(c===P&&vn>3){try{au.hit(vn)}catch(e){}G.shake=Math.min(1,vn/18)}}}
+ for(const [ox,oz,or] of ARENA.obs){const dx=c.x-ox,dz=c.z-oz,dd=Math.hypot(dx,dz),m=or+1.5;if(dd<m&&dd>0.001){const nx=dx/dd,nz=dz/dd;c.x=ox+nx*m;c.z=oz+nz*m;const vn=-(c.vx*nx+c.vz*nz);if(vn>0){c.vx+=nx*vn*1.5;c.vz+=nz*vn*1.5;c.vx*=0.85;c.vz*=0.85;if(c===P&&vn>3){try{au.hit(vn)}catch(e){}G.shake=Math.min(1,vn/18)}}}}
+ const sh=Math.sin(c.h),ch=Math.cos(c.h);c.vf=c.vx*sh+c.vz*ch;c.v=Math.abs(c.vf)}
+function carsBump(){const L=G.cars.filter(c=>!c.remote);for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j],dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);if(d<3.4&&d>0.01){const nx=dx/d,nz=dz/d,o=(3.4-d)/2;a.x-=nx*o;a.z-=nz*o;b.x+=nx*o;b.z+=nz*o;
+  const rv=(b.vx-a.vx)*nx+(b.vz-a.vz)*nz;if(rv<0){a.vx+=nx*rv*0.6;a.vz+=nz*rv*0.6;b.vx-=nx*rv*0.6;b.vz-=nz*rv*0.6}}}}
+// ---- bots ----
+function tagAI(c,dt,it){const I=c.in;let tx,tz,urgent=false;
+ if(c===it&&G.tag.cool<=0.5){let best=null,bd=1e9;for(const o of G.cars){if(o===c)continue;const d=Math.hypot(o.x-c.x,o.z-c.z);if(d<bd){bd=d;best=o}}
+  if(best){const lead=Math.min(1.2,bd/35);tx=best.x+best.vx*lead;tz=best.z+best.vz*lead;urgent=true}}
+ else if(it&&it!==c&&Math.hypot(it.x-c.x,it.z-c.z)<55){const dx=c.x-it.x,dz=c.z-it.z,d=Math.hypot(dx,dz)||1,tn=(c.flee||(c.flee=Math.random()<0.5?1:-1));
+  let ax=dx/d+(-dz/d)*0.9*tn,az=dz/d+(dx/d)*0.9*tn;const r=Math.hypot(c.x,c.z);if(r>ARENA.R-22){ax-=c.x/r*1.6;az-=c.z/r*1.6}tx=c.x+ax*30;tz=c.z+az*30;urgent=true}
+ if(tx==null){const w=c.wan;w.t-=dt;if(w.t<=0||Math.hypot(w.x-c.x,w.z-c.z)<10){const p=arenaSpot(null);w.x=p.x;w.z=p.z;w.t=6+Math.random()*6}tx=w.x;tz=w.z}
+ // steer around the nearest obstacle in front
+ const fx=Math.sin(c.h),fz=Math.cos(c.h),px=fz,pz=-fx;for(const [ox,oz,or] of ARENA.obs){const rx=ox-c.x,rz=oz-c.z,ahead=rx*fx+rz*fz;if(ahead<0||ahead>16+c.v*0.35)continue;const side=rx*px+rz*pz;if(Math.abs(side)<or+3.5){const away=side>0?-1:1;tx=c.x+fx*18+px*away*14;tz=c.z+fz*18+pz*away*14;break}}
+ const rr=Math.hypot(c.x,c.z);if(rr>ARENA.R-12&&(c.x*fx+c.z*fz)/rr>0.3){tx=0;tz=0}
+ const want=Math.atan2(tx-c.x,tz-c.z),diff=wrapA(want-c.h);
+ I.steer=clamp(diff*2.6,-1,1);const sk=c.skill||0.95,top=(urgent?44:30)*sk;
+ I.thr=c.v>top?0:(Math.abs(diff)>1.3&&c.v>14?0.25:1);I.brk=Math.abs(diff)>1.9&&c.v>18?0.6:0}
+// ---- the end ----
+function tagSyncCounts(){if(!G.tag||G.tag.solo)return;const hs=tagHostState();if(hs&&hs.n)G.cars.forEach(c=>{c.tagN=hs.n[tagId(c)]|0})}
+function tagRank(){tagSyncCounts();return G.cars.slice().sort((a,b)=>(a.tagN|0)-(b.tagN|0)||(a.itT||0)-(b.itT||0))}
+function tagEnd(){const T2=G.tag;T2.done=true;G.state='results';$('tagHud').classList.add('hide');tagResults(true);
+ if(!T2.solo)[1200,3000].forEach(ms=>setTimeout(()=>{if(G.tag===T2&&!$('results').classList.contains('hide'))tagResults(false)},ms))}
+function tagResults(first){const T2=G.tag,st=tagRank(),pos=st.indexOf(P)+1,nm=c=>c===P?profName():(c.remote?c.name:fullName(c));
+ $('resT').textContent=pos===1?'You win Neon Tag!':'Neon Tag — P'+pos;$('resS').textContent=(T2.solo?'Against '+(G.cars.length-1)+' bots':'Online')+' · '+Math.round(T2.dur/60)+' minutes · fewest tags wins';
+ const tbl='<table><thead><tr><th>Pos</th><th>Driver</th><th>Tagged</th><th>Time as it</th></tr></thead><tbody>'+st.map((c,i)=>`<tr class="${c===P?'me':''}"><td>${i+1}</td><td><i style="background:${hex(c.team.c)}"></i>${esc(nm(c))}</td><td><b>${c.tagN|0}</b></td><td>${Math.round(c.itT||0)}s</td></tr>`).join('')+'</tbody></table>';
+ if(first){$('resTbl').innerHTML=tbl;G.prog=progSession({type:'tag',bonusXP:pos===1?250:Math.max(60,200-pos*20),bonusTxt:'Neon Tag P'+pos,track:-1});placeRewards(G.prog);
+  setBtns(G.mp?(MP.host?[['tagagain','Play again',1],['lobby','Back to room']]:[['lobby','Back to room']]):[['tagagain','Play again',1],['menu','Menu']]);$('results').classList.remove('hide');$('hud').classList.add('hide');$('touch').classList.add('hide')}
+ else{const t=$('resTbl').querySelector('table');if(t)t.outerHTML=tbl}}
+// ---- HUD: timer, who is it, scores, radar ----
+let tagHudAcc=0;
+function tagHud(dt){const T2=G.tag;if(!T2||!P)return;const it=tagItCar();
+ if(ARENA.marker){const vis=!!it&&!T2.done;ARENA.marker.visible=vis;ARENA.ring.visible=vis;if(vis){const g=it.m.g.position,pul=1+Math.sin(performance.now()/160)*0.15;ARENA.marker.position.set(g.x,3.4,g.z);ARENA.marker.scale.set(7*pul,7*pul,1);ARENA.ring.position.set(g.x,0.06,g.z)}}
+ if(ARENA.holo)ARENA.holo.rotation.y+=dt*0.4;
+ tagHudAcc+=dt;if(tagHudAcc<0.15)return;tagHudAcc=0;
+ const left=T2.count>0?T2.dur:Math.max(0,T2.solo?T2.dur-T2.t:(T2.end-performance.now())/1000);
+ $('tgTime').textContent=Math.floor(left/60)+':'+String(Math.floor(left%60)).padStart(2,'0');$('tgTime').classList.toggle('low',left<15&&T2.count<=0);
+ const meIt=it===P,itName=it?(it===P?'You':(it.remote?it.name:fullName(it))):'…';
+ $('tgState').innerHTML=meIt?'<b class="it">YOU ARE IT</b><span>Touch another car to pass it on</span>':`<b>RUN!</b><span>${esc(itName)} is it${it?' · '+Math.round(Math.hypot(it.x-P.x,it.z-P.z))+' m away':''}</span>`;
+ $('tagHud').classList.toggle('meit',meIt);
+ const rows=tagRank().slice(0,8).map(c=>`<div class="${c===P?'me':''}${c===it?' it':''}"><i style="background:${hex(c.team.c)}"></i><span>${esc(c===P?'You':(c.remote?c.name:fullName(c).split(' ').pop()))}</span><b>${c.tagN|0}</b></div>`).join('');
+ if($('tgList').dataset.h!==rows){$('tgList').dataset.h=rows;$('tgList').innerHTML=rows}
+ // radar
+ const cv=$('tgMap'),x=cv.getContext('2d'),W=cv.width,R=ARENA.R,s=(W/2-6)/R;x.clearRect(0,0,W,W);x.save();x.translate(W/2,W/2);
+ x.fillStyle='rgba(8,6,16,.78)';x.beginPath();x.arc(0,0,W/2-2,0,7);x.fill();x.strokeStyle='#00e5ff';x.lineWidth=2;x.stroke();
+ x.fillStyle='rgba(255,255,255,.25)';for(const [ox,oz,or] of ARENA.obs){x.beginPath();x.arc(ox*s,oz*s,Math.max(2,or*s),0,7);x.fill()}
+ for(const c of G.cars){const isIt=c===it,me=c===P;x.fillStyle=isIt?'#ff2040':me?'#00e5ff':'#ffffff';const r=isIt?6:me?5:3.5;x.beginPath();x.arc(c.x*s,c.z*s,r,0,7);x.fill();
+  if(me){x.strokeStyle='#00e5ff';x.lineWidth=2;x.beginPath();x.moveTo(c.x*s,c.z*s);x.lineTo((c.x+Math.sin(c.h)*14)*s,(c.z+Math.cos(c.h)*14)*s);x.stroke()}}x.restore()}
+// ---- hooks into the game ----
+const _stepT=step;step=function(dt){if(G.mode==='tag')return tagStep(dt);_stepT(dt)};
+const _hudT=hud;hud=function(dt){_hudT(dt);if(G.mode==='tag')tagHud(dt)};
+const _rlT=rlUpd;rlUpd=function(){if(G.mode==='tag'){if(typeof RL!=='undefined'&&RL)RL.visible=false;return}_rlT()};
+const _setupT=setupSession;setupSession=function(mode,grid,mp){if(ARENA.on){arenaOn(false);G.tag=null}_setupT(mode,grid,mp)};
+const _mpRaceT=mpRace;mpRace=function(race){if(race&&race.game==='tag'){mpPrepScreen();MP.raceId=race.id;MP.pzSeen.clear();tagStart({dur:clamp(+race.dur||180,60,900),mp:race});G.mpKind='casual';return}_mpRaceT(race)};
+function tagRoomUI(){const g=$('mpGame'),d=$('mpDur');if(!g)return;g.value=S.mpGame==='tag'?'tag':'race';d.value=String(TAG_DUR.includes(+S.mpDur)?+S.mpDur:180);
+ const sync=()=>{const t=g.value==='tag';$('mpDurL').classList.toggle('hide',!t);$('mpLaps').closest('label').classList.toggle('hide',t);$('mpKind').closest('label').classList.toggle('hide',t);const tl=$('mpTr')&&$('mpTr').closest('label');if(tl)tl.classList.toggle('hide',t)};
+ g.onchange=()=>{S.mpGame=g.value;store.set('set',S);sync()};d.onchange=()=>{S.mpDur=+d.value;store.set('set',S)};sync()}
+function tagWire(){tagRoomUI();$('resBtns').addEventListener('click',e=>{const b=e.target.closest('button[data-act=tagagain]');if(!b)return;e.stopImmediatePropagation();if(G.mp){if(MP.host)mpRestart()}else tagStart({dur:G.tag?G.tag.dur:180,bots:G.tag?G.cars.length-1:7})},true)}
 
 
 if(store.get('set')==null&&isTouch)S.gfx=0;
