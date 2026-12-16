@@ -203,7 +203,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
    <button data-v="event"><i>05</i><b>Events</b><small>Elimination and more</small></button>
    <button data-v="weekly"><i>06</i><b>Weekly</b><small>One car, one track</small></button>
   </div>
-  <div class="tabs" id="mTabs"><button data-t="trk" class="on">Destination</button><button data-t="race" id="tabRace">Race</button><button data-t="opt">Settings</button></div>
+  <div class="tabs" id="mTabs"><button data-t="trk" class="on">Destination</button><button data-t="race" id="tabRace">Race</button></div>
   <div class="mbody">
    <div class="tpane act" data-p="trk">
     <div id="champBox" class="note hide"></div>
@@ -247,7 +247,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   <div class="mfoot">
    <div id="mSum"></div>
    <button id="go">LIGHTS OUT</button>
-   <div class="mrow"><button id="openShop" class="shopbtn">Garage &amp; shop</button><button id="mpOpen" class="shopbtn on">● Online multiplayer</button></div>
+   <div class="mrow mrow3"><button id="openShop" class="shopbtn">Garage</button><button id="openSet" class="shopbtn">⚙ Settings</button><button id="mpOpen" class="shopbtn on">● Online</button></div>
   </div>
  </div>
  <div id="todayCard" class="today"></div>
@@ -352,6 +352,55 @@ body.photo #hud,body.photo #touch,body.photo #tv{display:none!important}
  .evs{grid-template-columns:1fr}.today{display:none}
 }
 @media(max-height:700px) and (max-width:640px){#mSum{display:none}}
+/* menu: the whole panel scrolls; tabs stick to the top and LIGHTS OUT to the bottom */
+#menu .pn{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#menu .mbody{flex:none;overflow:visible;min-height:max(220px,40vh)}
+#menu #mTabs{position:sticky;top:0;z-index:3;background:rgba(9,9,13,.98);box-shadow:0 6px 14px rgba(0,0,0,.45)}
+#menu .mfoot{position:sticky;bottom:0;z-index:3;margin-top:auto;box-shadow:0 -8px 16px rgba(0,0,0,.45)}
+#menu .modes button{padding:9px 11px 8px}
+#menu .modes button b{font-size:17px}
+@media(max-height:860px){
+ #menu .mtop{padding:12px 24px 8px}#menu .mtop h1{font-size:34px!important}
+ #menu .mycar{padding:5px 9px}#menu .mycar b{font-size:14px}
+ #menu .drvchip{padding:5px 10px;margin-bottom:8px}#menu .hubbar{margin-bottom:8px}
+ #menu .modes button small{display:none}#menu .modes button{padding:7px 10px 6px}
+ #menu .mfoot{padding:10px 24px 12px}#menu #mSum{margin-bottom:8px}#menu #go{min-height:52px;font-size:22px}
+}
+@media(max-height:700px){#menu #mSum{display:none}#menu .lvb small{display:none}}
+/* ===== NEON THEME ===== */
+:root{--red:#ff2bd6;--cyan:#00e5ff;--green:#39ff88;--purple:#9b5cff;--glowM:0 0 18px rgba(255,43,214,.55);--glowC:0 0 18px rgba(0,229,255,.5)}
+#menu .pn,#shop .pn,#mp .pn{border-right:2px solid var(--cyan);box-shadow:6px 0 30px rgba(0,229,255,.25)}
+#menu h1,.mtop h1{text-shadow:0 0 14px rgba(255,255,255,.25)}
+#menu h1 span,.sp-title span{color:var(--cyan)!important;text-shadow:0 0 10px var(--cyan),0 0 28px rgba(0,229,255,.6)}
+#go,#playBtn,.btns button.pri,#pfSave,#mp .pri,.phbtns .pri,#rp .rb button.pri{background:linear-gradient(90deg,#ff2bd6,#8a3bff)!important;box-shadow:0 0 22px rgba(255,43,214,.55),inset 0 0 0 1px rgba(255,255,255,.25);text-shadow:0 0 10px rgba(255,255,255,.6)}
+.modes button{border-color:#2a2440;background:linear-gradient(160deg,#17142a,#0f0e18)}
+.modes button.on{border-color:var(--red);background:linear-gradient(160deg,#3a0f3c,#150c22);box-shadow:var(--glowM),inset 0 0 18px rgba(255,43,214,.18)}
+.modes button.on::after{background:linear-gradient(135deg,transparent 50%,var(--cyan) 50%)!important}
+.modes button.on i{color:var(--cyan)!important}
+.tabs button.on{color:#fff;border-color:var(--cyan)!important;box-shadow:inset 0 -3px 0 var(--cyan),0 6px 14px -6px var(--cyan)}
+.seg button.on,.trk button.on,.chips button.on,.evs button.on{background:linear-gradient(160deg,#36103a,#180c26)!important;border-color:var(--red)!important;box-shadow:var(--glowM)}
+.trk button.on svg path,.trk button.on svg polyline{stroke:var(--cyan)}
+.seg button,.trk button{border-color:#2a2440}
+.shopbtn{border-color:var(--cyan)!important;color:#dffcff;box-shadow:var(--glowC);background:rgba(0,229,255,.06)}
+.shopbtn.on{border-color:var(--green)!important;color:#d9ffe9;box-shadow:0 0 18px rgba(57,255,136,.45);background:rgba(57,255,136,.06)}
+.drvchip{border-color:#2a2440}.drvchip b{color:var(--red);text-shadow:var(--glowM)}
+.drvchip:hover,.drvchip:focus-visible,.mtop .mycar:hover{border-color:var(--cyan)!important}
+.hb{border-color:rgba(0,229,255,.45);background:rgba(0,229,255,.05)}.hb em{color:var(--cyan)}.hb:hover{border-color:var(--cyan);box-shadow:var(--glowC)}
+.lvb>b{background:conic-gradient(var(--cyan),var(--red),var(--cyan));box-shadow:inset 0 0 0 3px #0c0b14,var(--glowC)}
+.xpbar i,.pips i.on,.st div i{background:linear-gradient(90deg,var(--cyan),var(--red))!important;box-shadow:0 0 10px rgba(255,43,214,.6)}
+.rwup{background:linear-gradient(90deg,#ff2bd6,#8a3bff)!important;box-shadow:var(--glowM)}
+.rwhead b,.today h4{color:var(--cyan)!important;text-shadow:var(--glowC)}
+.today{border-color:rgba(0,229,255,.4);box-shadow:0 0 26px rgba(0,229,255,.18)}.tch b{color:var(--red)}
+.upg button,.coffer em{background:linear-gradient(90deg,#ff2bd6,#8a3bff)}.psl input{accent-color:#ff2bd6}
+#poster small,#mSum span:first-child{box-shadow:var(--glowM)}
+.gtabs button.on{box-shadow:inset 0 -3px var(--cyan)}
+#resTbl tr.ko td:first-child{box-shadow:inset 3px 0 var(--red)}
+/* separate settings page */
+#setPg .card{position:relative;width:min(640px,94vw);max-height:88vh;overflow-y:auto;text-align:left}
+#setPg .x{position:absolute;right:14px;top:12px;width:38px;height:38px;border-radius:50%;border:0;background:#262833;font-size:16px}
+#setPg .tpane{display:block!important}
+.mrow3{display:grid!important;grid-template-columns:1fr 1fr 1fr;gap:8px}
+#setPg h2{margin:0 0 6px}
 
 #menu .pn{display:flex;flex-direction:column;width:min(520px,100%);padding:0;overflow:hidden;background:linear-gradient(90deg,rgba(9,9,13,.97) 72%,rgba(9,9,13,.84))}
 .mtop{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:22px 24px 14px}
@@ -602,6 +651,7 @@ body.intro #lights,body.intro #msg{display:none}
 <div id="pause" class="ov hide"><div class="card"><h2 id="pauseH">Paused</h2><p id="pauseInfo"></p><div class="btns"><button class="pri" id="bResume">Resume</button><button id="bReplay">Replay</button><button id="bPhoto">Photo mode</button><button id="bSkip" class="hide">End practice</button><button id="bRestart">Restart</button><button id="bQuit">Quit to menu</button></div></div></div>
 <div id="photo" class="hide"><div class="phbar"><b>PHOTO MODE</b><small>Drag to orbit · scroll or pinch to zoom · WASD to move · Q/E down/up · H hides this · P saves</small></div><div id="phCtl"></div>
  <div class="phbtns"><button id="phFocus">Auto focus</button><button id="phHide">Hide</button><button id="phExit">Exit</button><button id="phSave" class="pri">Save photo</button></div></div>
+<div id="setPg" class="ov hide"><div class="card"><button class="x" id="setX" aria-label="Close">✕</button><h2>Settings</h2><div id="setBody"></div></div></div>
 <div id="hub" class="ov hide"><div class="card hubc"><button class="x" id="hubX" aria-label="Close">✕</button><h2>Driver hub</h2>
  <div class="chips" id="hubTabs"><button data-t="chal">Challenges</button><button data-t="ach">Badges</button><button data-t="stats">Stats &amp; rival</button><button data-t="lb">Leaderboards</button></div><div id="hubBody"></div></div></div>
 <div id="results" class="ov hide"><div class="card"><h2 id="resT">Results</h2><p id="resS"></p><div id="resTbl"></div><div class="btns" id="resBtns"></div></div></div>
@@ -2592,7 +2642,7 @@ function animateRewards(){const i=document.querySelector('#resTbl .xpbar i');if(
 // ---------- hub: level bar, today's challenges, achievements ----------
 function renderHubBar(){const el=$('hubBar');if(!el)return;const p=progGet(),d=dailyGet(p),done=d.list.filter(c=>c.done).length;
  el.innerHTML=`<div class="lvb" title="Level ${p.lvl}"><b>${p.lvl}</b><div><span>LEVEL ${p.lvl}</span><div class="xpbar sm"><i style="width:${Math.round(p.xp/xpNeed(p.lvl)*100)}%"></i></div><small>${p.xp.toLocaleString()} / ${xpNeed(p.lvl).toLocaleString()} XP</small></div></div>
-  <button class="hb" data-hub="chal" title="Daily challenges">🎯 <em>${done}/3</em></button><button class="hb" data-hub="ach" title="Badges">🏆 <em>${Object.keys(p.ach).length}/${ACH.length}</em></button><button class="hb" data-hub="lb" title="Leaderboards">📊<span class="hbl"> Boards</span></button><button class="hb" data-hub="stats" title="Stats and rival">👤</button>${p.streak.n>1?`<span class="stk" title="Login streak">🔥 ${p.streak.n}</span>`:''}`;
+  <button class="hb" data-hub="chal" title="Daily challenges">🎯 <em>${done}/3</em></button><button class="hb" data-hub="ach" title="Badges">🏆 <em>${Object.keys(p.ach).length}/${ACH.length}</em></button><button class="hb" data-hub="lb" title="Leaderboards">📊<span class="hbl"> Leaderboards</span></button>${p.streak.n>1?`<span class="stk" title="Login streak">🔥 ${p.streak.n}</span>`:''}`;
  const tc=$('todayCard');if(tc){tc.innerHTML=`<h4>TODAY'S CHALLENGES</h4>`+d.list.map(c=>`<div class="tch${c.done?' done':''}"><i>${c.done?'✔':'○'}</i><span>${esc(c.txt)}</span><b>${c.cr.toLocaleString()} cr</b></div>`).join('')+`<small>New challenges every day · streak: 🔥 ${p.streak.n||0} day${p.streak.n===1?'':'s'}</small>`}}
 function openHub(tab){const p=progGet();$('hub').classList.remove('hide');hubTab(tab||'chal')}
 function hubTab(tab){document.querySelectorAll('#hubTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));const p=progGet(),b=$('hubBody');
@@ -3052,6 +3102,10 @@ function streakPop(st){if(!st)return;const el=document.createElement('div');el.c
 function xsInit(){if(S.ev==null)S.ev=0;if(![0,1,2].includes(S.quali))S.quali=1;XS={};
  garageWire();careerWire();menuWire();photoWire();hubWire();
  $('go').onclick=()=>startGame();
+ const op=document.querySelector('#menu .tpane[data-p=opt]');if(op){op.classList.add('act');$('setBody').appendChild(op)}
+ $('openSet').onclick=()=>$('setPg').classList.remove('hide');$('setX').onclick=()=>$('setPg').classList.add('hide');$('setPg').addEventListener('click',e=>{if(e.target.id==='setPg')$('setPg').classList.add('hide')});
+ addEventListener('keydown',e=>{if(e.code==='Escape'&&!$('setPg').classList.contains('hide')){$('setPg').classList.add('hide');e.stopImmediatePropagation()}},true);
+ $('mTabs').addEventListener('click',()=>{const pn=$('menu').querySelector('.pn'),t=$('mTabs').offsetTop;if(pn.scrollTop>t)pn.scrollTop=t});
  $('bRestart').onclick=()=>{if(G.mp){G.paused=false;$('pause').classList.add('hide');if(au.ctx)au.ctx.resume();mpRestart()}else{G.paused=false;$('pause').classList.add('hide');restartSession()}};
  $('bSkip').onclick=()=>{G.paused=false;$('pause').classList.add('hide');practiceEnd()};
  const _q=$('bQuit').onclick;$('bQuit').onclick=()=>{if(G.weekly&&G.lapList.length){G.paused=false;$('pause').classList.add('hide');showResults()}else if(G.practice){G.paused=false;$('pause').classList.add('hide');practiceEnd()}else _q()};
