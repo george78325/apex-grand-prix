@@ -568,6 +568,8 @@ body.tag #offHint,body.tag #tA,body.tag #tE,body.tag #tO,body.tag #tX{display:no
 #tgArrow.hunt svg{filter:drop-shadow(0 0 8px rgba(0,229,255,.9))}#tgArrow.hunt path{fill:#00e5ff}#tgArrow.hunt span{border-color:var(--cyan)}
 @media(max-width:640px){#tgArrow{top:64px}#tgArrow svg{width:48px;height:48px}}
 
+body.intro #tagHud{display:none}
+
 #menu .pn{display:flex;flex-direction:column;width:min(520px,100%);padding:0;overflow:hidden;background:linear-gradient(90deg,rgba(9,9,13,.97) 72%,rgba(9,9,13,.84))}
 .mtop{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:22px 24px 14px}
 .mtop h1{font-size:44px!important}
@@ -2584,20 +2586,22 @@ const NET={kind:null,base:null,
   if(/^https?:$/.test(location.protocol))return this.kind='ws';
   return this.kind='none'},
  async join(code){const name='apexgp-'+code;if(this.kind==='room')return wrapRoom(await this.base.join(name));return wsJoin(name)}};
-function wrapRoom(r){let me=null;return{presence:p=>r.presence(p).catch(()=>{}),peers(){const ps=r.peers();const out=ps.map(p=>({peer:p.peer,me:!!p.sameTab,p:p.presence||{},at:p.updatedAt}));const m=out.find(x=>x.me);if(m)me=m.peer;return out},myId:()=>me,leave:()=>r.leave().catch(()=>{}),connected:()=>r.connected()}}
+function wrapRoom(r){let me=null;return{presence:p=>r.presence(p).catch(()=>{}),peers(){const ps=r.peers();const out=ps.map(p=>({peer:p.peer,me:!!p.sameTab,p:p.presence||{},at:p.updatedAt}));const m=out.find(x=>x.me);if(m)me=m.peer;return out},myId:()=>me,leave:()=>r.leave().catch(()=>{}),connected:()=>r.connected(),ping(){}}}
 function wsJoin(name){return new Promise((resolve,reject)=>{let ws;try{ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws')}catch(e){return reject(e)}
- let me=null,mine={},sendT=null,lastS=0,done=false;const flush=()=>{sendT=null;lastS=performance.now();if(ws.readyState===1)ws.send(JSON.stringify({t:'p',p:mine}))};const map=new Map(),t0=setTimeout(()=>{if(!done){done=true;try{ws.close()}catch(e){}reject(new Error('timeout'))}},8000);
+ let me=null,mine={},sendT=null,lastS=0,done=false,dead=false,lastIn=Date.now(),hbOk=false,hbT=null;const hb=()=>{if(ws.readyState===1)ws.send('{"t":"hb"}')};const flush=()=>{sendT=null;lastS=performance.now();if(ws.readyState===1)ws.send(JSON.stringify({t:'p',p:mine}))};const map=new Map(),t0=setTimeout(()=>{if(!done){done=true;try{ws.close()}catch(e){}reject(new Error('timeout'))}},8000);
  const api={presence(patch){for(const k in patch){if(patch[k]===null)delete mine[k];else mine[k]=patch[k]}if(me)map.set(me,{peer:me,me:true,p:Object.assign({},mine),at:Date.now()});
    if(!sendT){const w=30-(performance.now()-lastS);if(w<=0)flush();else sendT=setTimeout(flush,w)}return Promise.resolve()},
-  peers:()=>[...map.values()],myId:()=>me,leave(){try{ws.close()}catch(e){}return Promise.resolve()},connected:()=>ws.readyState===1};
+  peers:()=>[...map.values()],myId:()=>me,leave(){dead=true;clearInterval(hbT);try{ws.close()}catch(e){}return Promise.resolve()},
+  connected:()=>ws.readyState===1&&!dead&&!(hbOk&&Date.now()-lastIn>40000),
+  ping(){if(ws.readyState!==1){dead=true;return}const t=Date.now();hb();setTimeout(()=>{if(hbOk&&lastIn<t){dead=true;try{ws.close()}catch(e){}}},5000)}};
  ws.onopen=()=>ws.send(JSON.stringify({t:'join',room:name}));
- ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}
-  if(m.t==='welcome'){me=m.id;map.set(me,{peer:me,me:true,p:Object.assign({},mine),at:Date.now()});(m.peers||[]).forEach(q=>map.set(q.id,{peer:q.id,me:false,p:q.p||{},at:Date.now()}));if(!done){done=true;clearTimeout(t0);resolve(api)}}
+ ws.onmessage=e=>{lastIn=Date.now();let m;try{m=JSON.parse(e.data)}catch(x){return}if(m.t==='hb'){hbOk=true;return}
+  if(m.t==='welcome'){me=m.id;clearInterval(hbT);hbT=setInterval(hb,15000);hb();map.set(me,{peer:me,me:true,p:Object.assign({},mine),at:Date.now()});(m.peers||[]).forEach(q=>map.set(q.id,{peer:q.id,me:false,p:q.p||{},at:Date.now()}));if(!done){done=true;clearTimeout(t0);resolve(api)}}
   else if(m.t==='p'&&m.id!==me)map.set(m.id,{peer:m.id,me:false,p:m.p||{},at:Date.now(),rt:performance.now()});
   else if(m.t==='leave')map.delete(m.id);
   else if(m.t==='full'&&!done){done=true;clearTimeout(t0);reject(new Error('full'))}};
  ws.onerror=()=>{if(!done){done=true;clearTimeout(t0);reject(new Error('no server'))}};
- ws.onclose=()=>{if(!done){done=true;clearTimeout(t0);reject(new Error('closed'))}}})}
+ ws.onclose=()=>{dead=true;clearInterval(hbT);if(!done){done=true;clearTimeout(t0);reject(new Error('closed'))}}})}
 
 const MP={pzSeen:new Map(),room:null,code:null,host:false,raceId:null,sendAcc:0,uiAcc:0,seen:new Map(),gone:new Map()};
 const mpNick=p=>String(p&&p.nm||'Player').slice(0,16);
@@ -3276,12 +3280,21 @@ function photoWire(){
 /* ===================== WHO'S ONLINE AND INVITES ===================== */
 // Everyone with the game open joins one shared lobby room (on the Claude page or the website server).
 // Each player shares their name, level and what they are doing; an invite is a short entry in the sender's shared state.
-const LOB={r:null,joining:false,pubJ:'',inv:[],seen:new Map(),open:new Set(),ui:0};
-async function lobbyJoin(){if(LOB.r||LOB.joining)return;LOB.joining=true;try{const k=await NET.detect();if(k!=='none'){LOB.r=await NET.join('lobby-main');lobbyPub(true)}}catch(e){LOB.r=null}LOB.joining=false}
+const LOB={r:null,joining:false,wanted:false,tryAt:0,badAt:0,pubAt:0,known:new Set(),pubJ:'',inv:[],seen:new Map(),open:new Set(),ui:0};
+async function lobbyJoin(){if(LOB.r||LOB.joining)return;LOB.joining=true;LOB.wanted=true;LOB.tryAt=Date.now();LOB.known=new Set();try{const k=await NET.detect();if(k!=='none'){LOB.r=await NET.join('lobby-main');lobbyPub(true)}}catch(e){LOB.r=null}LOB.joining=false}
 function lobbyStatus(){if(G.mp)return'racing';if(MP.room)return'room';if(G.mode&&G.mode!=='demo')return'playing';return'menu'}
 function lobbyPub(force){if(!LOB.r)return;const pf=profile(),now=Date.now();LOB.inv=LOB.inv.filter(i=>now-i.at<60000);
  const p={v:1,nm:mpName(),ct:pf?pf.country:'',n:NUMS.You|0,c:TEAMS[PT].c,a:TEAMS[PT].a,lv:progGet().lvl,rt:Math.round(progGet().rating||1000),rp:rtProv()?1:0,pid:myPid(),fc:frCodeActive(),fr:frOutGet().map(x=>x.pid).slice(-10),fp:friendsGet().map(f=>f.pid).slice(0,40),fok:frOkGet().map(x=>x.pid).slice(-10),s:lobbyStatus(),code:MP.room?MP.code:null,inv:LOB.inv.map(i=>({to:i.to,code:i.code,id:i.id}))};
- const j=JSON.stringify(p);if(!force&&j===LOB.pubJ)return;LOB.pubJ=j;LOB.r.presence(p)}
+ const j=JSON.stringify(p);if(!force&&j===LOB.pubJ)return;LOB.pubJ=j;LOB.pubAt=now;LOB.r.presence(p)}
+// connection health: notice a dead lobby connection (server restart, Wi-Fi drop, laptop asleep) and reconnect
+function lobbyAlive(){const now=Date.now();
+ if(!LOB.r){if(LOB.wanted&&!LOB.joining&&now-LOB.tryAt>4000)lobbyJoin();return false}
+ let ok=true;try{ok=LOB.r.connected()!==false}catch(e){ok=false}
+ if(ok){LOB.badAt=0;return true}
+ if(!LOB.badAt)LOB.badAt=now;
+ if(now-LOB.badAt>=(NET.kind==='room'?10000:0)){const r=LOB.r;LOB.r=null;LOB.badAt=0;LOB.pubJ='';try{r.leave()}catch(e){}lobbyJoin()}
+ return false}
+function lobbyWake(){if(!LOB.wanted)return;if(!LOB.r){LOB.tryAt=0;lobbyAlive();return}try{LOB.r.ping&&LOB.r.ping()}catch(e){}lobbyPub(true);setTimeout(lobbyTick,5600)}
 function lobbyPeers(){if(!LOB.r)return[];const me=LOB.r.myId();return LOB.r.peers().filter(x=>x.p&&x.p.v&&x.peer!==me&&!x.me)}
 const ST_TXT={menu:'In the menu',playing:'Playing solo',room:'In an online room',racing:'Racing online'};
 function onlineRender(){const el=$('mpOnline');if(!el)return;const fr=friendsGet(),ps=lobbyPeers(),byPid=new Map();
@@ -3301,7 +3314,10 @@ async function acceptInvite(code){document.querySelectorAll('.invpop').forEach(e
 function invitePop(from,code,key){if(document.querySelector('.invpop[data-k="'+key+'"]'))return;const el=document.createElement('div');el.className='invpop';el.dataset.k=key;
  el.innerHTML=`<b>🏁 ${esc(String(from).slice(0,16))} invited you to race</b><span>${G.mode!=='demo'&&!G.mp?'Joining leaves the session you are in.':'Room '+esc(code.toUpperCase())}</span><div><button class="pri" data-acc>Join</button><button data-no>Not now</button></div>`;
  el.querySelector('[data-acc]').onclick=()=>acceptInvite(code);el.querySelector('[data-no]').onclick=()=>el.remove();document.body.appendChild(el);setTimeout(()=>el.remove(),45000);try{au.init();au.click()}catch(e){}}
-function lobbyTick(){if(!LOB.r)return;lobbyPub();const me=LOB.r.myId(),now=Date.now();
+function lobbyTick(){if(!lobbyAlive())return;const me=LOB.r.myId(),now=Date.now();
+ // a friend who just (re)joined gets my full status straight away; Claude rooms also get a refresh every 30 s
+ let fresh=false;for(const x of lobbyPeers()){if(!LOB.known.has(x.peer)&&x.p.pid){LOB.known.add(x.peer);if(isFriend(x.p.pid))fresh=true}}
+ lobbyPub(fresh||(NET.kind==='room'&&now-LOB.pubAt>30000));
  frMatch();for(const x of lobbyPeers()){if(!isFriend(x.p.pid))continue;const inv=Array.isArray(x.p.inv)?x.p.inv:[];for(const i of inv){if(!i||i.to!==me||!/^[a-z0-9]{3,6}$/.test(String(i.code)))continue;const key=x.peer+':'+String(i.id).slice(0,8);
    if(!LOB.seen.has(key)){LOB.seen.set(key,now);if(!G.mp&&MP.code!==i.code)invitePop(x.p.nm||'A friend',i.code,key)}}}
  for(const [k,t] of LOB.seen)if(now-t>180000)LOB.seen.delete(k);
@@ -3310,6 +3326,8 @@ function lobbyTick(){if(!LOB.r)return;lobbyPub();const me=LOB.r.myId(),now=Date.
 function lobbyWire(){$('mpOnline').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.oinv)invitePeer(b.dataset.oinv);else if(b.dataset.ojoin)acceptInvite(b.dataset.ojoin);else if(b.dataset.frdel){if(b.dataset.sure){friendRemove(b.dataset.frdel)}else{b.dataset.sure=1;b.textContent='Remove?';b.classList.add('warn');setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='✕';b.classList.remove('warn')}},3000)}}});
  frWire();
  setInterval(lobbyTick,1500);
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')lobbyWake()});
+ addEventListener('online',lobbyWake);addEventListener('pageshow',e=>{if(e.persisted)lobbyWake()});
  const go=()=>{const past=!$('menu').classList.contains('hide')||!$('mp').classList.contains('hide')||(G.mode&&G.mode!=='demo');if(past)lobbyJoin();return !!LOB.r};const iv=setInterval(()=>{if(go())clearInterval(iv)},1000)}
 
 /* ===================== WIRING: hub, pause menu, session label, driver card ===================== */
@@ -3687,16 +3705,15 @@ function tagStart(cfg){const solo=!cfg.mp;if(G.replay)try{replayClose()}catch(e)
  arenaOn(true);G.mode='tag';G.state='race';G.vsc=0;G.flag=null;G.resT=null;G.rain=0;G.wet=0;
  const n=G.cars.length;G.cars.forEach((c,i)=>{const a=i/n*Math.PI*2;carPlace(c,{x:Math.cos(a)*55,z:Math.sin(a)*55,h:Math.atan2(-Math.cos(a),-Math.sin(a))});c.tagN=0;c.itT=0;c.gm=1.22;c.dnf=false;c.fin=null;
   if(c.D){c.D.fw=[0,0];c.D.rw=0;c.D.floor=0;c.D.sus=[0,0,0,0];c.D.pun=[0,0,0,0]}if(c.ai){c.wan={x:0,z:0,t:0}}});
- G.tag={solo,dur:cfg.dur,t:0,end:performance.now()+(cfg.dur+3)*1000,count:3,it:null,cool:2.5,seq:0,last:null,n:{},itT:{},by:null,done:false};
+ G.tag={solo,dur:cfg.dur,t:0,end:performance.now()+(cfg.dur+3+TAG_INTRO)*1000,count:3,it:null,cool:2.5,seq:0,last:null,n:{},itT:{},by:null,done:false};
  if(solo){G.tag.it=G.cars[Math.floor(Math.random()*n)]}
  else{G.tag.it=null;if(MP.host){const ids=G.cars.map(tagId);const it=ids[Math.floor(Math.random()*ids.length)];G.tag.hs={id:G.raceId,it,n:{},seq:0,by:null};ids.forEach(id=>G.tag.hs.n[id]=0);mpPub({tg:G.tag.hs})}}
- showHud();document.body.classList.remove('cine');G.camPos=null;$('tagHud').classList.remove('hide');
- toast('NEON TAG',Math.round(cfg.dur/60)+' minutes · fewest tags wins',2.4);try{au.beep(false)}catch(e){}}
+ showHud();G.camPos=null;$('tagHud').classList.remove('hide');tagIntroStart(cfg)}
 const tagId=c=>c.remote?c.peer:(G.mp?MP.room&&MP.room.myId():null)||c.name;
 function tagItCar(){const T2=G.tag;if(!T2)return null;if(T2.solo)return T2.it;const hs=tagHostState();if(!hs)return null;return G.cars.find(c=>tagId(c)===hs.it)||null}
 function tagHostState(){if(!G.tag)return null;if(MP.host)return G.tag.hs;const hp=mpHostPeer(),tg=hp&&hp.p.tg;return tg&&tg.id===G.raceId?tg:null}
 // ---- the game loop for tag ----
-function tagStep(dt){const T2=G.tag;if(!T2)return;
+function tagStep(dt){const T2=G.tag;if(!T2)return;if(T2.intro){tagIntroTick(dt);return}
  if(T2.count>0){const before=Math.ceil(T2.count);T2.count-=dt;const now=Math.ceil(T2.count);if(now!==before&&now>0){toast(String(now),'',0.7);try{au.beep(false)}catch(e){}}
   if(T2.count<=0){toast('GO!',tagItCar()===P?'You are it — tag someone!':'Run!',1.2);try{au.beep(true)}catch(e){}}if(P)readInput(dt);return}
  if(T2.done)return;
@@ -3796,11 +3813,73 @@ const _hudT=hud;hud=function(dt){_hudT(dt);if(G.mode==='tag'){tagHud(dt);tagArro
 const _resetT=resetPlayer;resetPlayer=function(){if(G.mode==='tag')return;_resetT()};
 const _rlT=rlUpd;rlUpd=function(){if(G.mode==='tag'){if(typeof RL!=='undefined'&&RL)RL.visible=false;return}_rlT()};
 const _setupT=setupSession;setupSession=function(mode,grid,mp){if(ARENA.on){arenaOn(false);G.tag=null}_setupT(mode,grid,mp)};
-const _mpRaceT=mpRace;mpRace=function(race){if(race&&race.game==='tag'){mpPrepScreen();MP.raceId=race.id;MP.pzSeen.clear();tagStart({dur:clamp(+race.dur||180,60,900),mp:race});G.mpKind='casual';return}_mpRaceT(race)};
+const _mpRaceT=mpRace;mpRace=function(race){if(race&&race.game==='tag'){mpPrepScreen();MP.raceId=race.id;MP.pzSeen.clear();tagStart({dur:clamp(+race.dur||180,60,900),mp:race});G.mpKind='casual';G.champ=false;$('mp').classList.add('hide');return}_mpRaceT(race)};
 function tagRoomUI(){const g=$('mpGame'),d=$('mpDur');if(!g)return;g.value=S.mpGame==='tag'?'tag':'race';d.value=String(TAG_DUR.includes(+S.mpDur)?+S.mpDur:180);
  const sync=()=>{const t=g.value==='tag';$('mpDurL').classList.toggle('hide',!t);$('mpLaps').closest('label').classList.toggle('hide',t);$('mpKind').closest('label').classList.toggle('hide',t);const tl=$('mpTr')&&$('mpTr').closest('label');if(tl)tl.classList.toggle('hide',t)};
  g.onchange=()=>{S.mpGame=g.value;store.set('set',S);sync()};d.onchange=()=>{S.mpDur=+d.value;store.set('set',S)};sync()}
 function tagWire(){tagRoomUI();$('resBtns').addEventListener('click',e=>{const b=e.target.closest('button[data-act=tagagain]');if(!b)return;e.stopImmediatePropagation();if(G.mp){if(MP.host)mpRestart()}else tagStart({dur:G.tag?G.tag.dur:180,bots:G.tag?G.cars.length-1:7})},true)}
+
+// ===== s22: Neon Tag TV intro + player name tags above online cars =====
+// ---- TV-style intro before a Neon Tag game (same overlay the Grand Prix intro uses) ----
+const TAG_INTRO=9;
+function tagIntroStart(cfg){const T2=G.tag;if(!T2)return;T2.intro={t:0,dur:TAG_INTRO,shot:-1,camOff:false,ct:null,l3:null};
+ document.body.classList.add('cine','intro');
+ $('tvK').textContent=T2.solo?'NEON TAG':'ONLINE NEON TAG';$('tvN').textContent='Neon Arena';
+ $('tvS').textContent=[Math.round(cfg.dur/60)+' minute'+(cfg.dur>=120?'s':''),G.cars.length+' cars','fewest tags wins'].join(' · ');
+ const w=$('tvWait');w.querySelector('small').textContent='TAG STARTS IN';
+ $('tvSkip').textContent=T2.solo?'Press Space or tap to skip':'Space: skip to your car';$('tv').style.pointerEvents='';$('tvSkip').classList.remove('hide');w.classList.add('hide');
+ $('tv').querySelector('.tvbug').classList.remove('hide');$('tv').classList.remove('hide');$('tvTitle').classList.add('hide');$('tvL3').classList.add('hide')}
+function tagIntroEnd(){const T2=G.tag;if(!T2||!T2.intro)return;T2.intro=null;document.body.classList.remove('cine','intro');$('tv').classList.add('hide');
+ $('tvWait').querySelector('small').textContent='LIGHTS OUT IN';G.camPos=null;if(P)G.camYaw=P.h;cam.fov=60;cam.updateProjectionMatrix()}
+// solo: skip straight to the countdown. Online: only the camera skips, so everyone still starts at the same moment
+function tagIntroSkip(){const I=G.tag&&G.tag.intro;if(!I)return;if(G.tag.solo){tagIntroEnd();return}
+ I.camOff=true;document.body.classList.remove('cine');$('tvTitle').classList.add('hide');$('tvL3').classList.add('hide');$('tv').querySelector('.tvbug').classList.add('hide');
+ G.camPos=null;if(P)G.camYaw=P.h;cam.fov=60;cam.updateProjectionMatrix();$('tv').style.pointerEvents='none';$('tvSkip').classList.add('hide');$('tvWait').classList.remove('hide')}
+function tagIntroTick(dt){const I=G.tag.intro;I.t+=dt;if(I.camOff)$('tvWaitN').textContent=Math.max(1,Math.ceil(I.dur-I.t)+3);if(I.t>=I.dur)tagIntroEnd()}
+function tagL3(c,title,sub){const I=G.tag.intro,key=c.name+'|'+title;if(I.l3===key)return;I.l3=key;const el=$('tvL3');el.style.setProperty('--c',c.hex);
+ $('tvL3p').textContent=title;$('tvL3n').textContent=fullName(c);$('tvL3t').textContent=sub;if(el.classList.contains('hide')){el.classList.remove('hide','pop');void el.offsetWidth;el.classList.add('pop')}}
+function tagIntroCam(dt){const I=G.tag.intro;if(I.ct==null||Math.abs(I.ct-I.t)>0.2)I.ct=I.t;else I.ct+=Math.min(dt,0.05)+(I.t-I.ct)*Math.min(1,dt*3);
+ const t=Math.max(0,I.ct),shot=t<3.2?0:t<6?1:t<7.6?2:3;
+ if(shot!==I.shot){I.shot=shot;if(shot>0)tvFlash();$('tvTitle').classList.toggle('hide',shot!==0);if(shot===0||shot===3)$('tvL3').classList.add('hide');I.l3=null}
+ let fov=50;
+ if(shot===0){// 1: high helicopter shot circling down over the whole arena
+  const u=t/3.2,e=u*u*(3-2*u),a=0.6+e*1.1,rr=190-e*50;cam.position.set(Math.sin(a)*rr,120-e*55,Math.cos(a)*rr);cam.lookAt(0,0,0);fov=48}
+ else if(shot===1){// 2: low tracking shot round the ring of cars, caption on the nearest one
+  const u=clamp((t-3.2)/2.8,0,1),a=-0.3+u*1.6,la=a+0.42;cam.position.set(Math.sin(a)*63,2.4,Math.cos(a)*63);const lx=Math.sin(la)*55,lz=Math.cos(la)*55;cam.lookAt(lx,0.8,lz);fov=50;
+  let best=null,bd=1e9;for(const c of G.cars){const d=Math.hypot(c.x-lx,c.z-lz);if(d<bd){bd=d;best=c}}
+  if(best)tagL3(best,best===P?'YOU':'#'+(best.num||''),best===P?'Your car':best.remote?'Online player':'Bot driver')}
+ else if(shot===2){// 3: close-up of whoever starts as "it"
+  const c=tagItCar()||P,f=(t-6)/1.6,sh=Math.sin(c.h),ch=Math.cos(c.h),d=10-f*2.5;
+  cam.position.set(c.x+sh*d+ch*2.4,1.1,c.z+ch*d-sh*2.4);cam.lookAt(c.x,0.7,c.z);fov=32;
+  tagL3(c,'IT',tagItCar()?(c===P?'You start as it — tag someone!':'Starts as it — run!'):'Get ready')}
+ else{// 4: swoop down behind your car into the normal chase camera
+  const u=clamp((t-7.6)/(I.dur-7.6),0,1),e=u*u*(3-2*u),sh=Math.sin(P.h),ch=Math.cos(P.h),bk=28-e*21.4,hg=12-e*10;
+  cam.position.set(P.x-sh*bk,hg,P.z-ch*bk);cam.lookAt(P.x+sh*4*e,0.9*e,P.z+ch*4*e);fov=60;G.camYaw=P.h}
+ cam.fov=fov;cam.updateProjectionMatrix();if(P.m)(P.m.helmet.visible=true,P.m.helmet.userData.visor.visible=true);
+ const fx=cam.position.x,fz=cam.position.z;sun.position.set(fx+SUNDIR.x*200,SUNDIR.y*200,fz+SUNDIR.z*200);sun.target.position.set(fx,0,fz)}
+const _camTag=camera;camera=function(dt){if(G.mode==='tag'&&G.tag&&G.tag.intro&&!G.tag.intro.camOff&&P&&!G.replay&&!G.photo){tagIntroCam(dt);return}_camTag(dt)};
+addEventListener('keydown',e=>{if(!(G.tag&&G.tag.intro&&G.mode==='tag')||G.paused)return;if(e.target&&/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))return;
+ if(['Space','Enter','NumpadEnter'].includes(e.code)){e.preventDefault();e.stopPropagation();tagIntroSkip()}},true);
+$('tv').addEventListener('pointerdown',()=>{if(G.tag&&G.tag.intro&&G.mode==='tag')tagIntroSkip()});
+// a new session ends any intro that was still running
+const _ssTagI=setupSession;setupSession=function(...a){if(G.tag&&G.tag.intro)tagIntroEnd();return _ssTagI(...a)};
+
+// ---- name tags above other players' cars (online races and online tag) ----
+const NT=new Map();
+function ntMake(){const cv=document.createElement('canvas');cv.width=256;cv.height=64;const tex=new THREE.CanvasTexture(cv);tex.encoding=THREE.sRGBEncoding;
+ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false,depthWrite:false,fog:false,toneMapped:false}));s.renderOrder=20;s.center.set(0.5,0);s.frustumCulled=false;scene.add(s);return{s,cv,tex,key:''}}
+function ntDraw(o,name,col,it){const key=name+'|'+col+'|'+it;if(o.key===key)return;o.key=key;const x=o.cv.getContext('2d');x.clearRect(0,0,256,64);
+ x.font='bold 30px "Titillium Web",sans-serif';const tw=Math.min(it?170:226,x.measureText(name).width),pill=it?50:0,w=tw+pill+30,x0=(256-w)/2;
+ x.fillStyle='rgba(6,8,18,.78)';x.strokeStyle=col;x.lineWidth=3;x.beginPath();if(x.roundRect)x.roundRect(x0,8,w,46,12);else x.rect(x0,8,w,46);x.fill();x.stroke();
+ if(it){x.fillStyle='#ff2d55';x.beginPath();if(x.roundRect)x.roundRect(x0+8,15,44,32,8);else x.rect(x0+8,15,44,32);x.fill();x.fillStyle='#fff';x.font='bold 20px "Titillium Web",sans-serif';x.textAlign='center';x.fillText('IT',x0+30,38);x.font='bold 30px "Titillium Web",sans-serif'}
+ x.fillStyle='#fff';x.textAlign='left';x.textBaseline='alphabetic';x.fillText(name,x0+15+pill,42,tw);o.tex.needsUpdate=true}
+function nameTags(){const on=G.mp&&!G.replay&&!G.photo&&G.state!=='results'&&!(G.intro&&!G.intro.camOff)&&!(G.tag&&G.tag.intro&&!G.tag.intro.camOff),seen=new Set();
+ if(on){const it=G.mode==='tag'&&G.tag?tagItCar():null;
+  for(const c of G.cars){if(!c.remote||c.dnf||!c.m||!c.m.g||!c.m.g.visible)continue;seen.add(c);let o=NT.get(c);if(!o){o=ntMake();NT.set(c,o)}
+   ntDraw(o,String(fullName(c)).slice(0,16),c.hex||'#8af',c===it);const p=c.m.g.position,d=Math.hypot(p.x-cam.position.x,p.y-cam.position.y,p.z-cam.position.z),k=clamp(d*0.06,1.4,8);
+   o.s.position.set(p.x,p.y+1.6+k*0.1,p.z);o.s.scale.set(k*4,k,1);o.s.material.opacity=d>200?clamp((260-d)/60,0,1):1;o.s.visible=d<260}}
+ for(const [c,o] of NT)if(!seen.has(c)){if(G.cars.includes(c))o.s.visible=false;else{scene.remove(o.s);o.tex.dispose();o.s.material.dispose();NT.delete(c)}}}
+const _camNT=camera;camera=function(dt){_camNT(dt);try{nameTags()}catch(e){}};
 
 
 if(store.get('set')==null&&isTouch)S.gfx=0;

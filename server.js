@@ -108,6 +108,9 @@ wss.on('connection', ws => {
       send(ws, { t: 'welcome', id: ws.id, peers: [...r].map(o => ({ id: o.id, p: o.p })) });
       r.add(ws);
       broadcast(ws.room, ws, { t: 'p', id: ws.id, p: ws.p });
+    } else if (m.t === 'hb') {
+      ws.alive = true;
+      send(ws, { t: 'hb' }); // heartbeat: lets the game notice a dead connection and reconnect
     } else if (m.t === 'p' && ws.room && m.p && typeof m.p === 'object' && !Array.isArray(m.p)) {
       if (JSON.stringify(m.p).length > 4096) return;
       ws.p = m.p;
@@ -123,6 +126,6 @@ wss.on('connection', ws => {
 });
 
 // drop connections that stopped answering
-setInterval(() => { for (const ws of wss.clients) { if (!ws.alive) { ws.terminate(); continue; } ws.alive = false; ws.ping(); } }, 30000);
+setInterval(() => { for (const ws of wss.clients) { if (!ws.alive) { ws.terminate(); continue; } ws.alive = false; ws.ping(); } }, 15000);
 
 server.listen(PORT, () => console.log(`Apex Grand Prix running on http://localhost:${PORT}`));
