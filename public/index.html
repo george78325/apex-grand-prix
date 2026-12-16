@@ -559,6 +559,14 @@ body.tag #tower,body.tag #map,body.tag #lapBox,body.tag #timing,body.tag .lapc,b
 body.tag #dash .ind,body.tag #tyre,body.tag #bat,body.tag #tow{display:none!important}
 .tagc{background:linear-gradient(140deg,#2a0f2e,#14101e);border-color:var(--red)}.tagc small{color:#ff8ae6}
 .modes button[data-v=tag] i{color:#ff2bd6}
+body.tag #offHint,body.tag #tA,body.tag #tE,body.tag #tO,body.tag #tX{display:none!important}
+#tgArrow{position:absolute;left:50%;top:84px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:2px}
+#tgArrow svg{width:64px;height:64px;transition:transform .08s linear;filter:drop-shadow(0 0 8px rgba(255,32,64,.9))}
+#tgArrow path{fill:#ff2040;stroke:#fff;stroke-width:3;stroke-linejoin:round}
+#tgArrow span{font:italic 900 13px/1 "Titillium Web",sans-serif;letter-spacing:.08em;color:#fff;padding:3px 8px;border-radius:999px;background:rgba(10,8,18,.75);border:1px solid #ff2040}
+#tgArrow.near svg{animation:pulse .35s infinite alternate}#tgArrow.near span{background:#ff2040}
+#tgArrow.hunt svg{filter:drop-shadow(0 0 8px rgba(0,229,255,.9))}#tgArrow.hunt path{fill:#00e5ff}#tgArrow.hunt span{border-color:var(--cyan)}
+@media(max-width:640px){#tgArrow{top:64px}#tgArrow svg{width:48px;height:48px}}
 
 #menu .pn{display:flex;flex-direction:column;width:min(520px,100%);padding:0;overflow:hidden;background:linear-gradient(90deg,rgba(9,9,13,.97) 72%,rgba(9,9,13,.84))}
 .mtop{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:22px 24px 14px}
@@ -826,7 +834,7 @@ body.intro #lights,body.intro #msg{display:none}
 <div id="setPg" class="ov hide"><div class="card"><button class="x" id="setX" aria-label="Close">✕</button><h2>Settings</h2><div id="setBody"></div><button id="wcAgain" class="linkbtn">About the game</button></div></div>
 <div id="specBar" class="hide"><b>👁 SPECTATING</b><button data-sp="-1" aria-label="Previous driver">◀</button><select id="specSel" aria-label="Driver to watch"></select><button data-sp="1" aria-label="Next driver">▶</button><span id="specInfo"></span><button id="specRes">Results</button><button id="specJoin" class="hide pri">Join race</button><button id="specRoom" class="hide">Back to room</button></div>
 <div id="modeInfo" class="ov hide"><div class="card"><button class="x" id="miX" aria-label="Close">✕</button><h2 id="miTitle"></h2><p id="miSub"></p><p id="miBody"></p><ul id="miList"></ul><button id="miGo"></button></div></div>
-<div id="tagHud" class="hide"><div class="tgtop"><b id="tgTime">3:00</b><div id="tgState"></div></div><div id="tgList"></div><canvas id="tgMap" width="170" height="170"></canvas></div>
+<div id="tagHud" class="hide"><div class="tgtop"><b id="tgTime">3:00</b><div id="tgState"></div></div><div id="tgList"></div><canvas id="tgMap" width="170" height="170"></canvas><div id="tgArrow" class="hide"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4 L86 74 L50 56 L14 74 Z"/></svg><span id="tgArrowT"></span></div></div>
 <div id="crashBar" class="hide"><b>RETIRED</b><span>Too much damage to continue</span><button id="crashSkip">Skip ▸</button></div>
 <div id="offHint"><kbd>R</kbd> to respawn on track<small>Or tap here</small></div>
 <div id="chatHud" class="hide"><div id="chatFeed"></div><div id="chatBar" class="hide"><input id="chatIn" maxlength="120" placeholder="Message everyone · Enter to send · Esc to close" autocomplete="off"></div><button id="chatBtn">💬 Chat (T)</button></div>
@@ -3772,9 +3780,20 @@ function tagHud(dt){const T2=G.tag;if(!T2||!P)return;const it=tagItCar();
  x.fillStyle='rgba(255,255,255,.25)';for(const [ox,oz,or] of ARENA.obs){x.beginPath();x.arc(ox*s,oz*s,Math.max(2,or*s),0,7);x.fill()}
  for(const c of G.cars){const isIt=c===it,me=c===P;x.fillStyle=isIt?'#ff2040':me?'#00e5ff':'#ffffff';const r=isIt?6:me?5:3.5;x.beginPath();x.arc(c.x*s,c.z*s,r,0,7);x.fill();
   if(me){x.strokeStyle='#00e5ff';x.lineWidth=2;x.beginPath();x.moveTo(c.x*s,c.z*s);x.lineTo((c.x+Math.sin(c.h)*14)*s,(c.z+Math.cos(c.h)*14)*s);x.stroke()}}x.restore()}
+// ---- arrow pointing at whoever is "it" (or, when you are it, at the nearest car) ----
+function tagArrow(){const el=$('tgArrow'),T2=G.tag;if(!el||!T2||!P||T2.done||T2.count>0){if(el)el.classList.add('hide');return}
+ const it=tagItCar();let tgt=null,meIt=it===P;
+ if(meIt){let bd=1e9;for(const c of G.cars){if(c===P)continue;const d=Math.hypot(c.x-P.x,c.z-P.z);if(d<bd){bd=d;tgt=c}}}else tgt=it;
+ if(!tgt){el.classList.add('hide');return}
+ const dx=tgt.x-P.x,dz=tgt.z-P.z,d=Math.hypot(dx,dz),f=cam.getWorldDirection(new THREE.Vector3()),rel=wrapA(Math.atan2(dx,dz)-Math.atan2(f.x,f.z));
+ el.classList.remove('hide');el.classList.toggle('hunt',meIt);el.classList.toggle('near',!meIt&&d<30);
+ el.querySelector('svg').style.transform='rotate('+(-rel*180/Math.PI).toFixed(1)+'deg)';
+ const lbl=meIt?'Nearest: '+(tgt.remote?tgt.name:fullName(tgt).split(' ').pop())+' · '+Math.round(d)+' m':'IT · '+Math.round(d)+' m';
+ const t=$('tgArrowT');if(t.textContent!==lbl)t.textContent=lbl}
 // ---- hooks into the game ----
 const _stepT=step;step=function(dt){if(G.mode==='tag')return tagStep(dt);_stepT(dt)};
-const _hudT=hud;hud=function(dt){_hudT(dt);if(G.mode==='tag')tagHud(dt)};
+const _hudT=hud;hud=function(dt){_hudT(dt);if(G.mode==='tag'){tagHud(dt);tagArrow()}else{const a=$('tgArrow');if(a)a.classList.add('hide')}};
+const _resetT=resetPlayer;resetPlayer=function(){if(G.mode==='tag')return;_resetT()};
 const _rlT=rlUpd;rlUpd=function(){if(G.mode==='tag'){if(typeof RL!=='undefined'&&RL)RL.visible=false;return}_rlT()};
 const _setupT=setupSession;setupSession=function(mode,grid,mp){if(ARENA.on){arenaOn(false);G.tag=null}_setupT(mode,grid,mp)};
 const _mpRaceT=mpRace;mpRace=function(race){if(race&&race.game==='tag'){mpPrepScreen();MP.raceId=race.id;MP.pzSeen.clear();tagStart({dur:clamp(+race.dur||180,60,900),mp:race});G.mpKind='casual';return}_mpRaceT(race)};
