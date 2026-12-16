@@ -35,23 +35,13 @@ Railway, Fly.io and Glitch work the same way: anything that can run
 `npm start` and supports WebSockets. Static-only hosts (Netlify, GitHub Pages)
 can show the game, but online races need the server running.
 
-## Keep the leaderboards for good
-
-Free hosts wipe their disk on every restart or deploy. To keep the boards, let the server save them
-into a secret gist on your GitHub account:
-
-1. GitHub → your picture → **Settings** → **Developer settings** → **Personal access tokens** →
-   **Tokens (classic)** → **Generate new token (classic)**. Name it `Apex GP leaderboard`, set
-   **Expiration** to **No expiration**, tick only **gist**, then **Generate token** and copy it.
-2. Render → your service → **Environment** → **Add Environment Variable**: key `GITHUB_TOKEN`,
-   value = the token. **Save**, then **Manual Deploy → Deploy latest commit**.
-3. Open `/api/lb/ping` on your site. It should say `"saved":"github"`.
-
-Never put the token in the game code or in GitHub files: it only belongs in Render's Environment.
-
 ## How to race a friend
 
-1. Both open your website, press PLAY GAME, then **Online multiplayer**.
+Everyone who has the site open shows up under **Players online** on the
+Online screen. Press **Invite** next to someone and they get a pop-up with a
+**Join** button. You can still use room codes for friends who aren't on yet:
+
+1. Both open your website, press PLAY GAME, then **Online**.
 2. One of you presses **Create a room**, picks the destination, time of day,
    weather and laps, and tells the other the room code.
 3. The other types the code and presses **Join**.
@@ -61,7 +51,34 @@ Notes:
 - Online races have no AI cars. Each player's own car drives on their own
   screen, and you see the others as they move. Cars don't push each other
   around, so a laggy connection can't wreck your race.
-- The server keeps nothing: no accounts, no saved data. Rooms disappear
-  when everyone leaves.
+- Rooms disappear when everyone leaves. There are no accounts.
+
+## Leaderboards
+
+The website keeps online leaderboards: the best lap at each destination
+(with a ghost lap anyone can race), the weekly event and the online rating.
+Players' names, countries, race numbers and lap times are stored on the
+server.
+
+Render's free plan has no lasting disk, so on its own the server forgets the
+boards whenever it restarts or redeploys (players' games then send their
+bests again the next time they open the site).
+
+### Keep the leaderboards for good
+
+Let the server save the boards into a secret gist on your GitHub account:
+
+1. GitHub → your picture → **Settings** → **Developer settings** →
+   **Personal access tokens** → **Tokens (classic)** →
+   **Generate new token (classic)**. Name it `Apex GP leaderboard`, set
+   **Expiration** to **No expiration**, tick only **gist**, then
+   **Generate token** and copy it.
+2. Render → your service → **Environment** → **Add Environment Variable**:
+   key `GITHUB_TOKEN`, value = the token. **Save**, then
+   **Manual Deploy → Deploy latest commit**.
+3. Open `/api/lb/ping` on your site. It should say `"saved":"github"`.
+
+Never put the token in the game code or in GitHub files: it only belongs in
+Render's Environment.
 - Change the port with the `PORT` environment variable (hosts set this
   for you).
