@@ -3177,10 +3177,13 @@ async function lbFetch(k){await lbInit();const c=LB.cache[k];if(c&&Date.now()-c.
 async function lbGhost(k,id){await lbInit();try{if(LB.mode==='srv'){const r=await fetch('/api/ghost?k='+encodeURIComponent(k)+'&id='+encodeURIComponent(id));if(r.ok){const j=await r.json();return ghostUnpack(j.g)}}
  else if(LB.mode==='db'){const s=await LB.db.doc('lb/'+id).get();const d=s.exists&&s.data();if(d&&d.g)return ghostUnpack(d.g[k.slice(3)])}}catch(e){}return null}
 // send your bests again so the boards refill after a server restart
-async function lbSync(){await lbInit();if(LB.mode!=='srv')return;const done=store.get('lbsync')||{};const day=todayKey();if(done.d===day&&done.m===LB.mode)return;
+async function lbSync(){await lbInit();if(LB.mode!=='srv'||LB.syncing)return;
+ // the server says when it last started: after a restart (every Render deploy) the boards are empty, so send everything again
+ let boot='';try{const r=await fetch('/api/lb/ping',{cache:'no-store'});if(!r.ok)return;boot=String((await r.json()).boot||'')}catch(e){return}
+ const done=store.get('lbsync')||{};const day=todayKey();if(done.d===day&&done.m===LB.mode&&(done.b||'')===boot)return;LB.syncing=true;try{
  for(let i=0;i<TRACKS.length;i++){const pb=store.get('pb-'+i);if(pb)await lbSubmit('tr-'+i,pb,store.get('ghost-'+i),i)}
  const p=progGet();const wk='wk-'+weekKey(),w=p.weekly[weekKey()];if(w&&w.best)await lbSubmit(wk,w.best,store.get('ghost-wk-'+weekKey()));if(p.st.onl)await lbSubmit('rt',p.rating,null);
- store.set('lbsync',{d:day,m:LB.mode})}
+ store.set('lbsync',{d:day,m:LB.mode,b:boot})}finally{LB.syncing=false}}
 function lbRowHTML(e,i,k){const val=k==='rt'?rtPill(e.t,false,true):fmt(e.t);return`<tr class="${e.me?'me':''}"><td>${e.rank||i+1}</td><td>${esc(e.nm)}${e.ct?` <small class="mu">${esc(e.ct)}</small>`:''}${e.num?` <small class="mu">#${e.num|0}</small>`:''}${e.car&&k!=='rt'?`<br><small class="mu">${esc(e.car)}</small>`:''}</td><td><b>${val}</b></td><td>${e.g&&!e.me&&k.startsWith('tr-')?`<button class="ghb" data-gk="${esc(k)}" data-gid="${esc(e.id)}" data-gn="${esc(e.nm)}">Race ghost</button>`:''}</td></tr>`}
 let lbSel='rt';
 async function lbRender(el,key){const host=el||$('hubBody');key=key||'rt';host.dataset.k=key;
@@ -3281,7 +3284,7 @@ function photoWire(){
 // Everyone with the game open joins one shared lobby room (on the Claude page or the website server).
 // Each player shares their name, level and what they are doing; an invite is a short entry in the sender's shared state.
 const LOB={r:null,joining:false,wanted:false,tryAt:0,badAt:0,pubAt:0,known:new Set(),pubJ:'',inv:[],seen:new Map(),open:new Set(),ui:0};
-async function lobbyJoin(){if(LOB.r||LOB.joining)return;LOB.joining=true;LOB.wanted=true;LOB.tryAt=Date.now();LOB.known=new Set();try{const k=await NET.detect();if(k!=='none'){LOB.r=await NET.join('lobby-main');lobbyPub(true)}}catch(e){LOB.r=null}LOB.joining=false}
+async function lobbyJoin(){if(LOB.r||LOB.joining)return;LOB.joining=true;LOB.wanted=true;LOB.tryAt=Date.now();LOB.known=new Set();try{const k=await NET.detect();if(k!=='none'){LOB.r=await NET.join('lobby-main');lobbyPub(true);setTimeout(()=>{if(typeof lbSync==='function')lbSync().catch(()=>{})},1500)}}catch(e){LOB.r=null}LOB.joining=false}
 function lobbyStatus(){if(G.mp)return'racing';if(MP.room)return'room';if(G.mode&&G.mode!=='demo')return'playing';return'menu'}
 function lobbyPub(force){if(!LOB.r)return;const pf=profile(),now=Date.now();LOB.inv=LOB.inv.filter(i=>now-i.at<60000);
  const p={v:1,nm:mpName(),ct:pf?pf.country:'',n:NUMS.You|0,c:TEAMS[PT].c,a:TEAMS[PT].a,lv:progGet().lvl,rt:Math.round(progGet().rating||1000),rp:rtProv()?1:0,pid:myPid(),fc:frCodeActive(),fr:frOutGet().map(x=>x.pid).slice(-10),fp:friendsGet().map(f=>f.pid).slice(0,40),fok:frOkGet().map(x=>x.pid).slice(-10),s:lobbyStatus(),code:MP.room?MP.code:null,inv:LOB.inv.map(i=>({to:i.to,code:i.code,id:i.id}))};

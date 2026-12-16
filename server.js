@@ -14,6 +14,8 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '
 // Kept in memory and saved to data/leaderboards.json when the disk allows. On hosts without a
 // lasting disk the boards empty after a restart, and players' games send their bests again.
 const DATA = path.join(__dirname, 'data', 'leaderboards.json');
+// changes every time the server starts, so games know to send their ratings and bests again
+const BOOT = Date.now().toString(36);
 const boards = new Map(); // key -> Map(id -> entry)
 try { const j = JSON.parse(fs.readFileSync(DATA, 'utf8')); for (const k in j) boards.set(k, new Map(Object.entries(j[k]))); } catch {}
 let dirty = false;
@@ -27,7 +29,7 @@ const clean = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f<>]/g,
 function ranked(k) { const m = boards.get(k); if (!m) return []; const desc = k === 'rt'; return [...m.values()].sort((a, b) => desc ? b.t - a.t : a.t - b.t); }
 function trim(k) { const list = ranked(k), m = boards.get(k); list.forEach((e, i) => { if (i >= 300) m.delete(e.id); else if (i >= 50) delete e.g; }); }
 function api(req, res, pathname, q) {
-  if (pathname === '/api/lb/ping') return json(res, 200, { ok: 1 });
+  if (pathname === '/api/lb/ping') return json(res, 200, { ok: 1, boot: BOOT });
   if (req.method === 'GET' && pathname === '/api/lb') {
     const k = q.get('k'); if (!KEY.test(k || '')) return json(res, 400, { err: 'board' });
     const n = Math.min(100, Math.max(1, +q.get('n') || 50)), list = ranked(k);
