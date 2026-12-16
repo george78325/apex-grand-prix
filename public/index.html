@@ -470,8 +470,18 @@ body.spec #dash,body.spec #touch,body.spec #sessT{display:none!important}
 #trkSel.trk svg{grid-row:1/3;width:62px;height:42px}
 #trkSel.trk b{margin:0;font-size:16px;align-self:end}
 #trkSel.trk small{grid-column:2;align-self:start;font-size:13px}
-#trkSel.trk em{grid-column:3;grid-row:1/3;font-style:normal;font:italic 800 13px/1.2 "Titillium Web",sans-serif;color:var(--cyan);text-align:right;white-space:nowrap}
-#trkSel.trk em i{display:block;font-style:normal;font-size:10px;letter-spacing:.12em;color:var(--muted)}
+#trkSel.trk em{grid-column:3;grid-row:1/3;font-style:normal;display:flex;flex-direction:column;gap:1px;width:184px;padding:3px 6px;border-radius:8px;cursor:pointer}
+#trkSel.trk em:hover{background:rgba(0,229,255,.08)}
+#trkSel.trk em span.ln{display:flex;align-items:baseline;gap:6px;font-size:12px;line-height:1.3;color:#cfd2da}
+#trkSel.trk em span.ln i{flex:none;width:18px;font-style:normal;font-weight:800;color:var(--muted);font-size:11px}
+#trkSel.trk em span.ln s{flex:1;min-width:0;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#trkSel.trk em span.ln u{flex:none;text-decoration:none;font:italic 800 12px/1.2 "Titillium Web",sans-serif;color:#fff}
+#trkSel.trk em span.p1 i,#trkSel.trk em span.p1 u{color:#ffd21a}
+#trkSel.trk em span.me s,#trkSel.trk em span.me u{color:var(--cyan)}
+#trkSel.trk em span.none{font-size:12px;color:var(--muted)}
+#trkSel.trk em b.tlb{margin-top:2px;align-self:flex-end;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;border:1px solid rgba(0,229,255,.5);color:#dffcff;background:rgba(0,229,255,.08)}
+@media(max-width:520px){#trkSel.trk em{width:132px}#trkSel.trk button{grid-template-columns:44px 1fr auto;column-gap:8px;padding:7px 8px}#trkSel.trk svg{width:44px}}
+#hub.trkb #hubTabs{display:none}
 
 #menu .pn{display:flex;flex-direction:column;width:min(520px,100%);padding:0;overflow:hidden;background:linear-gradient(90deg,rgba(9,9,13,.97) 72%,rgba(9,9,13,.84))}
 .mtop{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:22px 24px 14px}
@@ -739,8 +749,8 @@ body.intro #lights,body.intro #msg{display:none}
 <div id="specBar" class="hide"><b>👁 SPECTATING</b><button data-sp="-1" aria-label="Previous driver">◀</button><select id="specSel" aria-label="Driver to watch"></select><button data-sp="1" aria-label="Next driver">▶</button><span id="specInfo"></span><button id="specRes">Results</button></div>
 <div id="offHint"><kbd>R</kbd> to respawn on track<small>Or tap here</small></div>
 <div id="chatHud" class="hide"><div id="chatFeed"></div><div id="chatBar" class="hide"><input id="chatIn" maxlength="120" placeholder="Message everyone · Enter to send · Esc to close" autocomplete="off"></div><button id="chatBtn">💬 Chat (T)</button></div>
-<div id="hub" class="ov hide"><div class="card hubc"><button class="x" id="hubX" aria-label="Close">✕</button><h2>Driver hub</h2>
- <div class="chips" id="hubTabs"><button data-t="chal">Challenges</button><button data-t="ach">Badges</button><button data-t="stats">Stats &amp; rival</button><button data-t="lb">Leaderboards</button></div><div id="hubBody"></div></div></div>
+<div id="hub" class="ov hide"><div class="card hubc"><button class="x" id="hubX" aria-label="Close">✕</button><h2 id="hubTitle">Driver hub</h2>
+ <div class="chips" id="hubTabs"><button data-t="chal">Challenges</button><button data-t="ach">Badges</button><button data-t="stats">Stats &amp; rival</button><button data-t="lb">Online rating</button></div><div id="hubBody"></div></div></div>
 <div id="results" class="ov hide"><div class="card"><h2 id="resT">Results</h2><p id="resS"></p><div id="resTbl"></div><div class="btns" id="resBtns"></div></div></div>
 <style>
 .card small.mu{color:var(--muted)}.card h3.sub{margin:20px 0 6px;font-size:16px}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
@@ -2732,7 +2742,7 @@ function renderHubBar(){const el=$('hubBar');if(!el)return;const p=progGet(),d=d
  el.innerHTML=`<div class="lvb" title="Level ${p.lvl}"><b>${p.lvl}</b><div><span>LEVEL ${p.lvl}</span><div class="xpbar sm"><i style="width:${Math.round(p.xp/xpNeed(p.lvl)*100)}%"></i></div><small>${p.xp.toLocaleString()} / ${xpNeed(p.lvl).toLocaleString()} XP</small></div></div>
   <button class="hb" data-hub="chal" title="Daily challenges">🎯 <em>${done}/3</em></button><button class="hb" data-hub="ach" title="Badges">🏆 <em>${Object.keys(p.ach).length}/${ACH.length}</em></button><button class="hb" data-hub="lb" title="Leaderboards">📊<span class="hbl"> Leaderboards</span></button>${p.streak.n>1?`<span class="stk" title="Login streak">🔥 ${p.streak.n}</span>`:''}`;
  const tc=$('todayCard');if(tc){tc.innerHTML=`<h4>TODAY'S CHALLENGES</h4>`+d.list.map(c=>`<div class="tch${c.done?' done':''}"><i>${c.done?'✔':'○'}</i><span>${esc(c.txt)}</span><b>${c.cr.toLocaleString()} cr</b></div>`).join('')+`<small>New challenges every day · streak: 🔥 ${p.streak.n||0} day${p.streak.n===1?'':'s'}</small>`}}
-function openHub(tab){const p=progGet();$('hub').classList.remove('hide');hubTab(tab||'chal')}
+function openHub(tab){const h=$('hub');h.classList.remove('hide','trkb');$('hubTitle').textContent='Driver hub';hubTab(tab||'chal')}
 function hubTab(tab){document.querySelectorAll('#hubTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));const p=progGet(),b=$('hubBody');
  if(tab==='chal'){const d=dailyGet(p);progSet(p);
   b.innerHTML=`<p class="mu">Three new challenges every day. They complete themselves in any race or session.</p>`+d.list.map(c=>`<div class="hcard${c.done?' done':''}"><b>${esc(c.txt)}</b><span>${c.done?'Completed':'In progress'}</span><em>${c.cr.toLocaleString()} credits · ${c.xp} XP</em></div>`).join('')+
@@ -2741,7 +2751,7 @@ function hubTab(tab){document.querySelectorAll('#hubTabs button').forEach(b=>b.c
  else if(tab==='ach'){b.innerHTML=`<div class="bgrid">`+ACH.map(([id,ic,nm,ds])=>`<div class="badge${p.ach[id]?' got':''}"><i>${ic}</i><b>${esc(nm)}</b><small>${esc(ds)}</small></div>`).join('')+`</div>`}
  else if(tab==='stats'){const s=p.st;b.innerHTML=`<div class="pstats big">`+[[p.lvl,'Level'],[s.races,'Races'],[s.wins,'Wins'],[s.podiums,'Podiums'],[s.poles,'Poles'],[s.fl,'Fastest laps'],[s.ovt,'Overtakes'],[s.clean,'Clean laps'],[s.flips,'Flips survived'],[s.onlW+'/'+s.onl,'Online wins'],[p.rating,'Online rating'],[s.titles+s.cTitles,'Titles']].map(([v,l])=>`<div><b>${v}</b><small>${l}</small></div>`).join('')+`</div>`+
   (p.rival?`<h3>Your rival</h3><p>⚔ <b>${esc(fullName({name:p.rival}))}</b> (${esc(DRV[p.rival]?'#'+DRV[p.rival][2]+' · '+DRV[p.rival][1]:'')}). Head to head: you ${p.riv[p.rival].beat}, them ${p.riv[p.rival].lost}.</p>`:'<h3>Your rival</h3><p class="mu">Race a few times and the bot you keep battling becomes your rival.</p>')}
- else if(tab==='lb'){if(typeof lbRender==='function')lbRender(b);else b.innerHTML='<p class="mu">Leaderboards are loading.</p>'}}
+ else if(tab==='lb'){lbRender(b,'rt')}}
 
 /* ===================== GARAGE: upgrades, paint shop, helmet designer ===================== */
 const UPG=[['eng','Engine','More power on the straights',l=>({pw:1+l*0.012})],['aero','Aero package','More grip through the corners',l=>({grip:1+l*0.008,cd:1-l*0.003})],
@@ -3021,7 +3031,7 @@ renderMenu=function(){const m=S.mode,nm=m==='career'||m==='weekly'||m==='event';
   $('psK').textContent='WEEKLY EVENT';$('psN').textContent=t.name;$('psD').textContent=t.sub;$('psM').textContent=W.car.name+' · '+(TODS[W.tod]||TODS.day).n;
   $('mSum').innerHTML=['Weekly event',t.name,W.car.name,'Hot laps'].map(x=>'<span>'+esc(x)+'</span>').join('');$('go').textContent='START WEEKLY EVENT'}
  if(!nm&&S.quali===2&&m!=='tt'){$('go').textContent='START PRACTICE'}
- document.querySelectorAll('#trkSel button').forEach(b=>{const pb=store.get('pb-'+b.dataset.v);let e=b.querySelector('em');if(pb){if(!e){e=document.createElement('em');b.appendChild(e)}e.innerHTML='<i>YOUR BEST</i>'+fmt(pb)}else if(e)e.remove()});
+ trkDecorate();if(!REC.v||Date.now()-REC.at>30000)lbRecords();
  renderHubBar()};
 function menuWire(){
  $('evBox').addEventListener('click',e=>{const b=e.target.closest('button[data-ev]');if(!b)return;S.ev=+b.dataset.ev;store.set('set',S);renderMenu()});
@@ -3070,14 +3080,14 @@ async function lbSync(){await lbInit();if(LB.mode!=='srv')return;const done=stor
  for(let i=0;i<TRACKS.length;i++){const pb=store.get('pb-'+i);if(pb)await lbSubmit('tr-'+i,pb,store.get('ghost-'+i),i)}
  const p=progGet();const wk='wk-'+weekKey(),w=p.weekly[weekKey()];if(w&&w.best)await lbSubmit(wk,w.best,store.get('ghost-wk-'+weekKey()));if(p.st.onl)await lbSubmit('rt',p.rating,null);
  store.set('lbsync',{d:day,m:LB.mode})}
-function lbRowHTML(e,i,k){const val=k==='rt'?Math.round(e.t):fmt(e.t);return`<tr class="${e.me?'me':''}"><td>${e.rank||i+1}</td><td>${esc(e.nm)}${e.ct?` <small class="mu">${esc(e.ct)}</small>`:''}${e.num?` <small class="mu">#${e.num|0}</small>`:''}${e.car&&k!=='rt'?`<br><small class="mu">${esc(e.car)}</small>`:''}</td><td><b>${val}</b></td><td>${e.g&&!e.me&&k.startsWith('tr-')?`<button class="ghb" data-gk="${esc(k)}" data-gid="${esc(e.id)}" data-gn="${esc(e.nm)}">Race ghost</button>`:''}</td></tr>`}
-let lbSel='tr-0';
-async function lbRender(el){const host=el||$('hubBody');const opts=TRACKS.map((t,i)=>[`tr-${i}`,t.name]).concat([['wk-'+weekKey(),'This week’s event'],['rt','Online rating']]);if(!opts.some(o=>o[0]===lbSel))lbSel='tr-'+S.track;
- host.innerHTML=`<div class="chips lbsel">${opts.map(([k,n])=>`<button data-lb="${k}" class="${k===lbSel?'on':''}">${esc(n)}</button>`).join('')}</div><div id="lbBody"><p class="mu">Loading…</p></div>`;
- host.querySelector('.lbsel').onclick=e=>{const b=e.target.closest('button');if(!b)return;lbSel=b.dataset.lb;lbRender(host)};
- const v=await lbFetch(lbSel),b=host.querySelector('#lbBody');if(!b)return;
- const note=LB.mode==='srv'?'Everyone who plays on this website.':LB.mode==='db'?'Everyone signed in who opens this game in Claude.':'Online boards are not available here, so this shows your own record.';
- b.innerHTML=`<p class="mu">${note}${lbSel.startsWith('tr-')?' Race anyone’s ghost to see where they are faster.':''}</p>`+(v.top.length?`<table class="lbt"><thead><tr><th>#</th><th>Driver</th><th>${lbSel==='rt'?'Rating':'Lap'}</th><th></th></tr></thead><tbody>${v.top.map((e,i)=>lbRowHTML(e,i,lbSel)).join('')}${v.me&&!v.top.some(e=>e.me)?lbRowHTML(v.me,v.me.rank-1,lbSel):''}</tbody></table>`:'<p>No times yet. Be the first.</p>')}
+function lbRowHTML(e,i,k){const val=k==='rt'?rtPill(e.t,false,true):fmt(e.t);return`<tr class="${e.me?'me':''}"><td>${e.rank||i+1}</td><td>${esc(e.nm)}${e.ct?` <small class="mu">${esc(e.ct)}</small>`:''}${e.num?` <small class="mu">#${e.num|0}</small>`:''}${e.car&&k!=='rt'?`<br><small class="mu">${esc(e.car)}</small>`:''}</td><td><b>${val}</b></td><td>${e.g&&!e.me&&k.startsWith('tr-')?`<button class="ghb" data-gk="${esc(k)}" data-gid="${esc(e.id)}" data-gn="${esc(e.nm)}">Race ghost</button>`:''}</td></tr>`}
+let lbSel='rt';
+async function lbRender(el,key){const host=el||$('hubBody');key=key||'rt';host.dataset.k=key;
+ host.innerHTML=`<div id="lbBody"><p class="mu">Loading…</p></div>`;
+ const v=await lbFetch(key),b=host.querySelector('#lbBody');if(!b||host.dataset.k!==key)return;
+ const note=LB.mode==='srv'?'Everyone who plays on this website.':LB.mode==='db'?'Everyone signed in who opens this game in Claude.':'Online leaderboards are not available here, so this shows your own record.';
+ const intro=key==='rt'?'<p class="mu">Online rating goes up when you beat other players in online races. '+note+' For lap times, use the 🏆 Leaderboard button on each destination.</p>':'<p class="mu">Best lap of every driver here. '+note+' Race anyone’s ghost to see where they are faster.</p>';
+ b.innerHTML=intro+(v.top.length?`<table class="lbt"><thead><tr><th>#</th><th>Driver</th><th>${key==='rt'?'Rating':'Lap'}</th><th></th></tr></thead><tbody>${v.top.map((e,i)=>lbRowHTML(e,i,key)).join('')}${v.me&&!v.top.some(e=>e.me)?lbRowHTML(v.me,v.me.rank-1,key):''}</tbody></table>`:'<p>No times yet. Be the first.</p>')}
 async function lbMini(k,el){if(!el)return;el.innerHTML='<p class="mu">Loading leaderboard…</p>';const v=await lbFetch(k);if(!el.isConnected)return;
  el.innerHTML=v.top.length?`<table class="lbt sm"><tbody>${v.top.slice(0,5).map((e,i)=>lbRowHTML(e,i,k)).join('')}${v.me&&v.me.rank>5?lbRowHTML(v.me,v.me.rank-1,k):''}</tbody></table>`:'<p class="mu">No times this week yet.</p>'}
 async function raceGhost(k,id,nm){const g=await lbGhost(k,id);if(!g||g.length<30){$('hubBody').insertAdjacentHTML('afterbegin','<p class="note">That ghost could not be loaded. Try again in a moment.</p>');return}
@@ -3225,7 +3235,7 @@ const _setPause=setPause;
 setPause=function(on,by){_setPause(on,by);$('bPhoto').classList.toggle('hide',!!G.mp||!!G.replay);$('bSkip').classList.toggle('hide',!G.practice)};
 function streakPop(st){if(!st)return;const el=document.createElement('div');el.className='spop';el.innerHTML=`<b>🔥 Day ${st.n} streak</b><span>+${st.cr.toLocaleString()} credits · +${st.xp} XP${st.n%7===0?' · weekly bonus!':''}</span>${st.ach.length?`<small>Badge: ${esc(ACH.find(a=>a[0]===st.ach[0])[2])}</small>`:''}`;document.body.appendChild(el);setTimeout(()=>el.classList.add('out'),5200);setTimeout(()=>el.remove(),6000);renderMyCar();renderHubBar()}
 function xsInit(){if(S.ev==null)S.ev=0;if(![0,1,2].includes(S.quali))S.quali=1;XS={};
- garageWire();careerWire();menuWire();photoWire();hubWire();lobbyWire();chatWire();mpKindWire();specWire();roomWire();welcomeWire();rtWire();$('bResume').onclick=()=>togglePause();$('bPause').onclick=()=>togglePause();
+ garageWire();careerWire();menuWire();photoWire();hubWire();lobbyWire();chatWire();mpKindWire();specWire();roomWire();welcomeWire();rtWire();recWire();$('bResume').onclick=()=>togglePause();$('bPause').onclick=()=>togglePause();
  $('go').onclick=()=>startGame();
  const op=document.querySelector('#menu .tpane[data-p=opt]');if(op){op.classList.add('act');$('setBody').appendChild(op)}
  $('openSet').onclick=()=>$('setPg').classList.remove('hide');$('setX').onclick=()=>$('setPg').classList.add('hide');$('setPg').addEventListener('click',e=>{if(e.target.id==='setPg')$('setPg').classList.add('hide')});
@@ -3351,13 +3361,35 @@ function rtCard(){const el=$('mpRating');if(!el)return;const p=progGet(),r=p.rat
  el.style.setProperty('--tc',t[2]);
  el.innerHTML=`<div><small>YOUR ONLINE RATING</small><b>${Math.round(r)}</b><span>${prov?'Provisional · '+(3-(p.st.onl|0))+' more online race'+((3-(p.st.onl|0))===1?'':'s')+' to get ranked':t[1]+(nx?' · '+(nx[0]-Math.round(r))+' to '+nx[1]:'')}</span></div>
   <div class="rtr">${rtRank?`<b>#${rtRank.rank}</b><small>of ${rtRank.total}</small>`:'<small>Race online<br>to get ranked</small>'}<button data-rtlb>See the rankings</button></div>`}
-function rtOpenBoard(){lbSel='rt';openHub('lb')}
+function rtOpenBoard(){openHub('lb')}
 function rtWire(){
  const _rd=renderDriver;renderDriver=function(){_rd();const ch=$('drvChip'),sm=ch&&ch.querySelector('small');if(sm&&profile()){sm.title=sm.textContent;sm.innerHTML=rtPill(progGet().rating,rtProv())}};renderDriver();
  $('drvChip').addEventListener('click',e=>{if(e.target.closest('.rtp')){e.stopImmediatePropagation();e.preventDefault();rtOpenBoard()}},true);
  $('mpRating').addEventListener('click',e=>{if(e.target.closest('[data-rtlb]')){$('mp').classList.add('hide');$('menu').classList.remove('hide');rtOpenBoard()}});
  const _mo=mpOpen;mpOpen=async function(){rtCard();rtRankFetch();return _mo()};
  setInterval(()=>{if(!$('mp').classList.contains('hide'))rtCard()},3000)}
+
+/* ===================== DESTINATION ROWS: everyone's best laps ===================== */
+const REC={at:0,v:null,busy:null};
+async function lbRecords(force){if(REC.busy)return REC.busy;if(!force&&REC.v&&Date.now()-REC.at<30000)return REC.v;
+ REC.busy=(async()=>{await lbInit();const out={};
+  try{if(LB.mode==='srv'){const rs=await Promise.all(TRACKS.map((t,i)=>fetch('/api/lb?k=tr-'+i+'&n=3&id='+myPid(),{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null)));
+     rs.forEach((j,i)=>{if(j&&Array.isArray(j.top))out[i]={top:j.top.map(e=>({nm:String(e.nm||'Driver'),t:+e.t,me:e.id===myPid()})),me:j.me?{rank:j.me.rank,t:+j.me.t}:null,total:j.total|0}})}
+   else if(LB.mode==='db'){const snap=await LB.db.collection('lb').get();TRACKS.forEach((t,i)=>{const rows=[];snap.docs.forEach(s=>{const d=s.data()||{},v=d.tr&&d.tr[i];if(typeof v==='number'&&isFinite(v))rows.push({nm:String(d.nm||'Driver').slice(0,24),t:v,me:s.id===LB.uid})});
+     rows.sort((a,b)=>a.t-b.t);const mi=rows.findIndex(r=>r.me);out[i]={top:rows.slice(0,3),me:mi>=0?{rank:mi+1,t:rows[mi].t}:null,total:rows.length}})}}catch(e){console.warn('records',e)}
+  REC.v=out;REC.at=Date.now();REC.busy=null;trkDecorate();return out})();return REC.busy}
+function trkDecorate(){const recs=REC.v||{};document.querySelectorAll('#trkSel button').forEach(b=>{const i=+b.dataset.v,r=recs[i],pb=store.get('pb-'+i);let lines=[];
+  if(r&&r.top.length){lines=r.top.map((e,k)=>({k:k+1,nm:e.me?'You':e.nm,t:e.t,me:e.me}));
+   const mine=r.me||(pb&&!lines.some(l=>l.me)?{rank:null,t:pb}:null);if(mine&&!lines.some(l=>l.me)){if(lines.length>=3)lines.pop();lines.push({k:mine.rank?'#'+mine.rank:'–',nm:'You',t:mine.t,me:true})}}
+  else if(pb)lines=[{k:'',nm:'Your best',t:pb,me:true}];
+  let e=b.querySelector('em');if(!e){e=document.createElement('em');b.appendChild(e)}
+  e.title='See every time at '+TRACKS[i].name;e.dataset.lb=i;
+  const html=lines.map(l=>`<span class="ln${l.me?' me':''}${l.k===1?' p1':''}"><i>${l.k}</i><s>${esc(l.nm)}</s><u>${fmt(l.t)}</u></span>`).join('')+(lines.length?'':'<span class="none">No times yet</span>')+`<b class="tlb">🏆 Leaderboard${r&&r.total?' · '+r.total:''}</b>`;
+  if(e.dataset.h!==html){e.dataset.h=html;e.innerHTML=html}})}
+function openTrackBoard(i){const h=$('hub');h.classList.remove('hide');h.classList.add('trkb');$('hubTitle').textContent='Lap times · '+TRACKS[i].name;lbRender($('hubBody'),'tr-'+i)}
+function recWire(){$('trkSel').addEventListener('click',e=>{const em=e.target.closest('em[data-lb]');if(em){e.stopImmediatePropagation();e.preventDefault();openTrackBoard(+em.dataset.lb)}},true);
+ const tick=()=>{if(!$('menu').classList.contains('hide'))lbRecords()};setTimeout(tick,1500);setInterval(tick,30000);
+ const _ls=lbSubmit;lbSubmit=async function(...a){const r=await _ls(...a);REC.at=0;return r}}
 
 
 if(store.get('set')==null&&isTouch)S.gfx=0;
