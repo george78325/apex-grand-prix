@@ -164,7 +164,10 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <div id="mp" class="hide"><div class="pn">
  <h2>ONLINE</h2><div id="mpRating" class="rtcard"></div><p id="mpNote"></p><div id="mpStatus"></div>
  <label class="tn">Your driver name<input id="mpName" maxlength="16" autocomplete="off"></label>
- <div class="onlhd"><h3>Players online</h3><span id="mpOnlineN"></span></div><div id="mpOnline"><p class="mu">Looking for other players…</p></div>
+ <div class="onlhd"><h3>Friends</h3><span id="mpOnlineN"></span></div>
+ <div class="fadd"><input id="fcIn" maxlength="12" placeholder="Friend code, e.g. ZOOM42" autocomplete="off" aria-label="Friend code"><button id="fcGo">Add friend</button></div>
+ <p id="fcStat" class="fcstat">Agree a code with a friend and both type it here at the same time.</p>
+ <div id="mpOnline"><p class="mu">Looking for your friends…</p></div>
  <div id="mpJoinBox"><h3>Join a friend</h3><div class="mprow"><input id="mpCode" maxlength="6" placeholder="Room code" autocomplete="off"><button id="mpJoin">Join</button></div>
   <h3>Or host a race</h3><button id="mpCreate" class="big pri">Create a room</button></div>
  <div id="mpLobby" class="hide"><div class="code">Room code<b id="mpCodeShow"></b></div><p class="mu" id="mpSettings"></p>
@@ -508,6 +511,22 @@ body.spec #dash,body.spec #touch,body.spec #sessT{display:none!important}
 #crashBar button{min-height:42px;padding:0 18px;border-radius:10px;border:0;font-weight:900;font-size:15px;background:linear-gradient(90deg,#ff2bd6,#8a3bff);box-shadow:var(--glowM)}
 body.crashv #dash,body.crashv #touch{display:none!important}
 @media(max-width:520px){#crashBar span{display:none}}
+/* mode info buttons */
+.modes button{position:relative}
+.minfo{position:absolute;right:8px;bottom:8px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:italic 900 14px/1 Georgia,serif;color:var(--cyan);border:1.5px solid var(--cyan);background:rgba(0,229,255,.08);box-shadow:0 0 8px rgba(0,229,255,.35);cursor:pointer;z-index:2}
+.minfo:hover,.minfo:focus-visible{background:var(--cyan);color:#0b0a12;outline:none}
+.modes button.on .minfo{right:8px}
+#modeInfo{z-index:75}#modeInfo .card{position:relative;width:min(520px,94vw);text-align:left}
+#modeInfo .x{position:absolute;right:14px;top:12px;width:38px;height:38px;border-radius:50%;border:0;background:#262833;font-size:16px}
+#miSub{color:var(--cyan);font-weight:800;margin:-4px 0 10px}#miBody{font-size:16px;line-height:1.5;color:#e2e4ea}
+#miList{margin:12px 0 16px;padding-left:20px;color:#cfd2da;line-height:1.6}
+#miGo{width:100%;min-height:50px;border:0;border-radius:12px;font:italic 900 20px/1 "Titillium Web",sans-serif;background:linear-gradient(90deg,#ff2bd6,#8a3bff);box-shadow:0 0 18px rgba(255,43,214,.5)}
+/* friends */
+.fadd{display:flex;gap:8px;margin:6px 0}.fadd input{flex:1;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid #2a2440;background:#100e1a;color:#fff;font-size:16px;letter-spacing:.08em;text-transform:uppercase}
+.fadd button{min-height:44px;padding:0 16px;border-radius:10px;border:0;font-weight:800;background:linear-gradient(90deg,#ff2bd6,#8a3bff);box-shadow:var(--glowM)}
+.fcstat{font-size:13px;margin:2px 0 8px;color:var(--muted)}.fcstat.wait{color:var(--cyan)}.fcstat.good{color:var(--green);font-weight:800}.fcstat.bad{color:#ff6b7a}
+.onl.off{opacity:.55}.onl.off .lv{background:#2a2440}.onl small.st.off{color:var(--muted)}
+.onl button.sm{min-height:30px;padding:0 9px;background:#262833;box-shadow:none;font-size:12px}.onl button.warn{background:#5a1a24;color:#ffb3bd}
 
 #menu .pn{display:flex;flex-direction:column;width:min(520px,100%);padding:0;overflow:hidden;background:linear-gradient(90deg,rgba(9,9,13,.97) 72%,rgba(9,9,13,.84))}
 .mtop{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:22px 24px 14px}
@@ -773,6 +792,7 @@ body.intro #lights,body.intro #msg{display:none}
 </div></div>
 <div id="setPg" class="ov hide"><div class="card"><button class="x" id="setX" aria-label="Close">✕</button><h2>Settings</h2><div id="setBody"></div><button id="wcAgain" class="linkbtn">About the game</button></div></div>
 <div id="specBar" class="hide"><b>👁 SPECTATING</b><button data-sp="-1" aria-label="Previous driver">◀</button><select id="specSel" aria-label="Driver to watch"></select><button data-sp="1" aria-label="Next driver">▶</button><span id="specInfo"></span><button id="specRes">Results</button></div>
+<div id="modeInfo" class="ov hide"><div class="card"><button class="x" id="miX" aria-label="Close">✕</button><h2 id="miTitle"></h2><p id="miSub"></p><p id="miBody"></p><ul id="miList"></ul><button id="miGo"></button></div></div>
 <div id="crashBar" class="hide"><b>RETIRED</b><span>Too much damage to continue</span><button id="crashSkip">Skip ▸</button></div>
 <div id="offHint"><kbd>R</kbd> to respawn on track<small>Or tap here</small></div>
 <div id="chatHud" class="hide"><div id="chatFeed"></div><div id="chatBar" class="hide"><input id="chatIn" maxlength="120" placeholder="Message everyone · Enter to send · Esc to close" autocomplete="off"></div><button id="chatBtn">💬 Chat (T)</button></div>
@@ -2546,7 +2566,7 @@ function mpHostPeer(){const ps=MP.room.peers().filter(x=>x.p&&x.p.host);ps.sort(
 function mpStatus(t,bad){const el=$('mpStatus');el.textContent=t;el.className=bad?'bad':''}
 async function mpOpen(){$('menu').classList.add('hide');$('mp').classList.remove('hide');$('mpName').value=mpName();mpRender();
  mpStatus('Checking for multiplayer…');const k=await NET.detect();
- $('mpNote').textContent=k==='room'?'Online play on this Claude page works for people who are signed in to Claude and invited to this page from its Share menu. Invite anyone in the list below, or send a friend a room code.':k==='ws'?'Invite anyone in the list below. Friends who are not on yet can open this website and type your room code.':'Multiplayer needs the Claude page or your own website with its server. It does not work from a downloaded file.';
+ $('mpNote').textContent=k==='room'?'Online play on this Claude page works for people who are signed in to Claude and invited to this page from its Share menu. Add friends below to see when they are on and invite them, or send someone a room code.':k==='ws'?'Add friends below to see when they are on and invite them. Anyone else can join with your room code.':'Multiplayer needs the Claude page or your own website with its server. It does not work from a downloaded file.';
  if(k==='none'){mpStatus('Multiplayer is not available here',true);$('mpJoinBox').classList.add('hide')}else{mpStatus(MP.room?'Connected':'Ready');if(!MP.room)$('mpJoinBox').classList.remove('hide')}}
 function mpClose(){$('mp').classList.add('hide');$('menu').classList.remove('hide');renderMenu()}
 async function mpEnter(code,host){code=String(code||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,6);if(code.length<3){mpStatus('Room codes have at least 3 letters or numbers',true);return}
@@ -3210,18 +3230,20 @@ const LOB={r:null,joining:false,pubJ:'',inv:[],seen:new Map(),open:new Set(),ui:
 async function lobbyJoin(){if(LOB.r||LOB.joining)return;LOB.joining=true;try{const k=await NET.detect();if(k!=='none'){LOB.r=await NET.join('lobby-main');lobbyPub(true)}}catch(e){LOB.r=null}LOB.joining=false}
 function lobbyStatus(){if(G.mp)return'racing';if(MP.room)return'room';if(G.mode&&G.mode!=='demo')return'playing';return'menu'}
 function lobbyPub(force){if(!LOB.r)return;const pf=profile(),now=Date.now();LOB.inv=LOB.inv.filter(i=>now-i.at<60000);
- const p={v:1,nm:mpName(),ct:pf?pf.country:'',n:NUMS.You|0,c:TEAMS[PT].c,a:TEAMS[PT].a,lv:progGet().lvl,rt:Math.round(progGet().rating||1000),rp:rtProv()?1:0,s:lobbyStatus(),code:MP.room&&!G.mp?MP.code:null,inv:LOB.inv.map(i=>({to:i.to,code:i.code,id:i.id}))};
+ const p={v:1,nm:mpName(),ct:pf?pf.country:'',n:NUMS.You|0,c:TEAMS[PT].c,a:TEAMS[PT].a,lv:progGet().lvl,rt:Math.round(progGet().rating||1000),rp:rtProv()?1:0,pid:myPid(),fc:frCodeActive(),s:lobbyStatus(),code:MP.room&&!G.mp?MP.code:null,inv:LOB.inv.map(i=>({to:i.to,code:i.code,id:i.id}))};
  const j=JSON.stringify(p);if(!force&&j===LOB.pubJ)return;LOB.pubJ=j;LOB.r.presence(p)}
 function lobbyPeers(){if(!LOB.r)return[];const me=LOB.r.myId();return LOB.r.peers().filter(x=>x.p&&x.p.v&&x.peer!==me&&!x.me)}
 const ST_TXT={menu:'In the menu',playing:'Playing solo',room:'In an online room',racing:'Racing online'};
-function onlineRender(){const el=$('mpOnline');if(!el)return;const ps=lobbyPeers();
- $('mpOnlineN').textContent=LOB.r?ps.length+' online':'connecting…';
- if(!LOB.r){el.dataset.h='';el.innerHTML='<p class="mu">Looking for other players…</p>';return}
- if(!ps.length){el.dataset.h='';el.innerHTML='<p class="mu">Nobody else is online right now. When friends open the game, they appear here and you can invite them.</p>';return}
- ps.sort((a,b)=>(a.p.s==='racing')-(b.p.s==='racing')||String(a.p.nm).localeCompare(String(b.p.nm)));
- const html=ps.slice(0,60).map(x=>{const p=x.p,inv=LOB.inv.some(i=>i.to===x.peer),canJoin=p.s==='room'&&p.code&&/^[a-z0-9]{3,6}$/.test(p.code)&&p.code!==MP.code;
-  return`<div class="onl"><span class="lv" style="background:${hex(+p.c||0x888888)}"><i style="background:${hex(+p.a||0xffffff)}"></i></span><div><b>${esc(String(p.nm||'Driver').slice(0,16))}</b> <small class="mu">${esc(String(p.ct||'').slice(0,3))} · Lv ${(+p.lv|0)||1}</small> ${rtPill(clamp(+p.rt||1000,100,4000),!!p.rp)}<small class="st ${esc(p.s||'')}">● ${ST_TXT[p.s]||'Online'}</small></div>
-  <span class="oa">${canJoin?`<button data-ojoin="${esc(p.code)}">Join</button>`:''}${p.s==='racing'?'':`<button data-oinv="${esc(x.peer)}" class="${inv?'done':''}">${inv?'Invited ✓':'Invite'}</button>`}</span></div>`}).join('');if(el.dataset.h!==html){el.dataset.h=html;el.innerHTML=html}}
+function onlineRender(){const el=$('mpOnline');if(!el)return;const fr=friendsGet(),ps=lobbyPeers(),byPid=new Map();
+ for(const x of ps){const pid=String(x.p.pid||'');if(fr.some(f=>f.pid===pid))byPid.set(pid,x)}
+ $('mpOnlineN').textContent=LOB.r?byPid.size+' of '+fr.length+' online':'connecting…';
+ if(!fr.length){el.dataset.h='';el.innerHTML='<p class="mu">No friends yet. Pick a secret word with a friend, like ZOOM42, and both type it in the box above at the same time.</p>';return}
+ const rows=fr.slice().sort((a,b)=>(!byPid.has(a.pid))-(!byPid.has(b.pid))||String(a.nm).localeCompare(String(b.nm))).map(f=>{const x=byPid.get(f.pid);
+  if(!x)return`<div class="onl off"><span class="lv"></span><div><b>${esc(String(f.nm).slice(0,16))}</b> <small class="mu">${esc(String(f.ct||'').slice(0,3))}</small><small class="st off">● Offline</small></div><span class="oa"><button data-frdel="${esc(f.pid)}" class="sm" title="Remove friend">✕</button></span></div>`;
+  const p=x.p,inv=LOB.inv.some(i=>i.to===x.peer),canJoin=p.s==='room'&&p.code&&/^[a-z0-9]{3,6}$/.test(p.code)&&p.code!==MP.code;
+  return`<div class="onl"><span class="lv" style="background:${hex(+p.c||0x888888)}"><i style="background:${hex(+p.a||0xffffff)}"></i></span><div><b>${esc(String(p.nm||f.nm||'Driver').slice(0,16))}</b> <small class="mu">${esc(String(p.ct||'').slice(0,3))} · Lv ${(+p.lv|0)||1}</small> ${rtPill(clamp(+p.rt||1000,100,4000),!!p.rp)}<small class="st ${esc(p.s||'')}">● ${ST_TXT[p.s]||'Online'}</small></div>
+  <span class="oa">${canJoin?`<button data-ojoin="${esc(p.code)}">Join</button>`:''}${p.s==='racing'?'':`<button data-oinv="${esc(x.peer)}" class="${inv?'done':''}">${inv?'Invited ✓':'Invite'}</button>`}</span></div>`}).join('');
+ if(el.dataset.h!==rows){el.dataset.h=rows;el.innerHTML=rows}}
 async function invitePeer(peer){if(!LOB.r)return;if(!MP.room){const code=Math.random().toString(36).replace(/[^a-z0-9]/g,'').slice(2,7)||'race1';await mpEnter(code,true);if(!MP.room)return}
  LOB.inv=LOB.inv.filter(i=>i.to!==peer);LOB.inv.push({to:peer,code:MP.code,id:Math.random().toString(36).slice(2,8),at:Date.now()});if(LOB.inv.length>8)LOB.inv.shift();lobbyPub();onlineRender();au.init&&au.click&&au.click()}
 async function acceptInvite(code){document.querySelectorAll('.invpop').forEach(e=>e.remove());if(G.mode!=='demo'&&!G.mp)toMenu();if(G.mp)return;
@@ -3230,12 +3252,13 @@ function invitePop(from,code,key){if(document.querySelector('.invpop[data-k="'+k
  el.innerHTML=`<b>🏁 ${esc(String(from).slice(0,16))} invited you to race</b><span>${G.mode!=='demo'&&!G.mp?'Joining leaves the session you are in.':'Room '+esc(code.toUpperCase())}</span><div><button class="pri" data-acc>Join</button><button data-no>Not now</button></div>`;
  el.querySelector('[data-acc]').onclick=()=>acceptInvite(code);el.querySelector('[data-no]').onclick=()=>el.remove();document.body.appendChild(el);setTimeout(()=>el.remove(),45000);try{au.init();au.click()}catch(e){}}
 function lobbyTick(){if(!LOB.r)return;lobbyPub();const me=LOB.r.myId(),now=Date.now();
- for(const x of lobbyPeers()){const inv=Array.isArray(x.p.inv)?x.p.inv:[];for(const i of inv){if(!i||i.to!==me||!/^[a-z0-9]{3,6}$/.test(String(i.code)))continue;const key=x.peer+':'+String(i.id).slice(0,8);
+ frMatch();for(const x of lobbyPeers()){if(!isFriend(x.p.pid))continue;const inv=Array.isArray(x.p.inv)?x.p.inv:[];for(const i of inv){if(!i||i.to!==me||!/^[a-z0-9]{3,6}$/.test(String(i.code)))continue;const key=x.peer+':'+String(i.id).slice(0,8);
    if(!LOB.seen.has(key)){LOB.seen.set(key,now);if(!G.mp&&MP.code!==i.code)invitePop(x.p.nm||'A friend',i.code,key)}}}
  for(const [k,t] of LOB.seen)if(now-t>180000)LOB.seen.delete(k);
- const n=lobbyPeers().length,b=$('mpOpen');if(b){const t='● Online'+(n?' · '+n:'');if(b.textContent!==t)b.textContent=t}
+ const n=lobbyPeers().filter(x=>isFriend(x.p.pid)).length,b=$('mpOpen');if(b){const t='● Online'+(n?' · '+n:'');if(b.textContent!==t)b.textContent=t}
  if(!$('mp').classList.contains('hide'))onlineRender()}
-function lobbyWire(){$('mpOnline').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.oinv)invitePeer(b.dataset.oinv);else if(b.dataset.ojoin)acceptInvite(b.dataset.ojoin)});
+function lobbyWire(){$('mpOnline').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.oinv)invitePeer(b.dataset.oinv);else if(b.dataset.ojoin)acceptInvite(b.dataset.ojoin);else if(b.dataset.frdel){if(b.dataset.sure){friendRemove(b.dataset.frdel)}else{b.dataset.sure=1;b.textContent='Remove?';b.classList.add('warn');setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='✕';b.classList.remove('warn')}},3000)}}});
+ frWire();
  setInterval(lobbyTick,1500);
  const go=()=>{if(!$('menu').classList.contains('hide')){lobbyJoin();return true}};const iv=setInterval(()=>{if(go())clearInterval(iv)},1000)}
 
@@ -3262,7 +3285,7 @@ const _setPause=setPause;
 setPause=function(on,by){_setPause(on,by);$('bPhoto').classList.toggle('hide',!!G.mp||!!G.replay);$('bSkip').classList.toggle('hide',!G.practice)};
 function streakPop(st){if(!st)return;const el=document.createElement('div');el.className='spop';el.innerHTML=`<b>🔥 Day ${st.n} streak</b><span>+${st.cr.toLocaleString()} credits · +${st.xp} XP${st.n%7===0?' · weekly bonus!':''}</span>${st.ach.length?`<small>Badge: ${esc(ACH.find(a=>a[0]===st.ach[0])[2])}</small>`:''}`;document.body.appendChild(el);setTimeout(()=>el.classList.add('out'),5200);setTimeout(()=>el.remove(),6000);renderMyCar();renderHubBar()}
 function xsInit(){if(S.ev==null)S.ev=0;if(![0,1,2].includes(S.quali))S.quali=1;XS={};
- garageWire();careerWire();menuWire();photoWire();hubWire();lobbyWire();chatWire();mpKindWire();specWire();roomWire();welcomeWire();rtWire();recWire();crashWire();$('bResume').onclick=()=>togglePause();$('bPause').onclick=()=>togglePause();
+ garageWire();careerWire();menuWire();photoWire();hubWire();lobbyWire();chatWire();mpKindWire();specWire();roomWire();welcomeWire();rtWire();recWire();crashWire();modeInfoWire();$('bResume').onclick=()=>togglePause();$('bPause').onclick=()=>togglePause();
  $('go').onclick=()=>startGame();
  const op=document.querySelector('#menu .tpane[data-p=opt]');if(op){op.classList.add('act');$('setBody').appendChild(op)}
  $('openSet').onclick=()=>$('setPg').classList.remove('hide');$('setX').onclick=()=>$('setPg').classList.add('hide');$('setPg').addEventListener('click',e=>{if(e.target.id==='setPg')$('setPg').classList.add('hide')});
@@ -3432,6 +3455,48 @@ const _cam2=camera;camera=function(dt){if(G.crashView&&!G.replay&&!G.photo&&P&&P
 const _step2=step;step=function(dt){_step2(dt);crashViewTick(dt)};
 function crashWire(){$('crashSkip').onclick=crashViewEnd;
  addEventListener('keydown',e=>{if(!G.crashView||G.paused)return;const tg=e.target&&e.target.tagName;if(/^(INPUT|SELECT|TEXTAREA)$/.test(tg))return;if(['Space','Enter','NumpadEnter'].includes(e.code)){e.preventDefault();e.stopImmediatePropagation();crashViewEnd()}},true)}
+
+/* ===================== FRIENDS (by matching a shared friend code) ===================== */
+// Two players type the same code at the same time. Each shares a scrambled version of it in the lobby;
+// when the codes match, both games add each other as friends. Friends are kept on this device.
+const FR={code:null,raw:'',until:0,added:new Set()};
+function friendsGet(){const f=store.get('friends');return Array.isArray(f)?f.filter(x=>x&&typeof x.pid==='string'):[]}
+function friendsSet(f){store.set('friends',f.slice(0,100))}
+function isFriend(pid){pid=String(pid||'');return !!pid&&friendsGet().some(f=>f.pid===pid)}
+function friendRemove(pid){friendsSet(friendsGet().filter(f=>f.pid!==pid));onlineRender();lobbyTick()}
+function frCodeActive(){if(FR.code&&Date.now()<FR.until)return FR.code;if(FR.code){FR.code=null;frStatus('That code ran out. Try again when your friend is ready.','')}return null}
+function frStatus(t,cls){const el=$('fcStat');if(el){el.textContent=t;el.className='fcstat '+(cls||'')}}
+function frStart(){const raw=String($('fcIn').value||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
+ if(raw.length<4){frStatus('Use at least 4 letters or numbers, like ZOOM42.','bad');return}
+ if(!LOB.r){frStatus('Still connecting to the online lobby. Try again in a moment.','bad');lobbyJoin();return}
+ FR.raw=raw;FR.code='f'+hashStr('apexgp-friend:'+raw).toString(36);FR.until=Date.now()+120000;FR.added.clear();
+ frStatus('Waiting for your friend to type '+raw+'… (2 minutes)','wait');lobbyPub(true);frMatch()}
+function frMatch(){const code=frCodeActive();if(!code||!LOB.r)return;const fr=friendsGet();let got=[];
+ for(const x of lobbyPeers()){const p=x.p,pid=String(p.pid||'');if(p.fc!==code||!/^[a-z0-9]{6,40}$/.test(pid)||pid===myPid()||FR.added.has(pid))continue;
+  FR.added.add(pid);const nm=String(p.nm||'Driver').slice(0,16),ct=String(p.ct||'').slice(0,3),i=fr.findIndex(f=>f.pid===pid);
+  if(i>=0)fr[i]=Object.assign(fr[i],{nm,ct});else{fr.push({pid,nm,ct,at:Date.now()});got.push(nm)}}
+ if(FR.added.size){friendsSet(fr);onlineRender()}
+ if(got.length){frStatus('🎉 You and '+got.join(', ')+' are now friends!','good');toast('NEW FRIEND',got.join(', '),2.2);try{au.init();au.click()}catch(e){}}}
+// keep friends' names up to date when they change them
+function frRefresh(){const fr=friendsGet();let ch=false;for(const x of lobbyPeers()){const f=fr.find(f=>f.pid===String(x.p.pid||''));if(f){const nm=String(x.p.nm||f.nm).slice(0,16);if(nm!==f.nm){f.nm=nm;ch=true}}}if(ch)friendsSet(fr)}
+function frWire(){$('fcGo').onclick=frStart;$('fcIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();frStart()}});setInterval(frRefresh,5000)}
+
+/* ===================== WHAT EACH MODE IS (the ⓘ buttons) ===================== */
+const MODEINFO={
+ race:['Grand prix','One race, your way','Pick a destination and race 14 AI drivers. Choose the laps, the difficulty, and whether to do qualifying or a full race weekend first.',['Best for a quick race','Earns credits and XP','Finishing places count towards daily challenges']],
+ champ:['Championship','A full 9-round season','Race every destination in turn. You score points for finishing in the top ten, and the driver with the most points after the last round is champion. Your season saves, so you can stop and carry on later.',['Points: 25, 18, 15, 12, 10, 8, 6, 4, 2, 1','Team standings too','Win it for the Champion badge']],
+ tt:['Time trial','Just you and the clock','No other cars. Drive as many laps as you like to set your fastest time. A see-through ghost of your best lap drives with you so you can see where you are losing time.',['Your best lap goes on that destination’s leaderboard','Race other players’ ghosts from the leaderboards','Always dry, so times are fair']],
+ career:['Career','From the back to the title','Sign for one of the slowest teams and race full seasons. Beat your teammate and build your reputation, and faster teams will send you offers. You earn a salary every race.',['Multi-season story','Contracts and team offers','Your progress saves automatically']],
+ event:['Events','Races with a twist','Special races with their own rules: Reverse grid (fastest cars start at the back), Elimination (the last three are knocked out every lap), Wet race (rain from the start) and One-lap sprint.',['Each event tracks your best result','Bonus XP for winning','Win them all for a badge']],
+ weekly:['Weekly event','Same challenge for everyone','Every week there is one destination, one time of day and one car, the same for all players. Set your best lap to win bronze, silver or gold and climb the weekly leaderboard.',['Everyone drives the same car, so it is all about skill','Medals pay up to 7,000 credits','A new challenge every Monday']]};
+function modeInfoOpen(m){const d=MODEINFO[m];if(!d)return;$('miTitle').textContent=d[0];$('miSub').textContent=d[1];$('miBody').textContent=d[2];
+ $('miList').innerHTML=d[3].map(x=>`<li>${esc(x)}</li>`).join('');$('miGo').dataset.m=m;$('miGo').textContent='Choose '+d[0];$('modeInfo').classList.remove('hide')}
+function modeInfoWire(){document.querySelectorAll('#modeSel button').forEach(b=>{if(!b.querySelector('.minfo'))b.insertAdjacentHTML('beforeend',`<span class="minfo" role="button" tabindex="0" aria-label="What is ${esc(b.querySelector('b').textContent)}?" data-mi="${b.dataset.v}">i</span>`)});
+ $('modeSel').addEventListener('click',e=>{const i=e.target.closest('.minfo');if(i){e.stopImmediatePropagation();e.preventDefault();modeInfoOpen(i.dataset.mi)}},true);
+ $('modeSel').addEventListener('keydown',e=>{const i=e.target.closest('.minfo');if(i&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopImmediatePropagation();modeInfoOpen(i.dataset.mi)}},true);
+ $('miX').onclick=()=>$('modeInfo').classList.add('hide');$('modeInfo').addEventListener('click',e=>{if(e.target.id==='modeInfo')$('modeInfo').classList.add('hide')});
+ $('miGo').onclick=()=>{$('modeInfo').classList.add('hide');const b=document.querySelector('#modeSel button[data-v="'+$('miGo').dataset.m+'"]');if(b)b.click()};
+ addEventListener('keydown',e=>{if(e.code==='Escape'&&!$('modeInfo').classList.contains('hide')){$('modeInfo').classList.add('hide');e.stopImmediatePropagation()}},true)}
 
 
 if(store.get('set')==null&&isTouch)S.gfx=0;
