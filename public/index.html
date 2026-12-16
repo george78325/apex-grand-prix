@@ -173,6 +173,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
  <div class="fadd"><input id="fcIn" maxlength="12" placeholder="Type your shared code, e.g. ZOOM42" autocomplete="off" aria-label="Friend code"><button id="fcGo">Add friend</button></div>
  <p id="fcStat" class="fcstat">Only people you’ve added as friends show up here.</p>
  <div id="mpOnline"><p class="mu">Looking for your friends…</p></div>
+ <div id="frRecentWrap" class="hide"><h3>Recently played with</h3><p class="mu sm">Raced with someone you liked? Send them a friend request, and they can accept it next time they are online.</p><div id="frRecent"></div></div>
  <div id="mpJoinBox"><h3>Join a friend</h3><div class="mprow"><input id="mpCode" maxlength="6" placeholder="Room code" autocomplete="off"><button id="mpJoin">Join</button></div>
   <h3>Or host a race</h3><button id="mpCreate" class="big pri">Create a room</button></div>
  <div id="mpLobby" class="hide"><div class="code">Room code<b id="mpCodeShow"></b></div><p class="mu" id="mpSettings"></p>
@@ -538,6 +539,7 @@ body.crashv #dash,body.crashv #touch{display:none!important}
 .fchow summary::after{content:' ▾';color:var(--muted)}.fchow[open] summary::after{content:' ▴'}
 .fchow ol{margin:8px 0 6px;padding-left:20px;line-height:1.5;font-size:14px;color:#dfe2ea}.fchow li{margin:3px 0}.fchow p{margin:0;font-size:13px;color:var(--muted)}
 .modes button b{padding-right:26px}
+#frRecent{display:grid;gap:6px;max-height:240px;overflow-y:auto}.mu.sm{font-size:13px;margin:0 0 6px}
 
 #menu .pn{display:flex;flex-direction:column;width:min(520px,100%);padding:0;overflow:hidden;background:linear-gradient(90deg,rgba(9,9,13,.97) 72%,rgba(9,9,13,.84))}
 .mtop{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:22px 24px 14px}
@@ -3240,7 +3242,7 @@ const LOB={r:null,joining:false,pubJ:'',inv:[],seen:new Map(),open:new Set(),ui:
 async function lobbyJoin(){if(LOB.r||LOB.joining)return;LOB.joining=true;try{const k=await NET.detect();if(k!=='none'){LOB.r=await NET.join('lobby-main');lobbyPub(true)}}catch(e){LOB.r=null}LOB.joining=false}
 function lobbyStatus(){if(G.mp)return'racing';if(MP.room)return'room';if(G.mode&&G.mode!=='demo')return'playing';return'menu'}
 function lobbyPub(force){if(!LOB.r)return;const pf=profile(),now=Date.now();LOB.inv=LOB.inv.filter(i=>now-i.at<60000);
- const p={v:1,nm:mpName(),ct:pf?pf.country:'',n:NUMS.You|0,c:TEAMS[PT].c,a:TEAMS[PT].a,lv:progGet().lvl,rt:Math.round(progGet().rating||1000),rp:rtProv()?1:0,pid:myPid(),fc:frCodeActive(),s:lobbyStatus(),code:MP.room?MP.code:null,inv:LOB.inv.map(i=>({to:i.to,code:i.code,id:i.id}))};
+ const p={v:1,nm:mpName(),ct:pf?pf.country:'',n:NUMS.You|0,c:TEAMS[PT].c,a:TEAMS[PT].a,lv:progGet().lvl,rt:Math.round(progGet().rating||1000),rp:rtProv()?1:0,pid:myPid(),fc:frCodeActive(),fr:frOutGet().map(x=>x.pid).slice(-10),fok:frOkGet().map(x=>x.pid).slice(-10),s:lobbyStatus(),code:MP.room?MP.code:null,inv:LOB.inv.map(i=>({to:i.to,code:i.code,id:i.id}))};
  const j=JSON.stringify(p);if(!force&&j===LOB.pubJ)return;LOB.pubJ=j;LOB.r.presence(p)}
 function lobbyPeers(){if(!LOB.r)return[];const me=LOB.r.myId();return LOB.r.peers().filter(x=>x.p&&x.p.v&&x.peer!==me&&!x.me)}
 const ST_TXT={menu:'In the menu',playing:'Playing solo',room:'In an online room',racing:'Racing online'};
@@ -3270,7 +3272,7 @@ function lobbyTick(){if(!LOB.r)return;lobbyPub();const me=LOB.r.myId(),now=Date.
 function lobbyWire(){$('mpOnline').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.oinv)invitePeer(b.dataset.oinv);else if(b.dataset.ojoin)acceptInvite(b.dataset.ojoin);else if(b.dataset.frdel){if(b.dataset.sure){friendRemove(b.dataset.frdel)}else{b.dataset.sure=1;b.textContent='Remove?';b.classList.add('warn');setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='✕';b.classList.remove('warn')}},3000)}}});
  frWire();
  setInterval(lobbyTick,1500);
- const go=()=>{if(!$('menu').classList.contains('hide')){lobbyJoin();return true}};const iv=setInterval(()=>{if(go())clearInterval(iv)},1000)}
+ const go=()=>{const past=!$('menu').classList.contains('hide')||!$('mp').classList.contains('hide')||(G.mode&&G.mode!=='demo');if(past)lobbyJoin();return !!LOB.r};const iv=setInterval(()=>{if(go())clearInterval(iv)},1000)}
 
 /* ===================== WIRING: hub, pause menu, session label, driver card ===================== */
 function xsStartTrack(){if(S.track>=TRACKS.length)S.track=0;try{if(S.mode==='weekly')return weeklyDef().tr;if(S.mode==='career'){const c=careerGet();if(c)return c.cal[c.round%NR]}}catch(e){}return S.track}
@@ -3295,7 +3297,7 @@ const _setPause=setPause;
 setPause=function(on,by){_setPause(on,by);$('bPhoto').classList.toggle('hide',!!G.mp||!!G.replay);$('bSkip').classList.toggle('hide',!G.practice)};
 function streakPop(st){if(!st)return;const el=document.createElement('div');el.className='spop';el.innerHTML=`<b>🔥 Day ${st.n} streak</b><span>+${st.cr.toLocaleString()} credits · +${st.xp} XP${st.n%7===0?' · weekly bonus!':''}</span>${st.ach.length?`<small>Badge: ${esc(ACH.find(a=>a[0]===st.ach[0])[2])}</small>`:''}`;document.body.appendChild(el);setTimeout(()=>el.classList.add('out'),5200);setTimeout(()=>el.remove(),6000);renderMyCar();renderHubBar()}
 function xsInit(){if(S.ev==null)S.ev=0;if(S.mode==='champ'||!['race','tt','career','event','weekly'].includes(S.mode))S.mode='race';if(![0,1,2].includes(S.quali))S.quali=1;XS={};
- garageWire();careerWire();menuWire();photoWire();hubWire();lobbyWire();chatWire();mpKindWire();specWire();roomWire();welcomeWire();rtWire();recWire();crashWire();modeInfoWire();mpSpecWire();$('bResume').onclick=()=>togglePause();$('bPause').onclick=()=>togglePause();
+ garageWire();careerWire();menuWire();photoWire();hubWire();lobbyWire();chatWire();mpKindWire();specWire();roomWire();welcomeWire();rtWire();recWire();crashWire();modeInfoWire();mpSpecWire();recentWire();$('bResume').onclick=()=>togglePause();$('bPause').onclick=()=>togglePause();
  $('go').onclick=()=>startGame();
  const op=document.querySelector('#menu .tpane[data-p=opt]');if(op){op.classList.add('act');$('setBody').appendChild(op)}
  $('openSet').onclick=()=>$('setPg').classList.remove('hide');$('setX').onclick=()=>$('setPg').classList.add('hide');$('setPg').addEventListener('click',e=>{if(e.target.id==='setPg')$('setPg').classList.add('hide')});
@@ -3533,6 +3535,41 @@ function mpPrepScreen(){try{if(G.photo)photoOff()}catch(e){}try{if(G.replay)repl
  document.body.classList.remove('photo','crashv','spec');G.paused=false;G.crashView=null;G.specC=null;if(!G.spectator)G.specMode=false;XS={};
  const ae=document.activeElement;if(ae&&ae.blur&&ae!==document.body)ae.blur()}
 const _mpRaceP=mpRace;mpRace=function(race){mpPrepScreen();_mpRaceP(race)};
+
+/* ===================== RECENTLY PLAYED WITH + FRIEND REQUESTS ===================== */
+// Everyone you share an online room with is remembered (up to 20). Press Add to send them a friend request;
+// they get a pop-up to accept. Requests and answers travel in the shared "who's online" lobby state.
+const _mpPubF=mpPub;mpPub=function(o){if(o&&'nm' in o)o=Object.assign({},o,{pid:myPid()});return _mpPubF(o)};
+const RQ={seen:new Set()};
+const recentGet=()=>{const r=store.get('recent');return Array.isArray(r)?r.filter(x=>x&&typeof x.pid==='string'):[]};
+const frOutGet=()=>{const r=store.get('frout');return Array.isArray(r)?r.filter(x=>x&&Date.now()-x.at<7*864e5):[]};
+const frOkGet=()=>{const r=store.get('frok');return Array.isArray(r)?r.filter(x=>x&&Date.now()-x.at<7*864e5):[]};
+const okPid=p=>/^[a-z0-9]{6,40}$/.test(String(p||''));
+function recentTrack(){if(!MP.room)return;const me=myPid(),r=recentGet();let ch=false;
+ for(const x of MP.room.peers()){if(x.me||!x.p)continue;const pid=String(x.p.pid||'');if(!okPid(pid)||pid===me)continue;
+  const nm=String(x.p.nm||'Driver').slice(0,16),ct=String(x.p.ct||'').slice(0,3),i=r.findIndex(e=>e.pid===pid);
+  if(i>=0){if(Date.now()-r[i].at>60000||r[i].nm!==nm){r[i]=Object.assign(r[i],{nm,ct,at:Date.now()});ch=true}}else{r.unshift({pid,nm,ct,at:Date.now()});ch=true}}
+ if(ch){r.sort((a,b)=>b.at-a.at);store.set('recent',r.slice(0,20));recentRender()}}
+function frRequest(pid){const e=recentGet().find(x=>x.pid===pid);if(!e||isFriend(pid))return;const o=frOutGet().filter(x=>x.pid!==pid);o.push({pid,nm:e.nm,at:Date.now()});store.set('frout',o.slice(-20));lobbyPub(true);recentRender();toast('FRIEND REQUEST SENT',e.nm+' will see it next time they are online',2)}
+function frAddPid(pid,nm,ct){const fr=friendsGet();if(!fr.some(f=>f.pid===pid)){fr.push({pid,nm:String(nm||'Driver').slice(0,16),ct:String(ct||'').slice(0,3),at:Date.now()});friendsSet(fr)}
+ store.set('frout',frOutGet().filter(x=>x.pid!==pid));onlineRender();recentRender()}
+function frAccept(pid,nm,ct){frAddPid(pid,nm,ct);const ok=frOkGet().filter(x=>x.pid!==pid);ok.push({pid,at:Date.now()});store.set('frok',ok.slice(-30));lobbyPub(true);toast('NEW FRIEND',String(nm||'Driver').slice(0,16),2)}
+function frRequestPop(x){const key='fr:'+x.p.pid;if(RQ.seen.has(key)||document.querySelector('.invpop[data-k="'+key+'"]'))return;RQ.seen.add(key);
+ const el=document.createElement('div');el.className='invpop';el.dataset.k=key;const nm=String(x.p.nm||'Driver').slice(0,16);
+ el.innerHTML=`<b>👥 ${esc(nm)} wants to be friends</b><span>You raced together recently. Friends can see when each other are online and invite each other.</span><div><button class="pri" data-acc>Accept</button><button data-no>No thanks</button></div>`;
+ el.querySelector('[data-acc]').onclick=()=>{frAccept(String(x.p.pid),x.p.nm,x.p.ct);el.remove()};el.querySelector('[data-no]').onclick=()=>el.remove();document.body.appendChild(el);try{au.init();au.click()}catch(e){}}
+function frRequestTick(){if(!LOB.r)return;const me=myPid(),out=frOutGet();
+ for(const x of lobbyPeers()){const p=x.p,pid=String(p.pid||'');if(!okPid(pid)||pid===me)continue;
+  const theyAsk=Array.isArray(p.fr)&&p.fr.includes(me),theyOk=Array.isArray(p.fok)&&p.fok.includes(me),iAsked=out.some(o=>o.pid===pid);
+  if(isFriend(pid))continue;
+  if(iAsked&&(theyOk||theyAsk)){frAddPid(pid,p.nm,p.ct);toast('NEW FRIEND',String(p.nm||'Driver').slice(0,16)+' accepted',2);continue}
+  if(theyAsk&&!G.mp)frRequestPop(x)}}
+function recentRender(){const el=$('frRecent');if(!el)return;const r=recentGet(),out=frOutGet();$('frRecentWrap').classList.toggle('hide',!r.length);if(!r.length)return;
+ const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'};
+ const html=r.map(e=>{const fr=isFriend(e.pid),sent=out.some(o=>o.pid===e.pid);return`<div class="onl rec"><div><b>${esc(e.nm)}</b> <small class="mu">${esc(e.ct||'')}</small><small class="st off">Raced ${ago(e.at)}</small></div><span class="oa">${fr?'<button class="done" disabled>Friends ✓</button>':sent?'<button class="done" disabled>Request sent</button>':`<button data-fradd="${esc(e.pid)}">Add friend</button>`}</span></div>`}).join('');
+ if(el.dataset.h!==html){el.dataset.h=html;el.innerHTML=html}}
+function recentWire(){$('frRecent').addEventListener('click',e=>{const b=e.target.closest('button[data-fradd]');if(b)frRequest(b.dataset.fradd)});
+ setInterval(()=>{recentTrack();frRequestTick();if(!$('mp').classList.contains('hide'))recentRender()},1500);recentRender()}
 
 
 if(store.get('set')==null&&isTouch)S.gfx=0;
