@@ -165,8 +165,13 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
  <h2>ONLINE</h2><div id="mpRating" class="rtcard"></div><p id="mpNote"></p><div id="mpStatus"></div>
  <label class="tn">Your driver name<input id="mpName" maxlength="16" autocomplete="off"></label>
  <div class="onlhd"><h3>Friends</h3><span id="mpOnlineN"></span></div>
- <div class="fadd"><input id="fcIn" maxlength="12" placeholder="Friend code, e.g. ZOOM42" autocomplete="off" aria-label="Friend code"><button id="fcGo">Add friend</button></div>
- <p id="fcStat" class="fcstat">Agree a code with a friend and both type it here at the same time.</p>
+ <details id="fcHow" class="fchow" open><summary>👥 How to add a friend</summary><ol>
+  <li><b>Agree a secret code together</b>: any word or numbers, at least 4 characters, like <b>ZOOM42</b>.</li>
+  <li><b>Both open this Online screen</b> on your own devices.</li>
+  <li><b>Both type the code below and press Add friend</b> within 2 minutes of each other.</li></ol>
+  <p>You’ll both see “You’re now friends!”. After that you can see when they’re online, invite them, and join or watch their races.</p></details>
+ <div class="fadd"><input id="fcIn" maxlength="12" placeholder="Type your shared code, e.g. ZOOM42" autocomplete="off" aria-label="Friend code"><button id="fcGo">Add friend</button></div>
+ <p id="fcStat" class="fcstat">Only people you’ve added as friends show up here.</p>
  <div id="mpOnline"><p class="mu">Looking for your friends…</p></div>
  <div id="mpJoinBox"><h3>Join a friend</h3><div class="mprow"><input id="mpCode" maxlength="6" placeholder="Room code" autocomplete="off"><button id="mpJoin">Join</button></div>
   <h3>Or host a race</h3><button id="mpCreate" class="big pri">Create a room</button></div>
@@ -176,7 +181,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
    <label>Race type<select id="mpKind"><option value="proper">Proper race: a pause stops everyone</option><option value="casual">Casual race: a pause is just for you</option></select></label></div>
    <button id="mpStartBtn" class="big pri">Start race</button></div>
   <p id="mpWait" class="mu">Waiting for the host to start the race…</p>
-  <div id="mpLate" class="hide"><p id="mpLateTxt"></p><button id="mpLateBtn" class="big pri">Join the race now</button></div>
+  <div id="mpLate" class="hide"><p id="mpLateTxt"></p><div class="lbtns"><button id="mpLateWatch" class="big">👁 Watch</button><button id="mpLateBtn" class="big pri">Join the race now</button></div></div>
   <h3>Drivers</h3><div id="mpPlayers"></div>
   <h3>Chat</h3><div id="mpChatLog" class="chatlog"></div><div class="mprow"><input id="mpChatIn" maxlength="120" placeholder="Say something…" autocomplete="off"><button id="mpChatSend">Send</button></div>
   <button id="mpLeave" class="big">Leave room</button></div>
@@ -527,6 +532,12 @@ body.crashv #dash,body.crashv #touch{display:none!important}
 .fcstat{font-size:13px;margin:2px 0 8px;color:var(--muted)}.fcstat.wait{color:var(--cyan)}.fcstat.good{color:var(--green);font-weight:800}.fcstat.bad{color:#ff6b7a}
 .onl.off{opacity:.55}.onl.off .lv{background:#2a2440}.onl small.st.off{color:var(--muted)}
 .onl button.sm{min-height:30px;padding:0 9px;background:#262833;box-shadow:none;font-size:12px}.onl button.warn{background:#5a1a24;color:#ffb3bd}
+.lbtns{display:grid;grid-template-columns:1fr 2fr;gap:8px}
+#specBar button.pri{background:linear-gradient(90deg,#ff2bd6,#8a3bff);border:0;box-shadow:var(--glowM)}
+.fchow{margin:6px 0 8px;padding:10px 12px;border-radius:12px;background:rgba(0,229,255,.06);border:1px solid rgba(0,229,255,.4)}
+.fchow summary{cursor:pointer;font-weight:900;color:var(--cyan);list-style:none}.fchow summary::-webkit-details-marker{display:none}
+.fchow summary::after{content:' ▾';color:var(--muted)}.fchow[open] summary::after{content:' ▴'}
+.fchow ol{margin:8px 0 6px;padding-left:20px;line-height:1.5;font-size:14px;color:#dfe2ea}.fchow li{margin:3px 0}.fchow p{margin:0;font-size:13px;color:var(--muted)}
 
 #menu .pn{display:flex;flex-direction:column;width:min(520px,100%);padding:0;overflow:hidden;background:linear-gradient(90deg,rgba(9,9,13,.97) 72%,rgba(9,9,13,.84))}
 .mtop{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:22px 24px 14px}
@@ -783,7 +794,7 @@ body.intro #lights,body.intro #msg{display:none}
  <div class="wcg">
   <div><b>🏁 Race</b><small>Single races, a 9-round championship, time trials against your own ghost, and full race weekends with practice and Q1–Q3.</small></div>
   <div><b>🎖 Career</b><small>Start at the back of the grid, beat your teammate, earn offers from faster teams and chase the title.</small></div>
-  <div><b>🌐 Multiplayer</b><small>Race your friends online. See who’s on, invite them to a room, chat, and join races already under way.</small></div>
+  <div><b>🌐 Multiplayer</b><small>Race your friends online. To add a friend, you both type the same secret code (like ZOOM42) on the Online screen. Then invite them, chat, and join or watch their races.</small></div>
   <div><b>🛠 Make it yours</b><small>Earn XP and credits, unlock helmets and paint, upgrade your car, collect badges and climb the leaderboards.</small></div>
  </div>
  <p class="mu">Steer with the arrow keys or WASD (or the on-screen buttons on a phone). Esc pauses, R puts you back on track. Driving assists and other options are under ⚙ Settings.</p>
@@ -791,7 +802,7 @@ body.intro #lights,body.intro #msg{display:none}
  <button id="wcGo">LET’S RACE</button>
 </div></div>
 <div id="setPg" class="ov hide"><div class="card"><button class="x" id="setX" aria-label="Close">✕</button><h2>Settings</h2><div id="setBody"></div><button id="wcAgain" class="linkbtn">About the game</button></div></div>
-<div id="specBar" class="hide"><b>👁 SPECTATING</b><button data-sp="-1" aria-label="Previous driver">◀</button><select id="specSel" aria-label="Driver to watch"></select><button data-sp="1" aria-label="Next driver">▶</button><span id="specInfo"></span><button id="specRes">Results</button></div>
+<div id="specBar" class="hide"><b>👁 SPECTATING</b><button data-sp="-1" aria-label="Previous driver">◀</button><select id="specSel" aria-label="Driver to watch"></select><button data-sp="1" aria-label="Next driver">▶</button><span id="specInfo"></span><button id="specRes">Results</button><button id="specJoin" class="hide pri">Join race</button><button id="specRoom" class="hide">Back to room</button></div>
 <div id="modeInfo" class="ov hide"><div class="card"><button class="x" id="miX" aria-label="Close">✕</button><h2 id="miTitle"></h2><p id="miSub"></p><p id="miBody"></p><ul id="miList"></ul><button id="miGo"></button></div></div>
 <div id="crashBar" class="hide"><b>RETIRED</b><span>Too much damage to continue</span><button id="crashSkip">Skip ▸</button></div>
 <div id="offHint"><kbd>R</kbd> to respawn on track<small>Or tap here</small></div>
@@ -2595,7 +2606,7 @@ function mpRemoteCar(id){const pr=mpPeerInfo(id)||{},tm={name:mpNick(pr)+"'s tea
 function mpTick(dt){if(!MP.room)return;MP.uiAcc+=dt;const lobby=!G.mp;
  if(lobby&&MP.uiAcc>0.5){MP.uiAcc=0;mpPub({s:null,nm:mpName(),c:TEAMS[PT].c,a:TEAMS[PT].a,st:TEAMS[PT].st|0,k:TEAMS[PT].k,fin:TEAMS[PT].fin||'',rt:progGet().rating,car:garage().sel,host:MP.host?1:0,set:MP.host?{tr:S.track,tod:S.tod,wx:S.weather,laps:S.laps,kind:S.mpKind==='casual'?'casual':'proper'}:null});if(!$('mp').classList.contains('hide'))mpRender();
   }
- if(!MP.host){const hp=mpHostPeer();const rc=hp&&hp.p.race,me=MP.room.myId();if(rc&&rc.id!==MP.raceId&&Array.isArray(rc.grid)&&(!me||rc.grid.includes(me))&&Date.now()-(+rc.at||0)<120000&&(G.mp||!$('mp').classList.contains('hide')))mpRace(rc)}
+ if(!MP.host){const hp=mpHostPeer();const rc=hp&&hp.p.race,me=MP.room.myId();if(rc&&rc.id!==MP.raceId&&Array.isArray(rc.grid)&&(!me||rc.grid.includes(me))&&(Date.now()-(+rc.at||0)<120000||(typeof raceRunning==='function'&&raceRunning())))mpRace(rc)}
  if(!G.mp||!P)return;
  // send my car ~20 times a second
  MP.sendAcc+=dt;if(MP.sendAcc>=0.033){MP.sendAcc=0;const r2=v=>Math.round(v*100)/100;mpPub({s:[r2(P.x),r2(P.z),Math.round(P.h*1000)/1000,r2(P.steer),0,r2(P.v),r2(P.m.aero),P.in.brk>0.3?1:0,r2(P.pf),P.done,P.fin==null?null:r2(P.fin),P.best==null?null:r2(P.best),P.dnf?1:0,P.ty.c,G.raceId,Math.round(performance.now()),P.ghostT?1:0,P.air?[r2(P.air.y),r2(P.air.r),r2(P.air.p)]:0]})}
@@ -3230,19 +3241,19 @@ const LOB={r:null,joining:false,pubJ:'',inv:[],seen:new Map(),open:new Set(),ui:
 async function lobbyJoin(){if(LOB.r||LOB.joining)return;LOB.joining=true;try{const k=await NET.detect();if(k!=='none'){LOB.r=await NET.join('lobby-main');lobbyPub(true)}}catch(e){LOB.r=null}LOB.joining=false}
 function lobbyStatus(){if(G.mp)return'racing';if(MP.room)return'room';if(G.mode&&G.mode!=='demo')return'playing';return'menu'}
 function lobbyPub(force){if(!LOB.r)return;const pf=profile(),now=Date.now();LOB.inv=LOB.inv.filter(i=>now-i.at<60000);
- const p={v:1,nm:mpName(),ct:pf?pf.country:'',n:NUMS.You|0,c:TEAMS[PT].c,a:TEAMS[PT].a,lv:progGet().lvl,rt:Math.round(progGet().rating||1000),rp:rtProv()?1:0,pid:myPid(),fc:frCodeActive(),s:lobbyStatus(),code:MP.room&&!G.mp?MP.code:null,inv:LOB.inv.map(i=>({to:i.to,code:i.code,id:i.id}))};
+ const p={v:1,nm:mpName(),ct:pf?pf.country:'',n:NUMS.You|0,c:TEAMS[PT].c,a:TEAMS[PT].a,lv:progGet().lvl,rt:Math.round(progGet().rating||1000),rp:rtProv()?1:0,pid:myPid(),fc:frCodeActive(),s:lobbyStatus(),code:MP.room?MP.code:null,inv:LOB.inv.map(i=>({to:i.to,code:i.code,id:i.id}))};
  const j=JSON.stringify(p);if(!force&&j===LOB.pubJ)return;LOB.pubJ=j;LOB.r.presence(p)}
 function lobbyPeers(){if(!LOB.r)return[];const me=LOB.r.myId();return LOB.r.peers().filter(x=>x.p&&x.p.v&&x.peer!==me&&!x.me)}
 const ST_TXT={menu:'In the menu',playing:'Playing solo',room:'In an online room',racing:'Racing online'};
 function onlineRender(){const el=$('mpOnline');if(!el)return;const fr=friendsGet(),ps=lobbyPeers(),byPid=new Map();
  for(const x of ps){const pid=String(x.p.pid||'');if(fr.some(f=>f.pid===pid))byPid.set(pid,x)}
  $('mpOnlineN').textContent=LOB.r?byPid.size+' of '+fr.length+' online':'connecting…';
- if(!fr.length){el.dataset.h='';el.innerHTML='<p class="mu">No friends yet. Pick a secret word with a friend, like ZOOM42, and both type it in the box above at the same time.</p>';return}
+ if(!fr.length){el.dataset.h='';el.innerHTML='<p class="mu">No friends yet. Follow the 3 steps above to add your first one.</p>';return}
  const rows=fr.slice().sort((a,b)=>(!byPid.has(a.pid))-(!byPid.has(b.pid))||String(a.nm).localeCompare(String(b.nm))).map(f=>{const x=byPid.get(f.pid);
   if(!x)return`<div class="onl off"><span class="lv"></span><div><b>${esc(String(f.nm).slice(0,16))}</b> <small class="mu">${esc(String(f.ct||'').slice(0,3))}</small><small class="st off">● Offline</small></div><span class="oa"><button data-frdel="${esc(f.pid)}" class="sm" title="Remove friend">✕</button></span></div>`;
-  const p=x.p,inv=LOB.inv.some(i=>i.to===x.peer),canJoin=p.s==='room'&&p.code&&/^[a-z0-9]{3,6}$/.test(p.code)&&p.code!==MP.code;
+  const p=x.p,inv=LOB.inv.some(i=>i.to===x.peer),canJoin=(p.s==='room'||p.s==='racing')&&p.code&&/^[a-z0-9]{3,6}$/.test(p.code)&&p.code!==MP.code;
   return`<div class="onl"><span class="lv" style="background:${hex(+p.c||0x888888)}"><i style="background:${hex(+p.a||0xffffff)}"></i></span><div><b>${esc(String(p.nm||f.nm||'Driver').slice(0,16))}</b> <small class="mu">${esc(String(p.ct||'').slice(0,3))} · Lv ${(+p.lv|0)||1}</small> ${rtPill(clamp(+p.rt||1000,100,4000),!!p.rp)}<small class="st ${esc(p.s||'')}">● ${ST_TXT[p.s]||'Online'}</small></div>
-  <span class="oa">${canJoin?`<button data-ojoin="${esc(p.code)}">Join</button>`:''}${p.s==='racing'?'':`<button data-oinv="${esc(x.peer)}" class="${inv?'done':''}">${inv?'Invited ✓':'Invite'}</button>`}</span></div>`}).join('');
+  <span class="oa">${canJoin?`<button data-ojoin="${esc(p.code)}">${p.s==='racing'?'Watch or join':'Join room'}</button>`:''}${p.s==='racing'?'':`<button data-oinv="${esc(x.peer)}" class="${inv?'done':''}">${inv?'Invited ✓':'Invite'}</button>`}</span></div>`}).join('');
  if(el.dataset.h!==rows){el.dataset.h=rows;el.innerHTML=rows}}
 async function invitePeer(peer){if(!LOB.r)return;if(!MP.room){const code=Math.random().toString(36).replace(/[^a-z0-9]/g,'').slice(2,7)||'race1';await mpEnter(code,true);if(!MP.room)return}
  LOB.inv=LOB.inv.filter(i=>i.to!==peer);LOB.inv.push({to:peer,code:MP.code,id:Math.random().toString(36).slice(2,8),at:Date.now()});if(LOB.inv.length>8)LOB.inv.shift();lobbyPub();onlineRender();au.init&&au.click&&au.click()}
@@ -3285,7 +3296,7 @@ const _setPause=setPause;
 setPause=function(on,by){_setPause(on,by);$('bPhoto').classList.toggle('hide',!!G.mp||!!G.replay);$('bSkip').classList.toggle('hide',!G.practice)};
 function streakPop(st){if(!st)return;const el=document.createElement('div');el.className='spop';el.innerHTML=`<b>🔥 Day ${st.n} streak</b><span>+${st.cr.toLocaleString()} credits · +${st.xp} XP${st.n%7===0?' · weekly bonus!':''}</span>${st.ach.length?`<small>Badge: ${esc(ACH.find(a=>a[0]===st.ach[0])[2])}</small>`:''}`;document.body.appendChild(el);setTimeout(()=>el.classList.add('out'),5200);setTimeout(()=>el.remove(),6000);renderMyCar();renderHubBar()}
 function xsInit(){if(S.ev==null)S.ev=0;if(![0,1,2].includes(S.quali))S.quali=1;XS={};
- garageWire();careerWire();menuWire();photoWire();hubWire();lobbyWire();chatWire();mpKindWire();specWire();roomWire();welcomeWire();rtWire();recWire();crashWire();modeInfoWire();$('bResume').onclick=()=>togglePause();$('bPause').onclick=()=>togglePause();
+ garageWire();careerWire();menuWire();photoWire();hubWire();lobbyWire();chatWire();mpKindWire();specWire();roomWire();welcomeWire();rtWire();recWire();crashWire();modeInfoWire();mpSpecWire();$('bResume').onclick=()=>togglePause();$('bPause').onclick=()=>togglePause();
  $('go').onclick=()=>startGame();
  const op=document.querySelector('#menu .tpane[data-p=opt]');if(op){op.classList.add('act');$('setBody').appendChild(op)}
  $('openSet').onclick=()=>$('setPg').classList.remove('hide');$('setX').onclick=()=>$('setPg').classList.add('hide');$('setPg').addEventListener('click',e=>{if(e.target.id==='setPg')$('setPg').classList.add('hide')});
@@ -3390,7 +3401,7 @@ function roomWatch(){if(!MP.room){ROOMW.known.clear();ROOMW.code=null;$('mpLate'
     const c=mpRemoteCar(id),gp=gridPos(G.cars.length);placeAt(c,gp.i,(G.cars.length%2?-1:1)*3.4,gp.back,0);c.x=gp.x;c.z=gp.z;G.cars.push(c)}}}
  // lobby: offer to join a race that is already running
  const el=$('mpLate');if(el){const rc=!G.mp&&!MP.host?raceRunning():null,me=MP.room.myId();el.classList.toggle('hide',!rc||(rc&&rc.grid.includes(me)));
-  if(rc){const n=rc.grid.length;$('mpLateTxt').textContent='A race is on at '+(TRACKS[rc.tr]||TRACKS[0]).name+' with '+n+' driver'+(n===1?'':'s')+'. Join now and start from the back of the grid.'}}}
+  if(rc){const n=rc.grid.length;$('mpLateTxt').textContent='A race is on at '+(TRACKS[rc.tr]||TRACKS[0]).name+' with '+n+' driver'+(n===1?'':'s')+'. Watch it, or join and start from the back of the grid.'}}}
 function lateJoin(){const rc=raceRunning();if(!rc)return;mpPub({late:rc.id});ROOMW.reqAt=Date.now();$('mpLateBtn').textContent='Joining…';setTimeout(()=>{$('mpLateBtn').textContent='Join the race now'},6000)}
 function roomWire(){$('mpLateBtn').onclick=lateJoin;setInterval(roomWatch,600)}
 
@@ -3476,10 +3487,11 @@ function frMatch(){const code=frCodeActive();if(!code||!LOB.r)return;const fr=fr
   FR.added.add(pid);const nm=String(p.nm||'Driver').slice(0,16),ct=String(p.ct||'').slice(0,3),i=fr.findIndex(f=>f.pid===pid);
   if(i>=0)fr[i]=Object.assign(fr[i],{nm,ct});else{fr.push({pid,nm,ct,at:Date.now()});got.push(nm)}}
  if(FR.added.size){friendsSet(fr);onlineRender()}
- if(got.length){frStatus('🎉 You and '+got.join(', ')+' are now friends!','good');toast('NEW FRIEND',got.join(', '),2.2);try{au.init();au.click()}catch(e){}}}
+ if(got.length){$('fcIn').value='';frStatus('🎉 You and '+got.join(', ')+' are now friends!','good');toast('NEW FRIEND',got.join(', '),2.2);try{au.init();au.click()}catch(e){}}}
 // keep friends' names up to date when they change them
 function frRefresh(){const fr=friendsGet();let ch=false;for(const x of lobbyPeers()){const f=fr.find(f=>f.pid===String(x.p.pid||''));if(f){const nm=String(x.p.nm||f.nm).slice(0,16);if(nm!==f.nm){f.nm=nm;ch=true}}}if(ch)friendsSet(fr)}
-function frWire(){$('fcGo').onclick=frStart;$('fcIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();frStart()}});setInterval(frRefresh,5000)}
+function frHowSync(){const d=$('fcHow');if(d&&!d.dataset.touched)d.open=friendsGet().length===0}
+function frWire(){frHowSync();$('fcHow').addEventListener('toggle',()=>{$('fcHow').dataset.touched=1});const _mo2=mpOpen;mpOpen=async function(){frHowSync();return _mo2()};$('fcGo').onclick=frStart;$('fcIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();frStart()}});setInterval(frRefresh,5000)}
 
 /* ===================== WHAT EACH MODE IS (the ⓘ buttons) ===================== */
 const MODEINFO={
@@ -3497,6 +3509,32 @@ function modeInfoWire(){document.querySelectorAll('#modeSel button').forEach(b=>
  $('miX').onclick=()=>$('modeInfo').classList.add('hide');$('modeInfo').addEventListener('click',e=>{if(e.target.id==='modeInfo')$('modeInfo').classList.add('hide')});
  $('miGo').onclick=()=>{$('modeInfo').classList.add('hide');const b=document.querySelector('#modeSel button[data-v="'+$('miGo').dataset.m+'"]');if(b)b.click()};
  addEventListener('keydown',e=>{if(e.code==='Escape'&&!$('modeInfo').classList.contains('hide')){$('modeInfo').classList.add('hide');e.stopImmediatePropagation()}},true)}
+
+/* ===================== WATCH A FRIEND'S ONLINE RACE ===================== */
+// Someone in the room who is not in the race can watch it: their own car is hidden and stays out of the race.
+G.spectator=false;
+const _mpPub=mpPub;mpPub=function(o){if(G.spectator&&o&&'s' in o)o=Object.assign({},o,{s:null});return _mpPub(o)};
+function mpWatch(){const rc=raceRunning();if(!rc)return;G.spectator=true;mpRace(rc);mpSpecSetup()}
+function mpSpecSetup(){if(!P)return;G.spectator=true;P.dnf=true;P.ai=true;P.box=false;P.ghostT=1e9;try{setGhostLook(P,true)}catch(e){}if(P.m&&P.m.g)P.m.g.visible=false;
+ G.specMode=true;G.specC=null;$('results').classList.add('hide');$('hud').classList.remove('hide');$('tvWait')&&$('tvWait').classList.add('hide');
+ try{introEnd()}catch(e){}toast('WATCHING','Pick a driver at the top · press Join race to get in',2.6)}
+function mpSpecLeave(){G.spectator=false;G.specMode=false;G.specC=null;$('results').classList.add('hide');setupSession('demo');mpOpen()}
+function mpSpecTick(){const bar=$('specBar');if(!bar)return;$('specJoin').classList.toggle('hide',!G.spectator);$('specRoom').classList.toggle('hide',!G.spectator);$('specRes').classList.toggle('hide',!!G.spectator);
+ if(!G.spectator||!MP.room)return;if(!G.mp){G.spectator=false;return}
+ const hp=MP.host?null:mpHostPeer(),rc=hp&&hp.p.race,me=MP.room.myId();
+ if(rc&&rc.id===G.raceId&&Array.isArray(rc.grid)&&rc.grid.includes(me)){G.spectator=false;G.specMode=false;mpRace(rc);return} // the host let us in
+ if(rc&&rc.id&&rc.id!==G.raceId&&Date.now()-(+rc.at||0)<120000){if(rc.grid.includes(me)){G.spectator=false;G.specMode=false;mpRace(rc)}else{mpRace(rc);mpSpecSetup()}}}
+const _togglePauseS=togglePause;togglePause=function(){if(G.spectator){toast('WATCHING','Use “Back to room” at the top to leave',1.6);return}_togglePauseS()};
+function mpSpecWire(){$('mpLateWatch').onclick=mpWatch;$('specRoom').onclick=mpSpecLeave;$('specJoin').onclick=()=>{lateJoin();$('specJoin').textContent='Joining…';setTimeout(()=>{$('specJoin').textContent='Join race'},6000)};setInterval(mpSpecTick,600)}
+
+/* ===================== EVERYONE IN THE ROOM STARTS THE RACE, WHATEVER SCREEN THEY ARE ON ===================== */
+function mpPrepScreen(){try{if(G.photo)photoOff()}catch(e){}try{if(G.replay)replayClose()}catch(e){}
+ try{if(!$('shop').classList.contains('hide'))closeShop()}catch(e){}
+ ['setPg','hub','modeInfo','prof','results','pause','crashBar','menu'].forEach(id=>{const el=$(id);if(el)el.classList.add('hide')});
+ if(!$('welcome').classList.contains('hide')){$('welcome').classList.add('hide');store.set('welcomed',1)}
+ document.body.classList.remove('photo','crashv','spec');G.paused=false;G.crashView=null;G.specC=null;if(!G.spectator)G.specMode=false;XS={};
+ const ae=document.activeElement;if(ae&&ae.blur&&ae!==document.body)ae.blur()}
+const _mpRaceP=mpRace;mpRace=function(race){mpPrepScreen();_mpRaceP(race)};
 
 
 if(store.get('set')==null&&isTouch)S.gfx=0;
