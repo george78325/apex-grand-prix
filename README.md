@@ -35,6 +35,17 @@ Railway, Fly.io and Glitch work the same way: anything that can run
 `npm start` and supports WebSockets. Static-only hosts (Netlify, GitHub Pages)
 can show the game, but online races need the server running.
 
+## Owner page: everyone who has played
+
+Open `/admin` on your site (for example `https://apex-grand-prix-4h7s.onrender.com/admin`) to see
+every player, who is online now and what they are doing, when each player first played, when they
+were last online, how many visits and how long they have played.
+
+To turn it on, add `ADMIN_PASSWORD` in Render → **Environment** (pick a long password nobody can
+guess), then **Manual Deploy → Deploy latest commit**. With `GITHUB_TOKEN` set as well, the player
+list is kept for good in the same secret gist as the leaderboards. It stores names, countries,
+levels, ratings and times only: no IP addresses.
+
 ## How to race a friend
 
 Everyone who has the site open shows up under **Players online** on the

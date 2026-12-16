@@ -29,8 +29,37 @@ function mergeIn(k, id, e) { // put a saved entry back without overwriting anyth
 }
 try { const j = JSON.parse(fs.readFileSync(DATA, 'utf8')); for (const k in j) for (const id in j[k]) mergeIn(k, id, j[k][id]); } catch {}
 
+// --- players: everyone who opens the game (seen in the online lobby). Shown on the owner page /admin ---
+// Kept: player id, name (and up to 5 old names), country, level, rating, first and last seen, visits, time online. No IP addresses.
+const PLAYERS = path.join(__dirname, 'data', 'players.json');
+const players = new Map(); // pid -> entry
+let playersDirty = false;
+function mergePlayer(e) { if (!e || typeof e.pid !== 'string') return; const cur = players.get(e.pid);
+  if (!cur) { players.set(e.pid, Object.assign({ names: [], sessions: 0, secs: 0 }, e)); return; }
+  cur.first = Math.min(cur.first || Infinity, e.first || Infinity); cur.sessions = Math.max(cur.sessions || 0, e.sessions || 0); cur.secs = Math.max(cur.secs || 0, e.secs || 0);
+  if ((e.last || 0) > (cur.last || 0)) { cur.last = e.last; if (!cur.live) Object.assign(cur, { nm: e.nm, ct: e.ct, lv: e.lv, rt: e.rt }); }
+  for (const n of e.names || []) if (n !== cur.nm && !cur.names.includes(n)) cur.names.push(n); cur.names = cur.names.slice(0, 5); }
+try { const j = JSON.parse(fs.readFileSync(PLAYERS, 'utf8')); for (const id in j) mergePlayer(j[id]); } catch {}
+function playerSeen(ws, p) {
+  if (ws.room !== 'apexgp-lobby-main' || !p || typeof p.pid !== 'string' || !/^[a-z0-9]{6,24}$/.test(p.pid)) return;
+  const now = Date.now(); if (ws.pid && ws.pid !== p.pid) playerGone(ws);
+  let e = players.get(p.pid);
+  if (!e) { if (players.size >= 20000) return; e = { pid: p.pid, first: now, last: now, sessions: 0, secs: 0, names: [] }; players.set(p.pid, e); }
+  if (ws.pid !== p.pid) { ws.pid = p.pid; ws.since = now; ws.start = now; if (!onlineSockets(p.pid, ws).length && now - (e.last || 0) > 5 * 60000) e.sessions++; if (!e.sessions) e.sessions = 1; }
+  const nm = clean(p.nm, 24) || 'Driver';
+  if (e.nm && e.nm !== nm && !e.names.includes(e.nm)) { e.names.unshift(e.nm); e.names = e.names.slice(0, 5); }
+  e.nm = nm; e.ct = clean(p.ct, 3); e.lv = Math.max(0, Math.min(999, p.lv | 0)); e.rt = Math.max(0, Math.min(4000, p.rt | 0)); e.last = now; e.live = true; playersDirty = true;
+}
+function playerGone(ws) { const e = ws.pid && players.get(ws.pid); if (e) { const now = Date.now(); e.secs = (e.secs || 0) + Math.round((now - (ws.since || now)) / 1000); e.last = now; playersDirty = true; ws.pid = null; if (!onlineSockets(e.pid).length) e.live = false; } ws.pid = null; }
+function onlineSockets(pid, except) { const r = rooms.get('apexgp-lobby-main'); return r ? [...r].filter(o => o !== except && o.pid === pid && o.readyState === 1) : []; }
+// count the time of everyone still online, so a restart doesn't lose it
+function flushLive() { const r = rooms.get('apexgp-lobby-main'), now = Date.now(); if (!r) return false; let any = false;
+  for (const o of r) { const e = o.pid && players.get(o.pid); if (!e) continue; e.secs = (e.secs || 0) + Math.round((now - (o.since || now)) / 1000); o.since = now; e.last = now; any = true; }
+  if (any) playersDirty = true; return any; }
+const playersOut = () => { const o = {}; for (const [id, e] of players) { const { live, ...rest } = e; o[id] = rest; } return o; };
+
 const GH = { token: process.env.GITHUB_TOKEN || '', api: process.env.GH_API || 'https://api.github.com', id: process.env.GIST_ID || null, ready: false, busy: false, fails: 0, err: '' };
-const GIST_MAIN = 'apex-gp-boards.json', gistGhosts = k => 'apex-gp-ghosts-' + k + '.json';
+const GIST_MAIN = 'apex-gp-boards.json', GIST_PLAYERS = 'apex-gp-players.json', gistGhosts = k => 'apex-gp-ghosts-' + k + '.json';
 const gh = (u, o = {}) => fetch(/^https?:/.test(u) ? u : GH.api + u, { ...o, headers: { Authorization: 'Bearer ' + GH.token, Accept: 'application/vnd.github+json', 'User-Agent': 'apex-grand-prix-server', 'X-GitHub-Api-Version': '2022-11-28', ...(o.body ? { 'Content-Type': 'application/json' } : {}) } });
 async function gistFind() { // the gist this server made before, or a new secret one
   if (GH.id) return GH.id;
@@ -48,13 +77,16 @@ async function gistLoad() {
   const main = files[GIST_MAIN] ? JSON.parse(await text(files[GIST_MAIN]) || '{}') : {};
   for (const k in main) { if (!KEY.test(k)) continue; let gs = {}; const gf = files[gistGhosts(k)]; if (gf) try { gs = JSON.parse(await text(gf)); } catch {}
     for (const id in main[k]) mergeIn(k, id, Object.assign({}, main[k][id], gs[id] ? { g: gs[id] } : {})); trim(k); }
-  GH.ready = true; console.log('Leaderboards loaded from GitHub gist ' + GH.id + ' (' + [...boards.values()].reduce((n, m) => n + m.size, 0) + ' entries)');
-  for (const k of boards.keys()) dirtyKeys.add(k); dirty = true; // write back anything games sent while we were loading
+  if (files[GIST_PLAYERS]) try { const pj = JSON.parse(await text(files[GIST_PLAYERS])); for (const id in pj) mergePlayer(pj[id]); } catch {}
+  playersDirty = true;
+  GH.ready = true; console.log('Players: ' + players.size + '. Leaderboards loaded from GitHub gist ' + GH.id + ' (' + [...boards.values()].reduce((n, m) => n + m.size, 0) + ' entries)');
+  for (const k of boards.keys()) dirtyKeys.add(k); dirty = true; playersDirty = true; // write back anything games sent while we were loading
 }
-async function gistSave() {
+async function gistSave(withBoards, withPlayers) {
   const keys = [...dirtyKeys]; dirtyKeys.clear(); const main = {}, files = {};
-  for (const [k, m] of boards) { main[k] = {}; for (const [id, e] of m) { const { g, ...rest } = e; main[k][id] = rest; } }
-  files[GIST_MAIN] = { content: JSON.stringify(main) };
+  if (withBoards) { for (const [k, m] of boards) { main[k] = {}; for (const [id, e] of m) { const { g, ...rest } = e; main[k][id] = rest; } }
+    files[GIST_MAIN] = { content: JSON.stringify(main) }; }
+  if (withPlayers) files[GIST_PLAYERS] = { content: JSON.stringify(playersOut()) };
   for (const k of keys) { const m = boards.get(k), gs = {}; if (m) for (const [id, e] of m) if (e.g) gs[id] = e.g; if (Object.keys(gs).length) files[gistGhosts(k)] = { content: JSON.stringify(gs) }; }
   const r = await gh('/gists/' + GH.id, { method: 'PATCH', body: JSON.stringify({ files }) });
   if (!r.ok) { keys.forEach(k => dirtyKeys.add(k)); throw new Error('GitHub said ' + r.status + ' when saving'); }
@@ -65,10 +97,12 @@ async function gistStart() {
 }
 gistStart();
 setInterval(async () => {
-  if (!dirty || GH.busy) return; dirty = false; const o = {}; for (const [k, m] of boards) o[k] = Object.fromEntries(m);
-  fs.mkdir(path.dirname(DATA), { recursive: true }, () => fs.writeFile(DATA, JSON.stringify(o), () => {}));
+  if (GH.busy) return; flushLive(); if (!dirty && !playersDirty) return; const b = dirty, pl = playersDirty; dirty = false; playersDirty = false;
+  fs.mkdir(path.dirname(DATA), { recursive: true }, () => {
+    if (b) { const o = {}; for (const [k, m] of boards) o[k] = Object.fromEntries(m); fs.writeFile(DATA, JSON.stringify(o), () => {}); }
+    if (pl) fs.writeFile(PLAYERS, JSON.stringify(playersOut()), () => {}); });
   if (!GH.ready) return; // never save to the gist before it has been read, so an empty board can't overwrite it
-  GH.busy = true; try { await gistSave(); GH.fails = 0; GH.err = ''; } catch (e) { GH.fails++; GH.err = String(e.message || e); dirty = true; console.log('Could not save leaderboards to GitHub: ' + GH.err); } GH.busy = false;
+  GH.busy = true; try { await gistSave(b, pl); GH.fails = 0; GH.err = ''; } catch (e) { GH.fails++; GH.err = String(e.message || e); if (b) dirty = true; if (pl) playersDirty = true; console.log('Could not save to GitHub: ' + GH.err); } GH.busy = false;
 }, 20000);
 const KEY = /^(tr-\d{1,2}|wk-\d{4}-W\d{2}|rt)$/;
 const hits = new Map();
@@ -77,7 +111,31 @@ const json = (res, code, obj) => { res.writeHead(code, { 'Content-Type': 'applic
 const clean = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f<>]/g, '').slice(0, n);
 function ranked(k) { const m = boards.get(k); if (!m) return []; const desc = k === 'rt'; return [...m.values()].sort((a, b) => desc ? b.t - a.t : a.t - b.t); }
 function trim(k) { const list = ranked(k), m = boards.get(k); list.forEach((e, i) => { if (i >= 300) m.delete(e.id); else if (i >= 50) delete e.g; }); }
+const ADMIN = process.env.ADMIN_PASSWORD || '';
+const adminFails = new Map(); setInterval(() => adminFails.clear(), 10 * 60000);
+const sha = v => require('crypto').createHash('sha256').update(String(v)).digest();
+function adminOk(req, ip) {
+  if ((adminFails.get(ip) || 0) >= 10) return 'wait';
+  const given = req.headers['x-admin-key'] || '';
+  if (ADMIN && given && require('crypto').timingSafeEqual(sha(given), sha(ADMIN))) return 'ok';
+  adminFails.set(ip, (adminFails.get(ip) || 0) + 1); return 'no';
+}
+const STATUS = { menu: 'In the menu', playing: 'Playing solo', room: 'In an online room', racing: 'Racing online' };
 function api(req, res, pathname, q) {
+  if (pathname === '/api/admin/players') {
+    if (!ADMIN) return json(res, 503, { err: 'Set ADMIN_PASSWORD in Render → Environment to turn on the owner page.' });
+    const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim(), ok = adminOk(req, ip);
+    if (ok === 'wait') return json(res, 429, { err: 'Too many wrong passwords. Try again in 10 minutes.' });
+    if (ok !== 'ok') return json(res, 401, { err: 'Wrong password' });
+    const now = Date.now(), online = [], r = rooms.get('apexgp-lobby-main');
+    if (r) for (const o of r) if (o.pid && o.readyState === 1) online.push({ pid: o.pid, since: o.start || o.since, part: o.since, s: STATUS[o.p && o.p.s] || 'Online', code: o.p && o.p.code || null });
+    const onSet = new Set(online.map(o => o.pid)), list = [];
+    for (const e of players.values()) { const { live, ...rest } = e; const on = onSet.has(e.pid), extra = on ? online.filter(o => o.pid === e.pid).reduce((t, o) => t + (now - o.part) / 1000, 0) : 0;
+      list.push(Object.assign(rest, { online: on, secs: Math.round((e.secs || 0) + extra) })); }
+    // players who only appear on the leaderboards (from before this list existed)
+    for (const m of boards.values()) for (const e of m.values()) if (!players.has(e.id) && !list.some(x => x.pid === e.id)) list.push({ pid: e.id, nm: e.nm, ct: e.ct, first: e.at, last: e.at, sessions: 0, secs: 0, names: [], fromLb: true });
+    return json(res, 200, { now, online, players: list, saved: GH.ready ? 'github' : 'memory' });
+  }
   if (pathname === '/api/lb/ping') return json(res, 200, { ok: 1, boot: BOOT, saved: GH.ready ? 'github' : GH.token ? 'github-not-ready' : 'memory', err: GH.err || undefined });
   if (req.method === 'GET' && pathname === '/api/lb') {
     const k = q.get('k'); if (!KEY.test(k || '')) return json(res, 400, { err: 'board' });
@@ -115,14 +173,25 @@ function api(req, res, pathname, q) {
   json(res, 404, { err: 'not found' });
 }
 
+// Render sends SIGTERM before a deploy or restart: save everything first
+let stopping = false;
+async function shutdown() { if (stopping) return; stopping = true; flushLive();
+  try { const o = {}; for (const [k, m] of boards) o[k] = Object.fromEntries(m); fs.mkdirSync(path.dirname(DATA), { recursive: true }); fs.writeFileSync(DATA, JSON.stringify(o)); fs.writeFileSync(PLAYERS, JSON.stringify(playersOut())); } catch {}
+  if (GH.ready) { for (let i = 0; i < 40 && GH.busy; i++) await new Promise(r => setTimeout(r, 250)); try { await gistSave(true, true); console.log('Saved to GitHub before stopping'); } catch (e) { console.log('Could not save before stopping: ' + (e.message || e)); } }
+  process.exit(0); }
+process.on('SIGTERM', shutdown); process.on('SIGINT', shutdown);
+
 // --- website: static files from ./public ---
 const server = http.createServer((req, res) => {
   let pathname;
   try { pathname = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { res.writeHead(400); return res.end(); }
   if (pathname === '/') pathname = '/index.html';
+  if (pathname === '/admin' || pathname === '/admin/') { return fs.readFile(path.join(__dirname, 'admin.html'), (err, data) => {
+    if (err) { res.writeHead(404); return res.end('Not found'); }
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' }); res.end(data); }); }
   if (pathname === '/health') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('ok'); }
   if (pathname.startsWith('/api/')) return api(req, res, pathname, new URL(req.url, 'http://x').searchParams);
-  if (pathname === '/robots.txt') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: https://' + (req.headers.host || 'apex-grand-prix-4h7s.onrender.com') + '/sitemap.xml\n'); }
+  if (pathname === '/robots.txt') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin\nSitemap: https://' + (req.headers.host || 'apex-grand-prix-4h7s.onrender.com') + '/sitemap.xml\n'); }
   if (pathname === '/sitemap.xml') { const h = 'https://' + (req.headers.host || 'apex-grand-prix-4h7s.onrender.com'); res.writeHead(200, { 'Content-Type': 'application/xml' }); return res.end('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>' + h + '/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url></urlset>\n'); }
   const file = path.resolve(PUBLIC, '.' + pathname);
   if (!file.startsWith(PUBLIC + path.sep)) { res.writeHead(403); return res.end(); }
@@ -165,11 +234,14 @@ wss.on('connection', ws => {
     } else if (m.t === 'p' && ws.room && m.p && typeof m.p === 'object' && !Array.isArray(m.p)) {
       if (JSON.stringify(m.p).length > 4096) return;
       ws.p = m.p;
+      playerSeen(ws, m.p);
       broadcast(ws.room, ws, { t: 'p', id: ws.id, p: m.p });
     }
   });
   ws.on('close', () => {
     const r = ws.room && rooms.get(ws.room);
+    if (r) r.delete(ws);
+    playerGone(ws);
     if (!r) return;
     r.delete(ws);
     if (r.size) broadcast(ws.room, ws, { t: 'leave', id: ws.id }); else rooms.delete(ws.room);
