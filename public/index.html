@@ -3242,7 +3242,7 @@ const LOB={r:null,joining:false,pubJ:'',inv:[],seen:new Map(),open:new Set(),ui:
 async function lobbyJoin(){if(LOB.r||LOB.joining)return;LOB.joining=true;try{const k=await NET.detect();if(k!=='none'){LOB.r=await NET.join('lobby-main');lobbyPub(true)}}catch(e){LOB.r=null}LOB.joining=false}
 function lobbyStatus(){if(G.mp)return'racing';if(MP.room)return'room';if(G.mode&&G.mode!=='demo')return'playing';return'menu'}
 function lobbyPub(force){if(!LOB.r)return;const pf=profile(),now=Date.now();LOB.inv=LOB.inv.filter(i=>now-i.at<60000);
- const p={v:1,nm:mpName(),ct:pf?pf.country:'',n:NUMS.You|0,c:TEAMS[PT].c,a:TEAMS[PT].a,lv:progGet().lvl,rt:Math.round(progGet().rating||1000),rp:rtProv()?1:0,pid:myPid(),fc:frCodeActive(),fr:frOutGet().map(x=>x.pid).slice(-10),fok:frOkGet().map(x=>x.pid).slice(-10),s:lobbyStatus(),code:MP.room?MP.code:null,inv:LOB.inv.map(i=>({to:i.to,code:i.code,id:i.id}))};
+ const p={v:1,nm:mpName(),ct:pf?pf.country:'',n:NUMS.You|0,c:TEAMS[PT].c,a:TEAMS[PT].a,lv:progGet().lvl,rt:Math.round(progGet().rating||1000),rp:rtProv()?1:0,pid:myPid(),fc:frCodeActive(),fr:frOutGet().map(x=>x.pid).slice(-10),fp:friendsGet().map(f=>f.pid).slice(0,40),fok:frOkGet().map(x=>x.pid).slice(-10),s:lobbyStatus(),code:MP.room?MP.code:null,inv:LOB.inv.map(i=>({to:i.to,code:i.code,id:i.id}))};
  const j=JSON.stringify(p);if(!force&&j===LOB.pubJ)return;LOB.pubJ=j;LOB.r.presence(p)}
 function lobbyPeers(){if(!LOB.r)return[];const me=LOB.r.myId();return LOB.r.peers().filter(x=>x.p&&x.p.v&&x.peer!==me&&!x.me)}
 const ST_TXT={menu:'In the menu',playing:'Playing solo',room:'In an online room',racing:'Racing online'};
@@ -3297,7 +3297,7 @@ const _setPause=setPause;
 setPause=function(on,by){_setPause(on,by);$('bPhoto').classList.toggle('hide',!!G.mp||!!G.replay);$('bSkip').classList.toggle('hide',!G.practice)};
 function streakPop(st){if(!st)return;const el=document.createElement('div');el.className='spop';el.innerHTML=`<b>🔥 Day ${st.n} streak</b><span>+${st.cr.toLocaleString()} credits · +${st.xp} XP${st.n%7===0?' · weekly bonus!':''}</span>${st.ach.length?`<small>Badge: ${esc(ACH.find(a=>a[0]===st.ach[0])[2])}</small>`:''}`;document.body.appendChild(el);setTimeout(()=>el.classList.add('out'),5200);setTimeout(()=>el.remove(),6000);renderMyCar();renderHubBar()}
 function xsInit(){if(S.ev==null)S.ev=0;if(S.mode==='champ'||!['race','tt','career','event','weekly'].includes(S.mode))S.mode='race';if(![0,1,2].includes(S.quali))S.quali=1;XS={};
- garageWire();careerWire();menuWire();photoWire();hubWire();lobbyWire();chatWire();mpKindWire();specWire();roomWire();welcomeWire();rtWire();recWire();crashWire();modeInfoWire();mpSpecWire();recentWire();$('bResume').onclick=()=>togglePause();$('bPause').onclick=()=>togglePause();
+ garageWire();careerWire();menuWire();photoWire();hubWire();lobbyWire();chatWire();mpKindWire();specWire();roomWire();welcomeWire();rtWire();recWire();crashWire();modeInfoWire();mpSpecWire();recentWire();saveWire();$('bResume').onclick=()=>togglePause();$('bPause').onclick=()=>togglePause();
  $('go').onclick=()=>startGame();
  const op=document.querySelector('#menu .tpane[data-p=opt]');if(op){op.classList.add('act');$('setBody').appendChild(op)}
  $('openSet').onclick=()=>$('setPg').classList.remove('hide');$('setX').onclick=()=>$('setPg').classList.add('hide');$('setPg').addEventListener('click',e=>{if(e.target.id==='setPg')$('setPg').classList.add('hide')});
@@ -3570,6 +3570,33 @@ function recentRender(){const el=$('frRecent');if(!el)return;const r=recentGet()
  if(el.dataset.h!==html){el.dataset.h=html;el.innerHTML=html}}
 function recentWire(){$('frRecent').addEventListener('click',e=>{const b=e.target.closest('button[data-fradd]');if(b)frRequest(b.dataset.fradd)});
  setInterval(()=>{recentTrack();frRequestTick();if(!$('mp').classList.contains('hide'))recentRender()},1500);recentRender()}
+
+/* ===================== FRIENDS THAT STAY: backup and self-repair ===================== */
+// 1) On the Claude page, browser storage can come back empty, so your player ID and friends are also
+//    kept in your own private save in Claude's database (data/users/<you>/save), and merged back in on load.
+// 2) Everyone shares the IDs of their friends in the lobby. If someone has you as a friend but you
+//    don't have them (one side missed the match, or your list was wiped), you get an "add back?" pop-up.
+const SAVE={ref:null,busy:false,t:null,ready:false};
+const FKEYS=['friends','recent','frout','frok'];
+function mergeByPid(a,b){const m=new Map();for(const x of [...(a||[]),...(b||[])]){if(!x||typeof x.pid!=='string')continue;const o=m.get(x.pid);if(!o||(x.at||0)>(o.at||0))m.set(x.pid,Object.assign({},o||{},x))}return [...m.values()]}
+async function saveInit(){try{await lbInit();if(LB.mode!=='db'||!LB.db||!LB.uid)return;SAVE.ref=LB.db.doc('data/users/'+LB.uid+'/save');
+  const snap=await SAVE.ref.get();if(snap.metadata&&snap.metadata.fromCache&&!snap.exists){SAVE.ready=false;return} // do not overwrite a save we could not read
+  const d=snap.exists?Object.assign({},snap.data()):null;
+  if(d&&/^[a-z0-9]{6,40}$/.test(String(d.pid||''))&&d.pid!==store.get('pid'))store.set('pid',d.pid); // same identity on every device
+  if(d)for(const k of FKEYS){const v=mergeByPid(store.get(k),d[k]);store.set(k,k==='recent'?v.sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,20):v)}
+  SAVE.ready=true;saveNow();try{onlineRender();recentRender();lobbyPub(true)}catch(e){}}catch(e){console.warn('save',e)}}
+function saveSoon(){if(!SAVE.ready)return;clearTimeout(SAVE.t);SAVE.t=setTimeout(saveNow,1500)}
+async function saveNow(){if(!SAVE.ready||!SAVE.ref||SAVE.busy)return;SAVE.busy=true;try{const o={pid:myPid(),at:Date.now()};for(const k of FKEYS)o[k]=store.get(k)||[];await SAVE.ref.set(o)}catch(e){console.warn('save',e)}SAVE.busy=false}
+// every change to friends goes through store.set, so watch those keys
+const _storeSet=store.set.bind(store);store.set=function(k,v){_storeSet(k,v);if(FKEYS.includes(k))saveSoon()};
+// self-repair: someone lists you as a friend but you do not have them
+const REP={asked:new Set()};
+function frRepairTick(){if(!LOB.r)return;const me=myPid();for(const x of lobbyPeers()){const p=x.p,pid=String(p.pid||'');if(!/^[a-z0-9]{6,40}$/.test(pid)||pid===me||isFriend(pid))continue;
+  if(Array.isArray(p.fp)&&p.fp.includes(me)&&!REP.asked.has(pid)&&!G.mp){REP.asked.add(pid);const key='rp:'+pid;if(document.querySelector('.invpop[data-k="'+key+'"]'))continue;
+   const el=document.createElement('div');el.className='invpop';el.dataset.k=key;const nm=String(p.nm||'Driver').slice(0,16);
+   el.innerHTML=`<b>👥 ${esc(nm)} has you as a friend</b><span>They're not in your friends list. Add them back?</span><div><button class="pri" data-acc>Add back</button><button data-no>No thanks</button></div>`;
+   el.querySelector('[data-acc]').onclick=()=>{frAddPid(pid,p.nm,p.ct);el.remove();toast('FRIEND ADDED',nm,1.6)};el.querySelector('[data-no]').onclick=()=>el.remove();document.body.appendChild(el)}}}
+function saveWire(){setTimeout(saveInit,2500);setInterval(frRepairTick,2000)}
 
 
 if(store.get('set')==null&&isTouch)S.gfx=0;
