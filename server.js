@@ -11,16 +11,65 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '
 
 
 // --- leaderboards: best laps per destination, the weekly event and online rating ---
-// Kept in memory and saved to data/leaderboards.json when the disk allows. On hosts without a
-// lasting disk the boards empty after a restart, and players' games send their bests again.
+// Kept in memory. To keep them for good, set GITHUB_TOKEN on the host (a GitHub token that may
+// only make gists): the server then saves the boards into a secret gist on that account and loads
+// them back after every restart or deploy. Without it they go to data/leaderboards.json, which
+// lasts only on hosts with a lasting disk.
 const DATA = path.join(__dirname, 'data', 'leaderboards.json');
 // changes every time the server starts, so games know to send their ratings and bests again
 const BOOT = Date.now().toString(36);
 const boards = new Map(); // key -> Map(id -> entry)
-try { const j = JSON.parse(fs.readFileSync(DATA, 'utf8')); for (const k in j) boards.set(k, new Map(Object.entries(j[k]))); } catch {}
+const dirtyKeys = new Set();
 let dirty = false;
-setInterval(() => { if (!dirty) return; dirty = false; const o = {}; for (const [k, m] of boards) o[k] = Object.fromEntries(m);
-  fs.mkdir(path.dirname(DATA), { recursive: true }, () => fs.writeFile(DATA, JSON.stringify(o), () => {})); }, 20000);
+const better = (k, a, b) => k === 'rt' ? (a.at || 0) >= (b.at || 0) : a.t < b.t; // is a better than b?
+function mergeIn(k, id, e) { // put a saved entry back without overwriting anything newer
+  const b = boards.get(k) || new Map(); boards.set(k, b); const cur = b.get(id);
+  if (!cur || better(k, e, cur)) b.set(id, Object.assign({}, e, { g: e.g || (cur && cur.t === e.t ? cur.g : undefined) }));
+  const x = b.get(id); if (!x.g) delete x.g;
+}
+try { const j = JSON.parse(fs.readFileSync(DATA, 'utf8')); for (const k in j) for (const id in j[k]) mergeIn(k, id, j[k][id]); } catch {}
+
+const GH = { token: process.env.GITHUB_TOKEN || '', api: process.env.GH_API || 'https://api.github.com', id: process.env.GIST_ID || null, ready: false, busy: false, fails: 0, err: '' };
+const GIST_MAIN = 'apex-gp-boards.json', gistGhosts = k => 'apex-gp-ghosts-' + k + '.json';
+const gh = (u, o = {}) => fetch(/^https?:/.test(u) ? u : GH.api + u, { ...o, headers: { Authorization: 'Bearer ' + GH.token, Accept: 'application/vnd.github+json', 'User-Agent': 'apex-grand-prix-server', 'X-GitHub-Api-Version': '2022-11-28', ...(o.body ? { 'Content-Type': 'application/json' } : {}) } });
+async function gistFind() { // the gist this server made before, or a new secret one
+  if (GH.id) return GH.id;
+  for (let page = 1; page <= 10; page++) {
+    const r = await gh('/gists?per_page=100&page=' + page); if (!r.ok) throw new Error('GitHub said ' + r.status + ' when listing gists');
+    const a = await r.json(), g = a.find(x => x.files && x.files[GIST_MAIN]); if (g) return g.id; if (a.length < 100) break;
+  }
+  const r = await gh('/gists', { method: 'POST', body: JSON.stringify({ description: 'Apex Grand Prix leaderboards (saved by the game server, do not edit)', public: false, files: { [GIST_MAIN]: { content: '{}' } } }) });
+  if (!r.ok) throw new Error('GitHub said ' + r.status + ' when making the gist'); return (await r.json()).id;
+}
+async function gistLoad() {
+  GH.id = await gistFind();
+  const r = await gh('/gists/' + GH.id); if (!r.ok) throw new Error('GitHub said ' + r.status + ' when reading the gist');
+  const files = (await r.json()).files || {}, text = async f => f.truncated ? (await (await gh(f.raw_url)).text()) : f.content;
+  const main = files[GIST_MAIN] ? JSON.parse(await text(files[GIST_MAIN]) || '{}') : {};
+  for (const k in main) { if (!KEY.test(k)) continue; let gs = {}; const gf = files[gistGhosts(k)]; if (gf) try { gs = JSON.parse(await text(gf)); } catch {}
+    for (const id in main[k]) mergeIn(k, id, Object.assign({}, main[k][id], gs[id] ? { g: gs[id] } : {})); trim(k); }
+  GH.ready = true; console.log('Leaderboards loaded from GitHub gist ' + GH.id + ' (' + [...boards.values()].reduce((n, m) => n + m.size, 0) + ' entries)');
+  for (const k of boards.keys()) dirtyKeys.add(k); dirty = true; // write back anything games sent while we were loading
+}
+async function gistSave() {
+  const keys = [...dirtyKeys]; dirtyKeys.clear(); const main = {}, files = {};
+  for (const [k, m] of boards) { main[k] = {}; for (const [id, e] of m) { const { g, ...rest } = e; main[k][id] = rest; } }
+  files[GIST_MAIN] = { content: JSON.stringify(main) };
+  for (const k of keys) { const m = boards.get(k), gs = {}; if (m) for (const [id, e] of m) if (e.g) gs[id] = e.g; if (Object.keys(gs).length) files[gistGhosts(k)] = { content: JSON.stringify(gs) }; }
+  const r = await gh('/gists/' + GH.id, { method: 'PATCH', body: JSON.stringify({ files }) });
+  if (!r.ok) { keys.forEach(k => dirtyKeys.add(k)); throw new Error('GitHub said ' + r.status + ' when saving'); }
+}
+async function gistStart() {
+  if (!GH.token) { console.log('No GITHUB_TOKEN set: leaderboards are kept in memory and data/leaderboards.json only'); return; }
+  for (let i = 0; i < 6 && !GH.ready; i++) { try { await gistLoad(); } catch (e) { GH.err = String(e.message || e); console.log('Could not load leaderboards from GitHub: ' + GH.err); await new Promise(r => setTimeout(r, 5000 * (i + 1))); } }
+}
+gistStart();
+setInterval(async () => {
+  if (!dirty || GH.busy) return; dirty = false; const o = {}; for (const [k, m] of boards) o[k] = Object.fromEntries(m);
+  fs.mkdir(path.dirname(DATA), { recursive: true }, () => fs.writeFile(DATA, JSON.stringify(o), () => {}));
+  if (!GH.ready) return; // never save to the gist before it has been read, so an empty board can't overwrite it
+  GH.busy = true; try { await gistSave(); GH.fails = 0; GH.err = ''; } catch (e) { GH.fails++; GH.err = String(e.message || e); dirty = true; console.log('Could not save leaderboards to GitHub: ' + GH.err); } GH.busy = false;
+}, 20000);
 const KEY = /^(tr-\d{1,2}|wk-\d{4}-W\d{2}|rt)$/;
 const hits = new Map();
 setInterval(() => hits.clear(), 60000);
@@ -29,7 +78,7 @@ const clean = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f<>]/g,
 function ranked(k) { const m = boards.get(k); if (!m) return []; const desc = k === 'rt'; return [...m.values()].sort((a, b) => desc ? b.t - a.t : a.t - b.t); }
 function trim(k) { const list = ranked(k), m = boards.get(k); list.forEach((e, i) => { if (i >= 300) m.delete(e.id); else if (i >= 50) delete e.g; }); }
 function api(req, res, pathname, q) {
-  if (pathname === '/api/lb/ping') return json(res, 200, { ok: 1, boot: BOOT });
+  if (pathname === '/api/lb/ping') return json(res, 200, { ok: 1, boot: BOOT, saved: GH.ready ? 'github' : GH.token ? 'github-not-ready' : 'memory', err: GH.err || undefined });
   if (req.method === 'GET' && pathname === '/api/lb') {
     const k = q.get('k'); if (!KEY.test(k || '')) return json(res, 400, { err: 'board' });
     const n = Math.min(100, Math.max(1, +q.get('n') || 50)), list = ranked(k);
@@ -57,7 +106,7 @@ function api(req, res, pathname, q) {
       const old = b.get(id), better = !old || (k === 'rt' ? true : t < old.t);
       const e = { id, nm: clean(m.nm, 24) || 'Driver', ct: clean(m.ct, 3), num: Math.max(0, Math.min(99, m.num | 0)), car: clean(m.car, 24), at: Date.now(),
         t: better ? t : old.t, g: better ? (g || null) : (old.g || g || null) };
-      if (!e.g) delete e.g; b.set(id, e); trim(k); dirty = true;
+      if (!e.g) delete e.g; b.set(id, e); trim(k); dirty = true; dirtyKeys.add(k);
       const rank = ranked(k).findIndex(x => x.id === id) + 1;
       json(res, 200, { ok: 1, rank, best: e.t });
     });

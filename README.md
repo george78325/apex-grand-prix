@@ -35,13 +35,23 @@ Railway, Fly.io and Glitch work the same way: anything that can run
 `npm start` and supports WebSockets. Static-only hosts (Netlify, GitHub Pages)
 can show the game, but online races need the server running.
 
+## Keep the leaderboards for good
+
+Free hosts wipe their disk on every restart or deploy. To keep the boards, let the server save them
+into a secret gist on your GitHub account:
+
+1. GitHub → your picture → **Settings** → **Developer settings** → **Personal access tokens** →
+   **Tokens (classic)** → **Generate new token (classic)**. Name it `Apex GP leaderboard`, set
+   **Expiration** to **No expiration**, tick only **gist**, then **Generate token** and copy it.
+2. Render → your service → **Environment** → **Add Environment Variable**: key `GITHUB_TOKEN`,
+   value = the token. **Save**, then **Manual Deploy → Deploy latest commit**.
+3. Open `/api/lb/ping` on your site. It should say `"saved":"github"`.
+
+Never put the token in the game code or in GitHub files: it only belongs in Render's Environment.
+
 ## How to race a friend
 
-Everyone who has the site open shows up under **Players online** on the
-Online screen. Press **Invite** next to someone and they get a pop-up with a
-**Join** button. You can still use room codes for friends who aren't on yet:
-
-1. Both open your website, press PLAY GAME, then **Online**.
+1. Both open your website, press PLAY GAME, then **Online multiplayer**.
 2. One of you presses **Create a room**, picks the destination, time of day,
    weather and laps, and tells the other the room code.
 3. The other types the code and presses **Join**.
@@ -51,20 +61,7 @@ Notes:
 - Online races have no AI cars. Each player's own car drives on their own
   screen, and you see the others as they move. Cars don't push each other
   around, so a laggy connection can't wreck your race.
-- Rooms disappear when everyone leaves. There are no accounts.
-
-## Leaderboards
-
-The website keeps online leaderboards: the best lap at each destination
-(with a ghost lap anyone can race), the weekly event and the online rating.
-Players' names, countries, race numbers and lap times are stored on the
-server.
-
-The server saves the boards to `data/leaderboards.json` every 20 seconds.
-Render's free plan has no lasting disk, so the file is lost whenever the
-server restarts or redeploys. When that happens, each player's game sends
-their personal bests again the next time they open the site, so the boards
-fill back up on their own. To keep them for good, add a Render disk
-(paid) mounted at the `data` folder.
+- The server keeps nothing: no accounts, no saved data. Rooms disappear
+  when everyone leaves.
 - Change the port with the `PORT` environment variable (hosts set this
   for you).
