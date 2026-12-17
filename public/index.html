@@ -3816,7 +3816,7 @@ function arenaCollide(c,dt){dt=dt||1/120;const R=ARENA.R-1.4,d=Math.hypot(c.x,c.
  if(d>R){const nx=-c.x/d,nz=-c.z/d;c.x=-nx*R;c.z=-nz*R;hit(nx,nz)}
  for(const [ox,oz,or] of ARENA.obs){const dx=c.x-ox,dz=c.z-oz,dd=Math.hypot(dx,dz),m=or+1.5;if(dd<m&&dd>0.001){const nx=dx/dd,nz=dz/dd;c.x=ox+nx*m;c.z=oz+nz*m;hit(nx,nz)}}
  const sh=Math.sin(c.h),ch=Math.cos(c.h);c.vf=c.vx*sh+c.vz*ch;c.v=Math.abs(c.vf)}
-function carsBump(){const L=G.cars.filter(c=>!c.remote);for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j],dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);if(d<3.4&&d>0.01){const nx=dx/d,nz=dz/d,o=(3.4-d)/2;a.x-=nx*o;a.z-=nz*o;b.x+=nx*o;b.z+=nz*o;
+function carsBump(){const L=G.cars.filter(c=>!c.remote);for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j],dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);const CR=G.mode==='ball'?4.5:3.4;if(d<CR&&d>0.01){const nx=dx/d,nz=dz/d,o=(CR-d)/2;a.x-=nx*o;a.z-=nz*o;b.x+=nx*o;b.z+=nz*o;
   const rv=(b.vx-a.vx)*nx+(b.vz-a.vz)*nz;if(rv<0){a.vx+=nx*rv*0.6;a.vz+=nz*rv*0.6;b.vx-=nx*rv*0.6;b.vz-=nz*rv*0.6}}}}
 // ---- bots ----
 function tagAI(c,dt,it){const I=c.in;let tx,tz,urgent=false;
@@ -4253,7 +4253,7 @@ function nbWall(x,z,m,goalOK){const {L,W,CR,GW,GD}=NB;
   if(!hit)return null;const l=Math.hypot(nx,nz)||1;return{x:X,z:Z,nx:nx/l,nz:nz/l}}
  const ax=L-CR,az=W-CR,cx=clamp(x,-ax,ax),cz=clamp(z,-az,az),dx=x-cx,dz=z-cz,d=Math.hypot(dx,dz),Rr=CR-m;
  if(d<=Rr)return null;return{x:cx+dx/d*Rr,z:cz+dz/d*Rr,nx:-dx/d,nz:-dz/d}}
-function nbCarWall(c,dt){const w=nbWall(c.x,c.z,1.5,true);if(!w)return;c.x=w.x;c.z=w.z;const nx=w.nx,nz=w.nz,vn=-(c.vx*nx+c.vz*nz);
+function nbCarWall(c,dt){const w=nbWall(c.x,c.z,1.9,true);if(!w)return;c.x=w.x;c.z=w.z;const nx=w.nx,nz=w.nz,vn=-(c.vx*nx+c.vz*nz);
  if(vn>0){c.vx+=nx*vn*1.25;c.vz+=nz*vn*1.25;if(c===P&&vn>3){try{au.hit(vn)}catch(e){}G.shake=Math.min(1,vn/18)}}
  const fx=Math.sin(c.h),fz=Math.cos(c.h),into=-(fx*nx+fz*nz);
  if(into>0.05){const tx=-nz,tz=nx,s=(fx*tx+fz*tz)>=0?1:-1,ax=tx*s+nx*0.35,az=tz*s+nz*0.35,want=Math.atan2(ax,az),turn=wrapA(want-c.h),mx=7*dt*(0.4+into);
@@ -4272,9 +4272,14 @@ function nbBallPhys(dt){const b=NB.b,{L,GW,GH,BR}=NB;
  if(!inMouthY&&Math.abs(b.x)>L-BR&&Math.abs(b.x)<L+0.6&&Math.abs(b.z)<GW){b.x=Math.sign(b.x)*(L-BR);if(b.vx*Math.sign(b.x)>0)b.vx=-b.vx*0.7}
  const v=Math.hypot(b.vx,b.vy,b.vz);if(v>56){const k=56/v;b.vx*=k;b.vy*=k;b.vz*=k}}
 // ---------- arcade driving: point and go, no sliding, tight turns even when slow, brake to reverse ----------
+// aim help: driving at the ball (within about 30 degrees), the car gently turns the rest of the way so you hit it.
+// It never fights you: the harder you steer yourself, the less it helps.
+function nbAimHelp(c,st,vf){if(vf<4||NB.aim===false)return st;const b=NB.b,t=0.18,ax=b.x+b.vx*t-c.x,az=b.z+b.vz*t-c.z,d=Math.hypot(ax,az);
+ if(d>38||d<1||b.y>7.5)return st;const diff=wrapA(Math.atan2(ax,az)-c.h);if(Math.abs(diff)>0.55)return st;
+ const k=(1-Math.abs(st))*clamp((38-d)/14,0,1)*0.85;return clamp(st+clamp(diff*2.6,-1,1)*k,-1,1)}
 function nbDrive(c,dt){const I=c.in,fx=Math.sin(c.h),fz=Math.cos(c.h);let vf=c.vx*fx+c.vz*fz,vl=c.vx*fz-c.vz*fx;const vf0=vf;
  if(c===P&&!c.ai){const j=!!TB.J;if(j&&!NB.jPrev)c.nbJump=true;NB.jPrev=j}
- const thr=I.thr||0,brk=I.brk||0,st=I.steer||0,want=c===P&&!c.ai?!!(P.boost||K.ShiftLeft||K.ShiftRight||TB.E):!!c.nbBoostOn,boost=want&&(c.nbB||0)>0&&vf>-1;
+ const thr=I.thr||0,brk=I.brk||0,st=(c===P&&!c.ai)?nbAimHelp(c,I.steer||0,vf):(I.steer||0),want=c===P&&!c.ai?!!(P.boost||K.ShiftLeft||K.ShiftRight||TB.E):!!c.nbBoostOn,boost=want&&(c.nbB||0)>0&&vf>-1;
  if(boost)c.nbB=Math.max(0,c.nbB-34*dt);else c.nbB=Math.min(100,(c.nbB||0)+3*dt);c.boosting=boost;
  const top=boost?46:33;
  if(brk>0.1&&!(thr>0.5&&vf<0)){if(vf>0.5)vf-=48*brk*dt;else vf=Math.max(-17,vf-26*brk*dt)}  // brake, then reverse
@@ -4291,13 +4296,15 @@ function nbDrive(c,dt){const I=c.in,fx=Math.sin(c.h),fz=Math.cos(c.h);let vf=c.v
  if(c.nbY>0){c.nbVy-=22*dt;c.nbY+=c.nbVy*dt;if(c.nbY<=0){c.nbY=0;c.nbVy=0}}if(c.nbJcd>0)c.nbJcd-=dt;
  try{gearCalc(c)}catch(e){}}
 function nbSnd(v){try{if(P&&Math.hypot(NB.b.x-P.x,NB.b.z-P.z)<70)au.hit(Math.min(14,v))}catch(e){}}
-// car body = a box 5.2 x 2 x 1.1 m; the ball bounces off it and gets extra pop when hit at speed
+// car size in Neon Ball: the model is drawn 1.4x bigger and the hitbox is tall, so the ball gets pushed, not flicked over the car
+const NB_CAR={hl:3.6,hw:1.45,ht:1.9,sc:1.4};
+// car body = a box 7.2 x 2.9 x 1.9 m; the ball bounces off it and gets extra pop when hit at speed
 function nbTouch(c){const b=NB.b,BR=NB.BR,fx=Math.sin(c.h),fz=Math.cos(c.h),rx=fz,rz=-fx,dx=b.x-c.x,dz=b.z-c.z;
- if(dx*dx+dz*dz>64)return false;const lf=clamp(dx*fx+dz*fz,-2.6,2.6),lr=clamp(dx*rx+dz*rz,-1.05,1.05),cy=c.remote||c.netBot?(c.rAir?c.rAir.y:0):(c.nbY||0),qy=clamp(b.y,cy,cy+1.1);
+ if(dx*dx+dz*dz>81)return false;const lf=clamp(dx*fx+dz*fz,-NB_CAR.hl,NB_CAR.hl),lr=clamp(dx*rx+dz*rz,-NB_CAR.hw,NB_CAR.hw),cy=c.remote||c.netBot?(c.rAir?c.rAir.y:0):(c.nbY||0),qy=clamp(b.y,cy,cy+NB_CAR.ht);
  const qx=c.x+fx*lf+rx*lr,qz=c.z+fz*lf+rz*lr;let nx=b.x-qx,ny=b.y-qy,nz=b.z-qz;const d=Math.hypot(nx,ny,nz);if(d>=BR||d<1e-4)return false;
  nx/=d;ny/=d;nz/=d;b.x=qx+nx*BR;b.y=Math.max(BR,qy+ny*BR);b.z=qz+nz*BR;
  const rvx=b.vx-c.vx,rvz=b.vz-c.vz,vn=rvx*nx+b.vy*ny+rvz*nz;if(vn<0){b.vx-=1.5*vn*nx;b.vy-=1.5*vn*ny*0.7;b.vz-=1.5*vn*nz}
- const front=Math.max(0,nx*fx+nz*fz),cs=Math.max(0,c.vx*nx+c.vz*nz);b.vx+=nx*cs*0.32;b.vz+=nz*cs*0.32;b.vy+=Math.min(8,cs*0.2)*front+cs*0.03+Math.max(0,c.nbVy||0)*0.5;
+ const front=Math.max(0,nx*fx+nz*fz),cs=Math.max(0,c.vx*nx+c.vz*nz);b.vx+=nx*cs*0.32;b.vz+=nz*cs*0.32;b.vy+=Math.min(6,cs*0.14)*front+cs*0.02+Math.max(0,c.nbVy||0)*0.5;
  c.vx*=0.9;c.vz*=0.9;if(cs>5)nbSnd(cs*0.5);return true}
 // ---------- teams, kickoff ----------
 function nbSlot(team,slot){const s=NB_SLOTS[slot%4],x=(team?-1:1)*s[0],z=(team?-1:1)*s[1];return{x,z,h:Math.atan2(-x,-z)}}
@@ -4324,7 +4331,7 @@ function ballStart(cfg){const solo=!cfg.mp;if(G.replay)try{replayClose()}catch(e
    if(NB.host){c.ai=true}else{c.ai=false;c.netBot=true;c.buf=[]}G.cars.push(c);NB.bots.push(c)}}
  nbOn(true);G.mode='ball';G.state='race';G.vsc=0;G.flag=null;G.resT=null;G.rain=0;G.wet=0;
  for(const c of G.cars){c.gm=1.3;c.dnf=false;c.fin=null;c.nbGoals=0;c.nbB=34;c.soc=4;if(c.D){c.D.fw=[0,0];c.D.rw=0;c.D.floor=0;c.D.sus=[0,0,0,0];c.D.pun=[0,0,0,0]}
-  const ring=new THREE.Mesh(new THREE.RingGeometry(2.3,2.75,40),new THREE.MeshBasicMaterial({color:NB_COL[c.nbTeam],transparent:true,opacity:.55,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));ring.rotation.x=-Math.PI/2;NB.g.add(ring);c.nbRing=ring;NB.rings.push(ring)}
+  const ring=new THREE.Mesh(new THREE.RingGeometry(2.3,2.75,40),new THREE.MeshBasicMaterial({color:NB_COL[c.nbTeam],transparent:true,opacity:.55,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));ring.rotation.x=-Math.PI/2;ring.scale.setScalar(1.35);NB.g.add(ring);c.nbRing=ring;NB.rings.push(ring)}
  Object.assign(NB,{sc:[0,0],dur:cfg.dur,tl:cfg.dur,ot:false,done:false,ko:0,goalN:0,goalSeen:0,pubAcc:0,hts:null,off:null,cfg,mp:cfg.mp||null,lastGoal:null});
  nbKickoff();showHud();G.camPos=null;nbHudSet()}
 // ---------- the game loop ----------
@@ -4435,7 +4442,7 @@ function nbAI(c,dt){const I=c.in,b=NB.b,{L,W,GW,BR}=NB,team=c.nbTeam,own=team?L:
  if(sk<0.9&&Math.random()<0.02)c.aimOff=(Math.random()-0.5)*4;
  nbAIJump(c,b,sk)}
 function nbAIJump(c,b,sk){if(c.nbY>0||c.nbJcd>0||NB.count>0)return;const bx=b.x-c.x,bz=b.z-c.z,hd=Math.hypot(bx,bz)||1,fa=(bx*Math.sin(c.h)+bz*Math.cos(c.h))/hd;
- if(b.y>3.4&&b.y<7.5&&hd<4+c.v*0.22&&fa>0.6&&Math.random()<sk)c.nbJump=true}
+ if(b.y>4.6&&b.y<8.5&&hd<5+c.v*0.22&&fa>0.6&&Math.random()<sk)c.nbJump=true}
 // ---------- what you see ----------
 function nbVis(dt){const b=NB.b;NB.mesh.position.set(b.x,b.y,b.z);const hv=Math.hypot(b.vx,b.vz);
  if(hv>0.05){const ax=new THREE.Vector3(b.vz,0,-b.vx).normalize();NB.mesh.rotateOnWorldAxis(ax,hv*dt/NB.BR)}
@@ -4499,8 +4506,9 @@ function ballWire(){nbHudSet();
  addEventListener('keydown',e=>{if(G.mode!=='ball'||!NB.on||e.repeat)return;if(e.target&&/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))return;if(e.code==='KeyB'){nbCamToggle()}if(e.code==='Space'){e.preventDefault();if(P&&!P.ai)P.nbJump=true}});
  const _ta=tryAero;tryAero=function(){if(G.mode==='ball')return;_ta()}; // Space = jump in Neon Ball, not DRS
  // cars in the air: lift the model (my car and my bots from nbY; other players' cars smoothly from what they send)
- const _dc=drawCars;drawCars=function(dt){_dc(dt);if(G.mode!=='ball'||!NB.on)return;
+ const _dc=drawCars;drawCars=function(dt){_dc(dt);if(G.mode!=='ball'||!NB.on){if(NB.big){NB.big=false;for(const c of G.cars)if(c.m)c.m.g.scale.setScalar(1)}return}NB.big=true;
   for(const c of G.cars){if(!c.m)continue;let y;if(c.remote||c.netBot){const t=c.rAir?c.rAir.y:0;c.nbYs=(c.nbYs||0)+(t-(c.nbYs||0))*Math.min(1,dt*18);y=c.nbYs<0.02?0:c.nbYs}else y=c.nbY||0;
+   if(c.m.g.scale.x!==NB_CAR.sc)c.m.g.scale.setScalar(NB_CAR.sc);
    if(y>0){c.m.g.position.y=y;c.m.g.rotation.x=clamp(-(c.nbVy||0)*0.012,-0.1,0.1)}}};
  // touch: a JUMP button next to BOOST
  {const t=$('touch');if(t&&!$('tJ')){const b=document.createElement('button');b.id='tJ';b.textContent='JUMP';t.appendChild(b);
