@@ -610,6 +610,12 @@ body.rush #tower{display:none!important}
 .nbres h4{margin:0 0 6px;font:italic 900 18px/1 "Titillium Web",sans-serif;letter-spacing:.06em}.nbres h4 b{font-size:30px}.nbres table{width:100%;font-size:14px}.nbres td{padding:3px 0}.nbres .t1 td:first-child{text-align:right}.nbres tr.me td{color:var(--cyan);font-weight:800}
 body.ball #tagHud,body.ball #tgArrow{display:none!important}
 @media(max-width:700px){#nbHud .sb b{font-size:24px}#nbHud .tm b{font-size:20px!important}#nbBig b{font-size:70px}}
+#nbBoost{position:absolute;right:16px;bottom:96px;width:150px;height:30px;border-radius:10px;background:rgba(8,10,22,.8);border:1px solid rgba(255,255,255,.18);overflow:hidden;pointer-events:none;font-family:"Titillium Web",sans-serif}
+#nbBoost i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#ff8a1a,#ffd21a);transition:width .1s}#nbBoost.on i{background:linear-gradient(90deg,#ff2bd6,#ffd21a);box-shadow:0 0 14px #ff2bd6}
+#nbBoost b{position:absolute;left:10px;top:7px;font:italic 900 14px/1 "Titillium Web",sans-serif;letter-spacing:.08em;color:#fff;text-shadow:0 1px 3px #000}#nbBoost span{position:absolute;right:10px;top:7px;font:900 14px/1 "Titillium Web",sans-serif;color:#fff;text-shadow:0 1px 3px #000}
+body:not(.ball) #nbBoost{display:none}
+body.ball #tE{display:grid!important}
+body.touch.ball #nbBoost{bottom:auto;top:84px;right:12px}
 
 #menu .pn{display:flex;flex-direction:column;width:min(520px,100%);padding:0;overflow:hidden;background:linear-gradient(90deg,rgba(9,9,13,.97) 72%,rgba(9,9,13,.84))}
 .mtop{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:22px 24px 14px}
@@ -2207,7 +2213,7 @@ function hud(dt){
  lightsEl.classList.toggle('hide',G.state!=='lights'||!!G.intro);
  if(G.state==='lights'){lampEls.forEach((e,i)=>e.querySelectorAll('i').forEach(x=>x.classList.toggle('on',i<G.litN)));if(G.litN!==G.lastLit){if(G.litN>0)au.beep(false);G.lastLit=G.litN}}
  if(T.lamps)T.lamps.forEach(l=>l.m.material.color.setHex(G.state==='lights'&&l.i<G.litN?0xff2200:0x300808));
- if(G.state==='race'&&G.mode!=='tag'&&P.v>6&&!P.ai&&!P.pit){const dp=Math.sin(P.h)*T.tx[P.idx]+Math.cos(P.h)*T.tz[P.idx];if(dp<-0.3){G.wrongT+=dt;if(G.wrongT>1&&msgT<=0.1)toast('WRONG WAY','Press R to reset',1)}else G.wrongT=0}
+ if(G.state==='race'&&G.mode!=='tag'&&G.mode!=='ball'&&P.v>6&&!P.ai&&!P.pit){const dp=Math.sin(P.h)*T.tx[P.idx]+Math.cos(P.h)*T.tz[P.idx];if(dp<-0.3){G.wrongT+=dt;if(G.wrongT>1&&msgT<=0.1)toast('WRONG WAY','Press R to reset',1)}else G.wrongT=0}
  hudT-=dt;if(hudT>0)return;hudT=0.2;
  const st=standings(),lead=st[0];
  if(G.mode==='race'){
@@ -4166,10 +4172,10 @@ setInterval(partyTitle,1000);
 // Blue (team 0) defends the goal at x=-L and attacks +L; orange (team 1) the other way.
 // Solo: everything runs here. Online: the party host is the referee (ball, score, clock, bots) and sends
 // it 20 times a second; everyone else predicts the ball between updates so touches feel instant.
-const NB={g:null,on:false,L:70,W:44,CR:14,GW:11,GH:7.5,GD:9,BR:2.4,WH:9,mesh:null,glow:null,shadow:null,trail:[],parts:[],rings:[],cam:true,
+const NB={g:null,on:false,L:95,W:60,CR:18,GW:14,GH:9,GD:11,BR:2.9,WH:11,mesh:null,glow:null,shadow:null,trail:[],parts:[],rings:[],cam:true,
  b:{x:0,y:2.4,z:0,vx:0,vy:0,vz:0},sc:[0,0],tl:180,count:0,cel:0,ko:0,ot:false,done:false,bots:[],pubAcc:0,last:null,goalN:0,goalSeen:0,myTouch:0};
 const NB_DUR=[120,180,300],NB_COL=[0x2a8cff,0xff8a1a],NB_HEX=['#2a8cff','#ff8a1a'],NB_NAME=['BLUE','ORANGE'];
-const NB_SLOTS=[[-36,0],[-50,-16],[-50,16],[-62,0]];
+const NB_SLOTS=[[-46,0],[-64,-22],[-64,22],[-84,0]];
 // ---------- the stadium ----------
 function nbBuild(){if(NB.g)return NB.g;const g=new THREE.Group(),{L,W,CR,GW,GH,GD,WH}=NB,FX=L+GD;
  const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.5},o||{}));
@@ -4181,12 +4187,12 @@ function nbBuild(){if(NB.g)return NB.g;const g=new THREE.Group(),{L,W,CR,GW,GH,G
   let gr=x.createLinearGradient(X(-L),0,X(L),0);gr.addColorStop(0,'#071a3a');gr.addColorStop(0.5,'#0a0a16');gr.addColorStop(1,'#3a1a06');x.fillStyle=gr;x.fillRect(0,0,Wd,Ht);
   x.strokeStyle='rgba(120,200,255,.10)';x.lineWidth=2;for(let v=-L;v<=L;v+=5){x.beginPath();x.moveTo(X(v),0);x.lineTo(X(v),Ht);x.stroke()}for(let v=-W;v<=W;v+=5){x.beginPath();x.moveTo(0,Z(v));x.lineTo(Wd,Z(v));x.stroke()}
   x.shadowBlur=18;x.lineWidth=7;x.strokeStyle='rgba(255,255,255,.85)';x.shadowColor='#bfe9ff';
-  x.beginPath();x.moveTo(X(0),Z(-W));x.lineTo(X(0),Z(W));x.stroke();x.beginPath();x.arc(X(0),Z(0),S(12),0,7);x.stroke();
+  const K=L/70;x.beginPath();x.moveTo(X(0),Z(-W));x.lineTo(X(0),Z(W));x.stroke();x.beginPath();x.arc(X(0),Z(0),S(12*K),0,7);x.stroke();
   x.fillStyle='rgba(255,255,255,.9)';x.beginPath();x.arc(X(0),Z(0),S(1.1),0,7);x.fill();
   for(const s of [-1,1]){x.strokeStyle=s<0?'rgba(90,170,255,.95)':'rgba(255,160,70,.95)';x.shadowColor=s<0?'#2a8cff':'#ff8a1a';
-   const b0=s<0?-L:L-18,b1=s<0?-L+18:L;x.strokeRect(X(b0),Z(-22),S(18),S(44));const c0=s<0?-L:L-7,c1=s<0?-L+7:L;x.strokeRect(X(c0),Z(-GW-2),S(7),S(2*GW+4));
-   x.beginPath();x.arc(X(s*(L-18)),Z(0),S(8),s<0?-Math.PI/2:Math.PI/2,s<0?Math.PI/2:Math.PI*1.5);x.stroke()}
-  x.shadowBlur=0;x.globalAlpha=.10;x.fillStyle='#ffffff';x.font='italic 900 150px "Titillium Web",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('NEON BALL',X(0),Z(-W*0.55));x.fillText('NEON BALL',X(0),Z(W*0.55));x.globalAlpha=1;
+   const bd=18*K,bw=22*K,b0=s<0?-L:L-bd;x.strokeRect(X(b0),Z(-bw),S(bd),S(2*bw));const c0=s<0?-L:L-7*K;x.strokeRect(X(c0),Z(-GW-2),S(7*K),S(2*GW+4));
+   x.beginPath();x.arc(X(s*(L-bd)),Z(0),S(8*K),s<0?-Math.PI/2:Math.PI/2,s<0?Math.PI/2:Math.PI*1.5);x.stroke()}
+  x.shadowBlur=0;x.globalAlpha=.055;x.fillStyle='#ffffff';x.font='italic 900 150px "Titillium Web",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('NEON BALL',X(0),Z(-W*0.55));x.fillText('NEON BALL',X(0),Z(W*0.55));x.globalAlpha=1;
   x.restore();
   for(const s of [-1,1]){x.fillStyle=s<0?'rgba(42,140,255,.55)':'rgba(255,138,26,.55)';x.fillRect(s<0?X(-FX):X(L),Z(-GW),S(GD),S(2*GW))}});
  ft.anisotropy=Math.min(16,R.capabilities.getMaxAnisotropy?R.capabilities.getMaxAnisotropy():8);
@@ -4263,7 +4269,21 @@ function nbBallPhys(dt){const b=NB.b,{L,GW,GH,BR}=NB;
  if(Math.abs(b.x)>L&&Math.abs(b.z)<GW&&b.y>GH-BR){b.y=GH-BR;b.vy=-Math.abs(b.vy)*0.5} // goal roof
  // crossbar: the ball can't drop into the mouth from above
  if(!inMouthY&&Math.abs(b.x)>L-BR&&Math.abs(b.x)<L+0.6&&Math.abs(b.z)<GW){b.x=Math.sign(b.x)*(L-BR);if(b.vx*Math.sign(b.x)>0)b.vx=-b.vx*0.7}
- const v=Math.hypot(b.vx,b.vy,b.vz);if(v>64){const k=64/v;b.vx*=k;b.vy*=k;b.vz*=k}}
+ const v=Math.hypot(b.vx,b.vy,b.vz);if(v>56){const k=56/v;b.vx*=k;b.vy*=k;b.vz*=k}}
+// ---------- arcade driving: point and go, no sliding, tight turns even when slow, brake to reverse ----------
+function nbDrive(c,dt){const I=c.in,fx=Math.sin(c.h),fz=Math.cos(c.h);let vf=c.vx*fx+c.vz*fz,vl=c.vx*fz-c.vz*fx;
+ const thr=I.thr||0,brk=I.brk||0,st=I.steer||0,want=c===P&&!c.ai?!!(P.boost||K.ShiftLeft||K.ShiftRight||TB.E):!!c.nbBoostOn,boost=want&&(c.nbB||0)>0&&vf>-1;
+ if(boost)c.nbB=Math.max(0,c.nbB-34*dt);else c.nbB=Math.min(100,(c.nbB||0)+3*dt);c.boosting=boost;
+ const top=boost?46:33;
+ if(brk>0.1&&!(thr>0.5&&vf<0)){if(vf>0.5)vf-=48*brk*dt;else vf=Math.max(-17,vf-26*brk*dt)}  // brake, then reverse
+ else if(thr>0.02){vf+=(vf<0?55:(vf<20?30:18))*thr*dt}
+ else vf*=Math.max(0,1-1.2*dt);
+ if(boost)vf+=22*dt;if(vf>top)vf=Math.max(top,vf-30*dt);
+ const sp=Math.abs(vf),dir=vf<-0.5?-1:1,rate=sp<0.6?1.6:(2.9-Math.min(0.8,sp/55))*Math.min(1,0.45+sp/8);
+ c.h+=st*rate*dir*dt;vl*=Math.exp(-dt*14);
+ const nfx=Math.sin(c.h),nfz=Math.cos(c.h);c.vx=nfx*vf+nfz*vl;c.vz=nfz*vf-nfx*vl;c.x+=c.vx*dt;c.z+=c.vz*dt;
+ c.vf=vf;c.v=sp;c.steer+=(st*0.42-c.steer)*Math.min(1,dt*12);c.spin=(c.spin||0)+vf*dt/0.353;c.boost=boost;
+ try{gearCalc(c)}catch(e){}}
 function nbSnd(v){try{if(P&&Math.hypot(NB.b.x-P.x,NB.b.z-P.z)<70)au.hit(Math.min(14,v))}catch(e){}}
 // car body = a box 5.2 x 2 x 1.1 m; the ball bounces off it and gets extra pop when hit at speed
 function nbTouch(c){const b=NB.b,BR=NB.BR,fx=Math.sin(c.h),fz=Math.cos(c.h),rx=fz,rz=-fx,dx=b.x-c.x,dz=b.z-c.z;
@@ -4271,7 +4291,7 @@ function nbTouch(c){const b=NB.b,BR=NB.BR,fx=Math.sin(c.h),fz=Math.cos(c.h),rx=f
  const qx=c.x+fx*lf+rx*lr,qz=c.z+fz*lf+rz*lr;let nx=b.x-qx,ny=b.y-qy,nz=b.z-qz;const d=Math.hypot(nx,ny,nz);if(d>=BR||d<1e-4)return false;
  nx/=d;ny/=d;nz/=d;b.x=qx+nx*BR;b.y=Math.max(BR,qy+ny*BR);b.z=qz+nz*BR;
  const rvx=b.vx-c.vx,rvz=b.vz-c.vz,vn=rvx*nx+b.vy*ny+rvz*nz;if(vn<0){b.vx-=1.5*vn*nx;b.vy-=1.5*vn*ny*0.7;b.vz-=1.5*vn*nz}
- const front=Math.max(0,nx*fx+nz*fz),cs=Math.max(0,c.vx*nx+c.vz*nz);b.vx+=nx*cs*0.45;b.vz+=nz*cs*0.45;b.vy+=Math.min(8,cs*0.2)*front+cs*0.03;
+ const front=Math.max(0,nx*fx+nz*fz),cs=Math.max(0,c.vx*nx+c.vz*nz);b.vx+=nx*cs*0.32;b.vz+=nz*cs*0.32;b.vy+=Math.min(8,cs*0.2)*front+cs*0.03;
  c.vx*=0.9;c.vz*=0.9;if(cs>5)nbSnd(cs*0.5);return true}
 // ---------- teams, kickoff ----------
 function nbSlot(team,slot){const s=NB_SLOTS[slot%4],x=(team?-1:1)*s[0],z=(team?-1:1)*s[1];return{x,z,h:Math.atan2(-x,-z)}}
@@ -4296,7 +4316,7 @@ function ballStart(cfg){const solo=!cfg.mp;if(G.replay)try{replayClose()}catch(e
  else{for(const t of [0,1])while(cnt[t]<N){const tm=TEAMS[(k+1)%TEAMS.length],nm=DRIVERS[(k*2+2)%DRIVERS.length];const c=newCar(tm,nm,nm.slice(0,3).toUpperCase(),false);c.nbTeam=t;c.nbSlot=cnt[t]++;k++;c.skill=sk;
    if(NB.host){c.ai=true}else{c.ai=false;c.netBot=true;c.buf=[]}G.cars.push(c);NB.bots.push(c)}}
  nbOn(true);G.mode='ball';G.state='race';G.vsc=0;G.flag=null;G.resT=null;G.rain=0;G.wet=0;
- for(const c of G.cars){c.gm=1.3;c.dnf=false;c.fin=null;c.nbGoals=0;if(c.D){c.D.fw=[0,0];c.D.rw=0;c.D.floor=0;c.D.sus=[0,0,0,0];c.D.pun=[0,0,0,0]}
+ for(const c of G.cars){c.gm=1.3;c.dnf=false;c.fin=null;c.nbGoals=0;c.nbB=34;c.soc=4;if(c.D){c.D.fw=[0,0];c.D.rw=0;c.D.floor=0;c.D.sus=[0,0,0,0];c.D.pun=[0,0,0,0]}
   const ring=new THREE.Mesh(new THREE.RingGeometry(2.3,2.75,40),new THREE.MeshBasicMaterial({color:NB_COL[c.nbTeam],transparent:true,opacity:.55,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));ring.rotation.x=-Math.PI/2;NB.g.add(ring);c.nbRing=ring;NB.rings.push(ring)}
  Object.assign(NB,{sc:[0,0],dur:cfg.dur,tl:cfg.dur,ot:false,done:false,ko:0,goalN:0,goalSeen:0,pubAcc:0,hts:null,off:null,cfg,mp:cfg.mp||null,lastGoal:null});
  nbKickoff();showHud();G.camPos=null;nbHudSet()}
@@ -4309,8 +4329,8 @@ function ballStep(dt){if(!NB.on||NB.done&&!NB.cel)return;const b=NB.b;
  G.time+=dt;
  for(const c of G.cars){if(c.remote||c.netBot){if(c.buf&&c.buf.length)remoteUpd(c,dt);continue}
   if(c.ai)nbAI(c,dt);else readInput(dt);
-  if(c.v>40)c.in.thr=0;c.surf=0;c.sm=false;physics(c,dt);nbCarWall(c,dt);c.soc=Math.min(4,(c.soc||0)+dt*0.12);
-  for(const [px,pz] of NB.pads)if(Math.hypot(c.x-px,c.z-pz)<3.2&&!(c.padT>0)){const sh=Math.sin(c.h),ch=Math.cos(c.h);c.vx+=sh*12;c.vz+=ch*12;c.padT=4;if(c===P){toast('BOOST','',0.5);try{au.click()}catch(e){}}}
+  c.surf=0;c.sm=false;nbDrive(c,dt);nbCarWall(c,dt);
+  for(const [px,pz] of NB.pads)if(Math.hypot(c.x-px,c.z-pz)<3.6&&!(c.padT>0)){c.nbB=Math.min(100,(c.nbB||0)+45);c.padT=4;if(c===P){toast('+45 BOOST','',0.6);try{au.click()}catch(e){}}}
   if(c.padT>0)c.padT-=dt}
  try{carsBump()}catch(e){}
  if(NB.cel<=0){nbBallPhys(dt);
@@ -4361,34 +4381,51 @@ function nbClientSync(){let hp=null;try{hp=mpHostPeer()}catch(e){}const nb=hp&&h
   if(e>8){Object.assign(b,{x:tx,y:ty,z:tz,vx,vy,vz})}else{b.x+=(tx-b.x)*k;b.y+=(ty-b.y)*k;b.z+=(tz-b.z)*k;b.vx+=(vx-b.vx)*k;b.vy+=(vy-b.vy)*k;b.vz+=(vz-b.vz)*k}}
  if(nb.done&&!NB.done){NB.done=true;setTimeout(nbResults,1200)}}
 // ---------- bots: striker, defender and support ----------
-function nbAI(c,dt){const I=c.in,b=NB.b,{L,W}=NB,team=c.nbTeam,own=team?L:-L,opp=-own,sk=c.skill||0.93;
- c.stuckT=c.v<3?(c.stuckT||0)+dt:Math.max(0,(c.stuckT||0)-dt*2);
- if(c.stuckT>5){c.stuckT=0;carPlace(c,nbSlot(team,c.nbSlot))}
- // stuck (nose to nose with someone, or against a wall)? back out while turning towards the ball
- if(c.stuckT>0.8||c.unstuck>0){if(c.stuckT>0.8&&!(c.unstuck>0)){c.unstuck=0.9;c.stuckT=0}c.unstuck-=dt;const want=Math.atan2(b.x-c.x,b.z-c.z),diff=wrapA(want-c.h),fx=Math.sin(c.h),fz=Math.cos(c.h);
-  if(c.unstuck>0.25){c.vx=-fx*7;c.vz=-fz*7;I.thr=0;I.brk=0;I.steer=clamp(-diff*3,-1,1)}else{I.thr=1;I.brk=0;I.steer=clamp(diff*3,-1,1)}return}
- const d0=Math.hypot(b.x-c.x,b.z-c.z),tl=clamp(d0/Math.max(16,c.v+8),0,1.1)*sk;let px=clamp(b.x+b.vx*tl,-L+3,L-3),pz=clamp(b.z+b.vz*tl,-W+3,W-3);
- // who goes for the ball: the teammate who can get there first and is on the right side of it
- const mates=G.cars.filter(o=>o.nbTeam===team),wrong=o=>(own<0?o.x>b.x:o.x<b.x),eta=o=>Math.hypot(b.x-o.x,b.z-o.z)/Math.max(10,o.v+10)+(wrong(o)?0.7:0);
- const rank=mates.slice().sort((a2,b2)=>eta(a2)-eta(b2)),role=rank.indexOf(c),danger=Math.abs(px-own)<32;
- let tx,tz,fast=true;const ox=opp,oz=clamp(pz*0.25,-6,6)+(c.aimOff||(c.aimOff=(Math.random()-0.5)*6));
- if(role===0||mates.length===1||(danger&&role===1)){
-  // where to send the ball: at the other goal, or (near our own goal) out towards the side wall
-  let ax=ox-px,az=oz-pz;if(danger){ax=(px-own)*1.0;az=(Math.abs(pz)<4?(c.z>pz?-1:1)*12:pz*1.6)}const al=Math.hypot(ax,az)||1;ax/=al;az/=al;
-  const rx=c.x-px,rz=c.z-pz,dot=rx*ax+rz*az,lat=Math.abs(rx*az-rz*ax),side=(rx*az-rz*ax)>=0?1:-1;
-  if(dot<-0.5&&lat<3+d0*0.2){tx=px+ax*6;tz=pz+az*6}// lined up behind it: drive straight through the ball
-  else{const k2=clamp(d0*0.45,8,18);tx=px-ax*k2;tz=pz-az*k2;
-   if(dot>-3){tx+=az*side*13;tz-=ax*side*13}// on the wrong side: swing wide round it
-   // never drive through the ball on the way: if it's in the path, aim for a point beside it
+// where the ball will be after t seconds (rolling, slowing a little, bouncing off the side walls)
+function nbBallAt(t){const b=NB.b,{L,W,BR}=NB,f=Math.max(0.55,1-0.22*t);let x=b.x+b.vx*t*f,z=b.z+b.vz*t*f;
+ const lz=W-BR-1;if(z>lz)z=2*lz-z;if(z<-lz)z=-2*lz-z;const lx=L-BR-1;if(Math.abs(z)>NB.GW){if(x>lx)x=2*lx-x;if(x<-lx)x=-2*lx-x}return{x,z}}
+// the first moment this car could get to the ball
+function nbIntercept(c,spd){for(let t=0;t<3;t+=0.05){const p=nbBallAt(t),d=Math.hypot(p.x-c.x,p.z-c.z)-NB.BR-2;if(d/spd<=t)return Object.assign(p,{t})}const p=nbBallAt(3);return Object.assign(p,{t:3})}
+function nbAI(c,dt){const I=c.in,b=NB.b,{L,W,GW,BR}=NB,team=c.nbTeam,own=team?L:-L,opp=-own,sk=c.skill||0.93,go=Math.sign(opp);
+ c.nbBoostOn=false;
+ // stuck against something? back out, turning towards the ball
+ c.stuckT=(c.v<2&&(I.thr>0.5))?(c.stuckT||0)+dt:Math.max(0,(c.stuckT||0)-dt*2);
+ if(c.stuckT>0.7&&!(c.rev>0)){c.rev=0.7;c.stuckT=0}
+ if(c.rev>0){c.rev-=dt;const want=Math.atan2(b.x-c.x,b.z-c.z),diff=wrapA(want-c.h);I.thr=0;I.brk=1;I.steer=clamp(-diff*3,-1,1);return}
+ const spd=30*sk+4,hit=nbIntercept(c,spd),px=clamp(hit.x,-L+2,L-2),pz=clamp(hit.z,-W+2,W-2),d0=Math.hypot(px-c.x,pz-c.z);
+ // roles: whoever reaches the ball first (from the right side) attacks; the one nearest our goal guards it; the rest support
+ const mates=G.cars.filter(o=>o.nbTeam===team),wrongSide=o=>(o.x-b.x)*go>2,eta=o=>Math.hypot(b.x-o.x,b.z-o.z)/30+(wrongSide(o)?1.2:0)+(o===c?0:0.05);
+ const byEta=mates.slice().sort((a2,b2)=>eta(a2)-eta(b2)),attacker=byEta[0];
+ const rest=mates.filter(o=>o!==attacker).sort((a2,b2)=>Math.abs(a2.x-own)-Math.abs(b2.x-own)),keeper=rest[0];
+ let role=c===attacker?0:c===keeper?1:2;const danger=Math.abs(px-own)<L*0.42;
+ // alone and beaten to the ball from the wrong side? get back and guard the goal instead
+ if(role===0&&mates.length===1){const foes=G.cars.filter(o=>o.nbTeam!==team);const fe=Math.min(...foes.map(o=>Math.hypot(b.x-o.x,b.z-o.z)/30+((o.x-b.x)*-go>2?1.2:0)));if(wrongSide(c)&&fe+0.4<eta(c)&&Math.abs(c.x-own)>25)role=1}
+ let tx,tz,fast=true,through=false;
+ if(role===0||(role===1&&danger&&Math.abs(b.x-own)<L*0.3&&Math.hypot(b.x-c.x,b.z-c.z)<25)){
+  // where to send it: at the far post of their goal, or near our own goal out towards the side wall
+  let gx=opp,gz=clamp(-c.z*0.25,-GW+3,GW-3);if(danger&&(c.x-px)*go>-1){gx=px+go*30;gz=pz+(pz>=0?1:-1)*35}
+  let ax=gx-px,az=gz-pz;const al=Math.hypot(ax,az)||1;ax/=al;az/=al;
+  const rx=c.x-px,rz=c.z-pz,dot=rx*ax+rz*az,lat=rx*az-rz*ax,side=lat>=0?1:-1;
+  if(dot<0&&Math.abs(lat)<2.2+Math.max(0,-dot)*0.35){tx=px+ax*8;tz=pz+az*8;through=true}// lined up: hit it
+  else{const back=clamp(d0*0.4,4,13);tx=px-ax*back;tz=pz-az*back;
+   if(dot>-BR-1){tx+=az*side*(BR+7);tz-=ax*side*(BR+7)}// on the wrong side: go round, never through it
    const vx2=tx-c.x,vz2=tz-c.z,vl=Math.hypot(vx2,vz2)||1,bx2=b.x-c.x,bz2=b.z-c.z,along=(bx2*vx2+bz2*vz2)/vl,off=Math.abs(bx2*vz2-bz2*vx2)/vl;
-   if(along>0&&along<vl+3&&off<NB.BR+5.5){const s2=(bx2*vz2-bz2*vx2)>=0?1:-1;tx=b.x+(vz2/vl)*s2*-10;tz=b.z+(-vx2/vl)*s2*-10}
-   if(danger&&dot>0&&d0<9)c.careful=0.6}}
- else if(role===1){tx=own+(px-own)*0.3;tz=pz*0.4;fast=Math.hypot(tx-c.x,tz-c.z)>10}// guard the goal
- else{tx=(px+own)*0.5;tz=(role%2?1:-1)*18;fast=Math.hypot(tx-c.x,tz-c.z)>12}// support
- tx=clamp(tx,-L+4,L-4);tz=clamp(tz,-W+4,W-4);
+   if(along>0&&along<vl+2&&off<BR+4.5){const s2=(bx2*vz2-bz2*vx2)>=0?1:-1;tx=b.x-(vz2/vl)*s2*(BR+8);tz=b.z+(vx2/vl)*s2*(BR+8)}}
+ }else if(role===1){// guard the goal: stay between the ball and the middle of our goal
+  const k=danger?0.22:0.3;tx=own+(b.x-own)*k;tz=clamp(b.z*0.45,-GW,GW);fast=Math.hypot(tx-c.x,tz-c.z)>8;
+ }else{// support: wait upfield, ready for a rebound, on the other side from the attacker
+  tx=clamp(b.x-go*25,-L+15,L-15);tz=(attacker&&attacker.z>0?-1:1)*W*0.35;fast=Math.hypot(tx-c.x,tz-c.z)>10}
+ tx=clamp(tx,-L-4,L+4);tz=clamp(tz,-W+3,W-3);
+ // kickoff: the attacker goes flat out at the ball
+ if(role===0&&Math.hypot(b.x,b.z)<1&&Math.abs(b.vx)+Math.abs(b.vz)<0.5){tx=b.x-go*3;tz=b.z;through=true}
  const want=Math.atan2(tx-c.x,tz-c.z),diff=wrapA(want-c.h),dist=Math.hypot(tx-c.x,tz-c.z);
- I.steer=clamp(diff*2.8,-1,1);let top=(fast?40:26)*sk;if(c.careful>0){c.careful-=dt;top=Math.min(top,12)}if(!fast&&dist<8)top=Math.max(3,dist*0.8);
- I.thr=c.v>top?0:(Math.abs(diff)>1.4&&c.v>12?0.2:1);I.brk=Math.abs(diff)>2&&c.v>15?0.7:(!fast&&c.v>top+4?0.5:0)}
+ // target right behind us and close: reverse round instead of a big loop
+ if(Math.abs(diff)>2.3&&dist<16&&!through){I.thr=0;I.brk=1;I.steer=clamp(-Math.sign(diff),-1,1);return}
+ I.steer=clamp(diff*3.2,-1,1);
+ let top=fast?40:Math.max(4,dist*1.1);if(!fast&&dist<3){top=0}
+ I.thr=c.v<top?(Math.abs(diff)>1.6&&c.v>14?0.3:1):0;I.brk=(c.v>top+5)?0.6:0;
+ c.nbBoostOn=(through&&Math.abs(diff)<0.35&&dist>4&&sk>0.88)||(fast&&Math.abs(diff)<0.2&&dist>40&&(c.nbB||0)>40);
+ if(sk<0.9&&Math.random()<0.02)c.aimOff=(Math.random()-0.5)*4}
 // ---------- what you see ----------
 function nbVis(dt){const b=NB.b;NB.mesh.position.set(b.x,b.y,b.z);const hv=Math.hypot(b.vx,b.vz);
  if(hv>0.05){const ax=new THREE.Vector3(b.vz,0,-b.vx).normalize();NB.mesh.rotateOnWorldAxis(ax,hv*dt/NB.BR)}
@@ -4399,12 +4436,14 @@ function nbVis(dt){const b=NB.b;NB.mesh.position.set(b.x,b.y,b.z);const hv=Math.
  for(const p of NB.parts){if(p.life<=0)continue;p.life-=dt;p.vy-=14*dt;p.s.position.x+=p.vx*dt;p.s.position.y=Math.max(0.3,p.s.position.y+p.vy*dt);p.s.position.z+=p.vz*dt;p.s.material.opacity=clamp(p.life,0,1);if(p.life<=0)p.s.visible=false}
  for(const c of G.cars)if(c.nbRing){c.nbRing.position.set(c.x,0.07,c.z)}
  if(NB.goalLights)NB.goalLights.forEach((gl,i)=>{gl.material.opacity=0.45+0.15*Math.sin(G.time*3+i)})}
-function nbHudSet(){let h=$('nbHud');if(!h){h=document.createElement('div');h.id='nbHud';h.innerHTML='<div class="sb"><span class="t0"><i>BLUE</i><b id="nbS0">0</b></span><span class="tm"><b id="nbT">3:00</b><small id="nbSub">2v2</small></span><span class="t1"><b id="nbS1">0</b><i>ORANGE</i></span></div><button id="nbCamB" type="button">BALL CAM: ON</button>';$('hud').appendChild(h);
+function nbHudSet(){let h=$('nbHud');if(!h){h=document.createElement('div');h.id='nbHud';h.innerHTML='<div class="sb"><span class="t0"><i>BLUE</i><b id="nbS0">0</b></span><span class="tm"><b id="nbT">3:00</b><small id="nbSub">2v2</small></span><span class="t1"><b id="nbS1">0</b><i>ORANGE</i></span></div><button id="nbCamB" type="button">BALL CAM: ON</button>';
+  const bm=document.createElement('div');bm.id='nbBoost';bm.innerHTML='<i></i><b>BOOST</b><span>Shift</span>';$('hud').appendChild(bm);$('hud').appendChild(h);
   $('nbCamB').onclick=e=>{e.stopPropagation();nbCamToggle()}}
  let big=$('nbBig');if(!big){big=document.createElement('div');big.id='nbBig';big.className='hide';$('hud').appendChild(big)}
  h.classList.toggle('hide',!NB.on)}
 let nbHudAcc=0;
 function nbHud(dt){if(!NB.on)return;nbHudAcc+=dt;if(nbHudAcc<0.1)return;nbHudAcc=0;
+ {const bm=$('nbBoost');if(bm&&P){bm.querySelector('i').style.width=Math.round(P.nbB||0)+'%';bm.querySelector('span').textContent=Math.round(P.nbB||0);bm.classList.toggle('on',!!P.boosting)}}
  $('nbS0').textContent=NB.sc[0];$('nbS1').textContent=NB.sc[1];const t=Math.max(0,NB.tl),m=Math.floor(t/60),s=Math.floor(t%60);$('nbT').textContent=(NB.ot?'+':'')+m+':'+String(s).padStart(2,'0');
  $('nbSub').textContent=NB.ot?'OVERTIME':NB.N+'v'+NB.N+' · you are '+NB_NAME[P.nbTeam];$('nbSub').style.color=NB_HEX[P.nbTeam];$('nbCamB').textContent='BALL CAM: '+(NB.cam?'ON':'OFF')+' (B)';
  const big=$('nbBig');if(big&&!big.classList.contains('hide')&&NB.count<=0&&NB.cel<=0&&!NB.ot&&!NB.done&&!/ot/.test(big.className)){big.classList.add('hide')}
