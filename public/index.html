@@ -234,7 +234,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   <div class="modes" id="modeSel">
    <button data-v="race"><i>01</i><b>Race</b><small>Quick race vs 14 AI</small></button>
    <button data-v="tag"><i>02</i><b>Neon Arena</b><small>Tag in a glowing stadium</small></button>
-   <button data-v="rush"><i>03</i><b>Track Rush</b><small>Random tracks, beat the clock</small></button>
+   <button data-v="rush"><i>03</i><b>Daily Rush</b><small>New track every day</small></button>
    <button data-v="tt"><i>04</i><b>Practice track</b><small>Learn it, beat your ghost</small></button>
    <button data-v="career"><i>05</i><b>Grand Prix Career</b><small>Seasons, qualifying, contracts</small></button>
    <button data-v="weekly"><i>06</i><b>Weekly</b><small>One car, one track</small></button>
@@ -587,6 +587,10 @@ body.cine #rushHud{opacity:0}
 .rushc .linkbtn{display:inline;margin:0;padding:0;border:0;background:none;color:var(--cyan);font-weight:800;cursor:pointer;text-decoration:underline}
 @media(max-width:640px){#rushHud{min-width:0;padding:6px 10px}#rushHud b{font-size:17px}.rushres{grid-template-columns:repeat(2,1fr)}}
 body.rush #tower{display:none!important}
+.drtop{margin:10px 0 4px}.drtop small{display:block;font-size:11px;font-weight:800;letter-spacing:.12em;color:var(--cyan);margin-bottom:4px}
+.drtop table{width:100%;border-collapse:collapse;font-size:14px}.drtop td{padding:4px 6px;border-bottom:1px solid rgba(255,255,255,.06)}.drtop td:first-child{width:28px;color:var(--muted);font-weight:800}.drtop td:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.drtop tr.me td{color:var(--cyan);font-weight:800}
+.drstreak{margin:6px 0 2px;padding:8px 12px;border-radius:10px;background:rgba(255,122,26,.12);border:1px solid rgba(255,122,26,.4);color:#ffcf9e}
 
 #menu .pn{display:flex;flex-direction:column;width:min(520px,100%);padding:0;overflow:hidden;background:linear-gradient(90deg,rgba(9,9,13,.97) 72%,rgba(9,9,13,.84))}
 .mtop{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:22px 24px 14px}
@@ -2766,7 +2770,7 @@ const ACH=[
  ['career','🎖','Career champion','Win the title in career mode',(s,p)=>p.st.cTitles>=1],
  ['online','🌐','Online winner','Win an online race',(s,p)=>p.st.onlW>=1],
  ['weekly','🥇','Weekly gold','Win gold in a weekly event',(s,p)=>Object.values(p.weekly||{}).some(w=>w.medal>=3)],
- ['rush10','⏱️','Track rusher','Pass 10 Track Rush tracks',(s,p)=>((store.get('rush')||{}).passed||0)>=10],
+ ['rush7','🔥','On fire','Pass the Daily Rush 7 days in a row',(s,p)=>((store.get('daily')||{}).streak||0)>=7],
  ['rival','⚔','Rivalry settled','Beat your rival five times',(s,p)=>p.rival&&(p.riv[p.rival]||{}).beat>=5],
  ['collector','🚗','Collector','Own every car in the shop',()=>CARS.every(c=>garage().owned.includes(c.id))],
  ['rich','💰','Big spender','Earn 250,000 credits in total',(s,p)=>p.st.earned>=250000]];
@@ -2782,7 +2786,7 @@ const DTPL=[
  ['nodmg',()=>({txt:'Finish a race without damage',d:2}),(c,s)=>s.type==='race'&&!s.dnf&&!s.elim&&s.dmgFree],
  ['fastest',()=>({txt:'Set the fastest lap in a race',d:3}),(c,s)=>s.type==='race'&&s.fastest],
  ['tt',r=>{const n=[3,5][r()*2|0];return{n,txt:'Drive '+n+' clean laps on the practice track',d:1}},(c,s)=>s.type==='tt'&&s.valid>=c.n],
- ['rush',()=>({txt:'Pass a Track Rush track',d:2}),(c,s)=>s.type==='rush'&&!!s.pass],
+ ['rush',()=>({txt:'Pass today\'s Daily Rush',d:2}),(c,s)=>s.type==='rush'&&!!s.pass],
  ['quali',r=>{const n=[1,3,5][r()*3|0];return{n,txt:n===1?'Take pole position':'Qualify in the top '+n,d:n===1?3:2}},(c,s)=>s.type==='quali'&&s.pos<=c.n]];
 const DREW=[[0,0],[1500,150],[2500,250],[4000,400]];
 function dailyGet(p){const k=todayKey();if(p.daily&&p.daily.date===k)return p.daily;const r=seeded(hashStr('apex'+k)),pool=DTPL.slice(),list=[];
@@ -3579,7 +3583,7 @@ const MODEINFO={
  tag:['Neon Arena','Tag in a glowing stadium','One car is “it” and glows red. Touch another car to pass it on. Every time you get tagged you respawn somewhere random and become “it”. When the timer runs out, the driver tagged the fewest times wins.',['Choose 2, 3, 5 or 8 minutes','Play against bots, or your friends online (pick Game: Neon Tag in a party)','Boost pads, pillars to dodge round, and a radar showing who is it']],
  tt:['Practice track','Just you and the clock','No other cars, so you can learn each circuit at your own pace. Drive as many laps as you like and set your fastest time. A see-through ghost of your best lap drives with you so you can see where you are losing time.',['Your best lap goes on that destination’s leaderboard','Race other players’ ghosts from the leaderboards','Always dry, so times are fair']],
  career:['Grand Prix Career','From the back to the title','Sign for one of the slowest teams and race full seasons. Every round is a race weekend: practice and qualifying decide where you start, then points from the race add up over the season. Beat your teammate and build your reputation, and faster teams will send you offers.',['Full weekends with Q1–Q3 (or one-lap qualifying, or race only)','Championship points, contracts and team offers','Your progress saves automatically']],
- rush:['Track Rush','Random tracks, beat the clock','Every level is a brand-new random track you have never seen. Finish one lap inside the time limit to pass and earn credits. Go faster for silver and gold. Each level adds more corners and a tighter clock.',['A new track every level, so nobody knows it in advance','Pass to earn credits and XP, more for silver and gold','Missed it? Just keep driving: every lap is another try']],
+ rush:['Daily Rush','One new track a day, the same for everyone','Every day at midnight a brand-new random track appears, and everyone gets the same one. Finish one lap inside the time limit to pass, go faster for silver and gold, and set the best lap on today\'s leaderboard. Pass on days in a row to build a streak.',['Same track for everyone today: compare at school','Credits for passing, more for silver and gold, plus a streak bonus','Unlimited tries: every lap is another go']],
  event:['Events','Races with a twist','Special races with their own rules: Reverse grid (fastest cars start at the back), Elimination (the last three are knocked out every lap), Wet race (rain from the start) and One-lap sprint.',['Each event tracks your best result','Bonus XP for winning','Win them all for a badge']],
  weekly:['Weekly event','Same challenge for everyone','Every week there is one destination, one time of day and one car, the same for all players. Set your best lap to win bronze, silver or gold and climb the weekly leaderboard.',['Everyone drives the same car, so it is all about skill','Medals pay up to 7,000 credits','A new challenge every Monday']]};
 function modeInfoOpen(m){const d=MODEINFO[m];if(!d)return;$('miTitle').textContent=d[0];$('miSub').textContent=d[1];$('miBody').textContent=d[2];
@@ -4024,83 +4028,95 @@ function soundWire(){
  const _ssS=setupSession;setupSession=function(...a){const r=_ssS(...a);if(au.muted&&G.mode&&G.mode!=='demo')setTimeout(()=>toast('SOUND IS OFF','Press M or use Settings to turn it on',3),1200);return r};
 }
 
-// ===== s25: TRACK RUSH — a new random track every time; finish a lap inside the time limit to pass =====
-// The random track lives in a hidden slot (RT) after the real destinations, so menus, leaderboards,
-// Career calendars and Weekly picks never see it (they all count only the first NTRK tracks).
-const RT=NTRK;
+// ===== s25: DAILY RUSH — one random track per day, the same for everyone =====
+// Finish a lap inside the time limit to pass (credits), go faster for silver/gold, fight for today's leaderboard,
+// and keep a streak going by passing every day. The track lives in a hidden slot (RT) after the real destinations,
+// so menus, leaderboards, Career calendars and Weekly picks never see it.
+const RT=NTRK,DR_LVL=6;
 const RUSH={on:false,prev:0};
 const RUSH_A=['Neon','Copper','Thunder','Velvet','Comet','Static','Turbo','Cobalt','Ember','Glacier','Rapid','Midnight','Solar','Crimson','Jade','Echo'];
 const RUSH_B=['Loop','Hairpin','Sprint','Ring','Run','Circuit','Twist','Drift','Dash','Coil','Spiral','Rush','Arc','Bend','Snake','Knot'];
-function rushGet(){const r=store.get('rush');return r&&r.lvl?r:{lvl:1,passed:0,golds:0,cur:null,best:0}}
-function rushName(seed){const r=seeded(seed^0x5bd1e995);return RUSH_A[r()*RUSH_A.length|0]+' '+RUSH_B[r()*RUSH_B.length|0]}
-// a closed loop that never crosses itself: points sorted round a centre, each at its own distance,
-// with more corners and wilder changes the higher your level
+// today's date in the UK, so the track changes at midnight for everyone at school
+function drDay(off){const d=new Date(Date.now()+(off||0)*864e5);try{return new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit'}).format(d)}catch(e){return d.toISOString().slice(0,10)}}
+const drKey=day=>'dr-'+day.replace(/-/g,'');
+const drSeed=day=>{let h=2166136261;for(const ch of 'apexgp-daily:'+day){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
+function drNice(day){const [y,m,d]=day.split('-').map(Number);return d+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m-1]}
+function drMsLeft(){const now=new Date(),lon=new Date(now.toLocaleString('en-US',{timeZone:'Europe/London'}));return (24*3600-((lon.getHours()*60+lon.getMinutes())*60+lon.getSeconds()))*1000}
+function drGet(){const r=store.get('daily')||{};const day=drDay();if(r.day!==day)Object.assign(r,{day,best:0,medal:0,tries:0});r.streak=r.streak||0;r.passes=r.passes||0;r.golds=r.golds||0;
+ if(r.streak&&r.last!==day&&r.last!==drDay(-1))r.streak=0;return r}
+function rushName(seed){const r=seeded(((seed^0x5bd1e995)>>>0)+1);return RUSH_A[r()*RUSH_A.length|0]+' '+RUSH_B[r()*RUSH_B.length|0]}
+// a closed loop that never crosses itself: points sorted round a centre, each at its own distance
 function rushDef(seed,lvl){const r=seeded(seed),n=9+Math.min(7,lvl>>1)+(r()*3|0),base=300+r()*140,wig=Math.min(0.5,0.2+lvl*0.022);
  const ph1=r()*6.3,ph2=r()*6.3,k1=2+(r()*2|0),stretch=1.05+r()*0.45,raw=[];
  for(let i=0;i<n;i++){const a=(i+0.5+(r()-0.5)*0.55)/n*Math.PI*2;raw.push([a,base*(1+0.28*Math.sin(a*k1+ph1)+0.12*Math.sin(a*5+ph2))*(1-wig/2+r()*wig)])}
- for(let pass=0;pass<2;pass++)for(let i=0;i<n;i++){const p=raw[(i+n-1)%n][1],q=raw[(i+1)%n][1];raw[i][1]=Math.min(Math.max(raw[i][1],Math.min(p,q)*0.62),Math.max(p,q)*1.6)}// no spikes
+ for(let pass=0;pass<2;pass++)for(let i=0;i<n;i++){const p=raw[(i+n-1)%n][1],q=raw[(i+1)%n][1];raw[i][1]=Math.min(Math.max(raw[i][1],Math.min(p,q)*0.62),Math.max(p,q)*1.6)}
  let pts=raw.map(([a,rad])=>[Math.round(Math.cos(a)*rad*stretch),Math.round(Math.sin(a)*rad)]);
  const area=P2=>P2.reduce((s,p,i)=>{const q=P2[(i+1)%P2.length];return s+p[0]*q[1]-q[0]*p[1]},0);
- if(Math.sign(area(pts))!==Math.sign(area(TRACKS[0].pts)))pts.reverse(); // same driving direction as the real tracks
+ if(Math.sign(area(pts))!==Math.sign(area(TRACKS[0].pts)))pts.reverse();
  const ths=[...new Set(TRACKS.slice(0,NTRK).map(t=>t.th))];
- return{name:rushName(seed),sub:'Track Rush · level '+lvl,th:ths[r()*ths.length|0],s:1.1,pts,rush:true}}
-function rushStart(next){const R=rushGet();if(next||!R.cur||R.cur.lvl!==R.lvl&&next!==false)R.cur={seed:(Math.random()*2e9)|0,lvl:R.lvl,medal:0};store.set('rush',R);
- const C=R.cur,newTrack=!TRACKS[RT]||TRACKS[RT].seed!==C.seed;
+ return{name:rushName(seed),sub:'Daily Rush',th:ths[r()*ths.length|0],s:1.1,pts,rush:true}}
+function rushStart(){const D=drGet(),day=D.day,seed=drSeed(day);store.set('daily',D);
  if(!RUSH.on)RUSH.prev=S.track<NTRK?S.track:0;RUSH.on=true;$('results').classList.add('hide');G.paused=false;
- if(newTrack){TRACKS[RT]=Object.assign(rushDef(C.seed,C.lvl),{seed:C.seed});store.set('pb-'+RT,null);store.set('ghost-'+RT,null)}
- XS={rush:true};S.track=RT;S.tod=['day','sunset','morning','night'][C.seed%4];S.weather='dry';applyTOD(S.tod);
+ if(!TRACKS[RT]||TRACKS[RT].day!==day){TRACKS[RT]=Object.assign(rushDef(seed,DR_LVL),{day,seed});store.set('pb-'+RT,null);store.set('ghost-'+RT,null)}
+ XS={rush:true};S.track=RT;S.tod=['day','sunset','morning','night'][seed%4];S.weather='dry';applyTOD(S.tod);
  au.init();if(au.ctx&&au.ctx.state==='suspended')au.ctx.resume();applyGfx();if(!T||T.def!==TRACKS[RT])buildTrack(RT);
  setupSession('tt');S.weather='dry';
  for(const k of Object.keys(simCache))if(k.startsWith(RT+'-'))delete simCache[k];
  let ref=90;try{ref=simRefLap()/Math.max(0.8,Math.min(1.15,perfOf(TEAMS[PT].car.s)/perfOf(DEFSPEC)))}catch(e){}
- const L=C.lvl,slack=Math.max(1.12,1.34-(L-1)*0.013);
- G.rush={lvl:L,seed:C.seed,ref,limit:ref*slack,silver:ref*(slack-0.1),gold:ref*Math.max(1.02,slack-0.19),n:0,tries:0};
+ const slack=1.26;G.rush={day,ref,limit:ref*slack,silver:ref*(slack-0.1),gold:ref*(slack-0.19),n:0};
  showHud();document.body.classList.add('rush');rushHudSet();
- toast('TRACK RUSH · LEVEL '+L,'Finish a lap in '+fmt(G.rush.limit)+' to pass',2.6)}
+ toast('DAILY RUSH · '+drNice(day).toUpperCase(),'Finish a lap in '+fmt(G.rush.limit)+' to pass',2.6)}
 function rushHudSet(){let h=$('rushHud');if(!h){h=document.createElement('div');h.id='rushHud';$('hud').appendChild(h)}
- const R=G.rush;if(!R){h.classList.add('hide');return}h.classList.remove('hide');
- h.innerHTML=`<small>TRACK RUSH · LEVEL ${R.lvl}</small><b>${esc(TRACKS[RT].name)}</b><div class="rt"><span>Pass <i>${fmt(R.limit)}</i></span><span>🥈 <i>${fmt(R.silver)}</i></span><span>🥇 <i>${fmt(R.gold)}</i></span></div><div class="rl" id="rushLive"></div>`}
+ const R=G.rush;if(!R){h.classList.add('hide');return}h.classList.remove('hide');const D=drGet();
+ h.innerHTML=`<small>DAILY RUSH · ${drNice(R.day).toUpperCase()}${D.streak?' · 🔥 '+D.streak:''}</small><b>${esc(TRACKS[RT].name)}</b><div class="rt"><span>Pass <i>${fmt(R.limit)}</i></span><span>🥈 <i>${fmt(R.silver)}</i></span><span>🥇 <i>${fmt(R.gold)}</i></span>${D.best?'<span>Your best <i>'+fmt(D.best)+'</i></span>':''}</div><div class="rl" id="rushLive"></div>`}
 function rushLive(){const R=G.rush,el=$('rushLive');if(!R||!el||!P)return;
  if(P.done<0){el.textContent='Get up to speed — the clock starts at the line';el.className='rl';return}
  const t=G.time-P.lapStart,left=R.limit-t;el.textContent=left>0?fmt(left)+' left':'Too slow this lap — keep going for another try';el.className='rl'+(left<=0?' bad':left<5?' warn':'')}
-function rushLap(l){const R=G.rush;R.tries++;
- if(!l.valid){toast('LAP DELETED','Track limits — have another go',1.8);return}
- if(l.t>R.limit){toast('TOO SLOW','+'+(l.t-R.limit).toFixed(2)+' s · go again',1.8);return}
+function rushLap(l){const R=G.rush,D=drGet();D.tries++;
+ if(!l.valid){store.set('daily',D);toast('LAP DELETED','Track limits — have another go',1.8);return}
+ if(!D.best||l.t<D.best){D.best=+l.t.toFixed(3);lbSubmit(drKey(R.day),l.t,null)}store.set('daily',D);
+ if(l.t>R.limit){toast('TOO SLOW','+'+(l.t-R.limit).toFixed(2)+' s · go again',1.8);rushHudSet();return}
  rushPass(l.t)}
-function rushPass(t){const R=G.rush,S2=rushGet(),C=S2.cur||{lvl:R.lvl,medal:0},medal=t<=R.gold?3:t<=R.silver?2:1,first=!C.passed;
- const base=500+R.lvl*120,pay=[0,1,1.5,2.2],cr=Math.round((first?base*pay[medal]:base*Math.max(0,pay[medal]-pay[C.medal||0]))/50)*50;
+function rushPass(t){const R=G.rush,D=drGet(),medal=t<=R.gold?3:t<=R.silver?2:1,first=!D.medal,pay=[0,1500,2250,3300];
+ if(first){D.streak=D.last===drDay(-1)?D.streak+1:1;D.last=D.day;D.passes++}
+ const bonus=first?Math.min(7,D.streak)*250:0,cr=Math.max(0,pay[medal]-pay[D.medal||0])+bonus;
+ if(medal===3&&(D.medal||0)<3)D.golds++;D.medal=Math.max(D.medal||0,medal);store.set('daily',D);
  if(cr>0){const g=garage();g.credits+=cr;store.set('garage',g)}
- if(first){S2.passed=(S2.passed||0)+1;if(C.lvl===S2.lvl)S2.lvl++}if(medal===3&&(C.medal||0)<3)S2.golds=(S2.golds||0)+1;
- C.medal=Math.max(C.medal||0,medal);C.passed=true;S2.cur=C;S2.best=Math.max(S2.best||0,S2.lvl-1);store.set('rush',S2);
- const out=progSession({type:'rush',pass:true,medal,lvl:R.lvl,bonusXP:first?100+R.lvl*15:0,bonusTxt:'Track Rush level '+R.lvl+' passed'});
+ const out=progSession({type:'rush',pass:true,medal,streak:D.streak,bonusXP:first?250:0,bonusTxt:'Daily Rush passed'});
  G.paused=true;$('hud').classList.add('hide');$('touch').classList.add('hide');
  const md=['','🥉 Pass','🥈 Silver','🥇 Gold'][medal];
- $('resT').textContent=medal===3?'Gold! Track passed':'Track passed!';
- $('resS').textContent=TRACKS[RT].name+' · level '+R.lvl+' · '+fmt(t)+' · '+md+(cr?' · +'+cr.toLocaleString()+' credits':'');
+ $('resT').textContent=medal===3?'Gold! Daily Rush passed':'Daily Rush passed!';
+ $('resS').textContent=TRACKS[RT].name+' · '+drNice(R.day)+' · '+fmt(t)+' · '+md+(cr?' · +'+cr.toLocaleString()+' credits':'');
  $('resTbl').innerHTML=`<div class="rushres"><div><small>YOUR LAP</small><b>${fmt(t)}</b></div><div><small>PASS</small><b>${fmt(R.limit)}</b></div><div><small>🥈 SILVER</small><b>${fmt(R.silver)}</b></div><div><small>🥇 GOLD</small><b>${fmt(R.gold)}</b></div></div>`
-  +`<p class="mu">${first?'Level '+S2.lvl+' is next: a new random track, a bit trickier and a bit tighter on time.':medal>((C.medal||0))?'Medal improved.':'Same medal as before, so no extra credits this time.'}${medal<3?' Go again on this track to chase a better medal.':''}</p>`;
- setBtns([['rnext','Next track ▸',1],['rretry',medal<3?'Retry for '+(medal===2?'gold':'a better medal'):'Drive it again'],['menu','Lobby']]);
- $('results').classList.remove('hide');try{placeRewards(out)}catch(e){}}
+  +(first?`<p class="drstreak">🔥 <b>${D.streak}-day streak</b>${bonus?' · +'+bonus.toLocaleString()+' streak bonus':''} · come back tomorrow to keep it going</p>`:'')
+  +`<div id="drTop" class="drtop"><p class="mu">Loading today's leaderboard…</p></div>`
+  +`<p class="mu">Your best lap today counts on the leaderboard. Keep driving to climb it${medal<3?' or to win '+(medal===2?'gold':'a better medal'):''}.</p>`;
+ setBtns([['rretry','Drive it again',1],['menu','Lobby']]);
+ $('results').classList.remove('hide');try{placeRewards(out)}catch(e){}
+ drTopRender($('drTop'),R.day)}
+async function drTopRender(el,day){if(!el)return;const v=await lbFetch(drKey(day||drDay()));if(!el.isConnected)return;
+ if(!v||!v.top||!v.top.length){el.innerHTML='<p class="mu">No laps on today\'s leaderboard yet. Be the first!</p>';return}
+ const rows=v.top.slice(0,5).map((e,i)=>`<tr class="${e.me?'me':''}"><td>${i+1}</td><td>${esc(e.nm)}</td><td>${fmt(e.t)}</td></tr>`).join('');
+ const me=v.me&&v.me.rank>5?`<tr class="me"><td>${v.me.rank}</td><td>${esc(v.me.nm||'You')}</td><td>${fmt(v.me.t)}</td></tr>`:'';
+ el.innerHTML=`<small>TODAY'S LEADERBOARD · ${v.total} driver${v.total===1?'':'s'}</small><table>${rows}${me}</table>`}
 function rushStop(){if(!RUSH.on)return;RUSH.on=false;G.paused=false;G.rush=null;document.body.classList.remove('rush');const h=$('rushHud');if(h)h.classList.add('hide');S.track=RUSH.prev<NTRK?RUSH.prev:0;store.set('set',S)}
-function rushMenuBox(){const R=rushGet(),C=R.cur&&R.cur.lvl===R.lvl?R.cur:null;let b=$('rushBox');
+function rushMenuBox(){const D=drGet(),name=rushName(drSeed(D.day)),ms=drMsLeft(),hrs=Math.floor(ms/36e5),mins=Math.floor(ms%36e5/6e4);let b=$('rushBox');
  if(!b){b=document.createElement('div');b.id='rushBox';$('evBox').after(b)}
- b.innerHTML=`<div class="wk rushc"><small>TRACK RUSH · LEVEL ${R.lvl}</small><b>Beat the clock</b><span>A brand-new random track every level. Finish one lap inside the time limit to pass and earn credits. Faster laps win silver and gold for more.</span>
-  <div class="cgrid"><div><small>Level</small><b>${R.lvl}</b></div><div><small>Tracks passed</small><b>${R.passed||0}</b></div><div><small>Golds</small><b>${R.golds||0}</b></div><div><small>Pays now</small><b>${(500+R.lvl*120).toLocaleString()}+</b></div></div>
-  ${C?`<p class="mu">Your level ${R.lvl} track: <b>${esc(rushName(C.seed))}</b>. <button type="button" class="linkbtn" id="rushNew">Give me a different track</button></p>`:'<p class="mu">Press start for your level '+R.lvl+' track.</p>'}</div>`;
- const nb=$('rushNew');if(nb)nb.onclick=()=>{const r=rushGet();r.cur=null;store.set('rush',r);renderMenu()}}
+ b.innerHTML=`<div class="wk rushc"><small>DAILY RUSH · ${drNice(D.day).toUpperCase()}</small><b>${esc(name)}</b><span>Today's track is the same for everyone. Finish one lap inside the time limit to pass, go faster for silver and gold, and set the best lap at school. A new track arrives at midnight.</span>
+  <div class="cgrid"><div><small>Today</small><b>${['Not passed','🥉 Passed','🥈 Silver','🥇 Gold'][D.medal||0]}</b></div><div><small>Your best</small><b>${D.best?fmt(D.best):'—'}</b></div><div><small>Streak</small><b>🔥 ${D.streak}</b></div><div><small>New track in</small><b>${hrs}h ${mins}m</b></div></div>
+  <div id="drTopM" class="drtop"><p class="mu">Loading today's leaderboard…</p></div></div>`;
+ drTopRender($('drTopM'),D.day)}
 function rushWire(){
- // the lap hook: every lap you finish on a Track Rush track is checked against the clock
  const _lap=lapEvent;lapEvent=function(c){_lap(c);if(G.rush&&c===P&&!c.ai&&G.lapList.length>G.rush.n){G.rush.n=G.lapList.length;rushLap(G.lapList[G.lapList.length-1])}};
  const _hudR=hud;hud=function(dt){_hudR(dt);if(G.rush)rushLive()};
  const _tm=toMenu;toMenu=function(){rushStop();return _tm()};
- const _rs=restartSession;restartSession=function(){if(G.rush)return rushStart(false);return _rs()};
+ const _rs=restartSession;restartSession=function(){if(G.rush)return rushStart();return _rs()};
  const _ss=setupSession;setupSession=function(...a){const keep=XS&&XS.rush;if(!keep&&RUSH.on){RUSH.on=false;G.rush=null;document.body.classList.remove('rush')}return _ss(...a)};
- $('resBtns').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.act;
-  if(a==='rnext'){e.stopImmediatePropagation();rushStart(true)}else if(a==='rretry'){e.stopImmediatePropagation();rushStart(false)}},true);
- const _rm=renderMenu;renderMenu=function(){_rm();const on=S.mode==='rush';rushMenuBox();$('rushBox').classList.toggle('hide',!on);
+ $('resBtns').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.act==='rretry'){e.stopImmediatePropagation();rushStart()}},true);
+ const _rm=renderMenu;renderMenu=function(){_rm();const on=S.mode==='rush';if(on)rushMenuBox();if($('rushBox'))$('rushBox').classList.toggle('hide',!on);
   if(!on)return;['trkWrap','raceOpts','tabRace','evBox'].forEach(id=>$(id)&&$(id).classList.add('hide'));if($('tabRace').classList.contains('on'))mTab('trk');
-  const R=rushGet();$('psK').textContent='TRACK RUSH';$('psN').textContent='Level '+R.lvl;$('psD').textContent='Random track · beat the clock';$('psM').textContent=(500+R.lvl*120).toLocaleString()+'+ credits to pass';
-  $('mSum').innerHTML=['Track Rush','Level '+R.lvl,'Random track','1 lap to pass'].map(x=>'<span>'+esc(x)+'</span>').join('');$('go').textContent='START TRACK RUSH'};
+  const D=drGet();$('psK').textContent='DAILY RUSH · '+drNice(D.day).toUpperCase();$('psN').textContent=rushName(drSeed(D.day));$('psD').textContent='Same track for everyone today';$('psM').textContent='1,500+ credits to pass'+(D.streak?' · 🔥 '+D.streak+'-day streak':'');
+  $('mSum').innerHTML=['Daily Rush',drNice(D.day),'1 lap to pass',D.medal?['','Passed','Silver','Gold'][D.medal]:'Not passed yet'].map(x=>'<span>'+esc(x)+'</span>').join('');$('go').textContent='START DAILY RUSH'};
 }
 
 // ===== s26: friends made by the game's owner (from the /admin page) =====

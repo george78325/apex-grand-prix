@@ -135,15 +135,18 @@ async function gistStart() {
   for (let i = 0; i < 6 && !GH.ready; i++) { try { await gistLoad(); } catch (e) { GH.err = String(e.message || e); console.log('Could not load leaderboards from GitHub: ' + GH.err); await new Promise(r => setTimeout(r, 5000 * (i + 1))); } }
 }
 gistStart();
+// Daily Rush boards: keep the last 8 days only
+function pruneDaily() { const cut = new Date(Date.now() - 8 * 864e5).toISOString().slice(0, 10).replace(/-/g, '');
+  for (const k of [...boards.keys()]) if (k.startsWith('dr-') && k.slice(3) < cut) { boards.delete(k); dirty = true; } }
 setInterval(async () => {
-  if (GH.busy) return; flushLive(); if (!dirty && !playersDirty) return; const b = dirty, pl = playersDirty; dirty = false; playersDirty = false;
+  if (GH.busy) return; flushLive(); pruneDaily(); if (!dirty && !playersDirty) return; const b = dirty, pl = playersDirty; dirty = false; playersDirty = false;
   fs.mkdir(path.dirname(DATA), { recursive: true }, () => {
     if (b) { const o = {}; for (const [k, m] of boards) o[k] = Object.fromEntries(m); fs.writeFile(DATA, JSON.stringify(o), () => {}); }
     if (pl) { fs.writeFile(PLAYERS, JSON.stringify(playersOut()), () => {}); fs.writeFile(NAMES, JSON.stringify(Object.fromEntries(names)), () => {}); fs.writeFile(LINKS, JSON.stringify(links), () => {}); } });
   if (!GH.ready) return; // never save to the gist before it has been read, so an empty board can't overwrite it
   GH.busy = true; try { await gistSave(b, pl); GH.fails = 0; GH.err = ''; } catch (e) { GH.fails++; GH.err = String(e.message || e); if (b) dirty = true; if (pl) playersDirty = true; console.log('Could not save to GitHub: ' + GH.err); } GH.busy = false;
 }, 20000);
-const KEY = /^(tr-\d{1,2}|wk-\d{4}-W\d{2}|rt)$/;
+const KEY = /^(tr-\d{1,2}|wk-\d{4}-W\d{2}|dr-\d{8}|rt)$/; // dr-YYYYMMDD = Daily Rush
 const hits = new Map();
 setInterval(() => hits.clear(), 60000);
 const json = (res, code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(obj)); };
