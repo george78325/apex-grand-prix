@@ -232,11 +232,11 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   <div id="drvChip" class="drvchip" role="button" tabindex="0" title="Edit your driver"></div>
   <div id="hubBar" class="hubbar"></div>
   <div class="modes" id="modeSel">
-   <button data-v="race"><i>01</i><b>Grand prix</b><small>Straight into a race vs 14 AI</small></button>
+   <button data-v="race"><i>01</i><b>Race</b><small>Quick race vs 14 AI</small></button>
    <button data-v="tag"><i>02</i><b>Neon Arena</b><small>Tag in a glowing stadium</small></button>
-   <button data-v="tt"><i>03</i><b>Practice track</b><small>Learn it, beat your ghost</small></button>
-   <button data-v="career"><i>04</i><b>Career</b><small>Seasons, qualifying, contracts</small></button>
-   <button data-v="event"><i>05</i><b>Events</b><small>Elimination and more</small></button>
+   <button data-v="rush"><i>03</i><b>Track Rush</b><small>Random tracks, beat the clock</small></button>
+   <button data-v="tt"><i>04</i><b>Practice track</b><small>Learn it, beat your ghost</small></button>
+   <button data-v="career"><i>05</i><b>Grand Prix Career</b><small>Seasons, qualifying, contracts</small></button>
    <button data-v="weekly"><i>06</i><b>Weekly</b><small>One car, one track</small></button>
   </div>
   <div class="tabs" id="mTabs"><button data-t="trk" class="on">Destination</button><button data-t="race" id="tabRace">Race type</button></div>
@@ -575,6 +575,19 @@ body.intro #tagHud{display:none}
 
 .qHide{display:none!important}
 
+/* Track Rush */
+#rushHud{position:absolute;left:50%;top:12px;transform:translateX(-50%);text-align:center;padding:9px 18px 10px;border-radius:14px;background:rgba(8,10,22,.82);border:1px solid rgba(34,232,255,.55);box-shadow:0 0 18px rgba(34,232,255,.25);min-width:300px;pointer-events:none}
+#rushHud small{display:block;font:800 11px/1 "Titillium Web",sans-serif;letter-spacing:.16em;color:var(--cyan)}
+#rushHud b{display:block;font:italic 900 22px/1.15 "Titillium Web",sans-serif;margin:3px 0 5px}
+#rushHud .rt{display:flex;gap:14px;justify-content:center;font-size:13px;font-weight:700;color:#cfd3e6}#rushHud .rt i{font-style:normal;color:#fff;font-variant-numeric:tabular-nums}
+#rushHud .rl{margin-top:5px;font:900 18px/1 "Titillium Web",sans-serif;color:var(--green);font-variant-numeric:tabular-nums}#rushHud .rl.warn{color:#ffd21a}#rushHud .rl.bad{color:#ff5a6e;font-size:14px}
+body.rush #sessT{display:none!important}
+body.cine #rushHud{opacity:0}
+.rushres{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0 10px}.rushres div{padding:10px;border-radius:10px;background:#16171e;text-align:center}.rushres small{display:block;font-size:11px;color:var(--muted);font-weight:800;letter-spacing:.08em}.rushres b{font:italic 900 22px/1.2 "Titillium Web",sans-serif;font-variant-numeric:tabular-nums}
+.rushc .linkbtn{display:inline;margin:0;padding:0;border:0;background:none;color:var(--cyan);font-weight:800;cursor:pointer;text-decoration:underline}
+@media(max-width:640px){#rushHud{min-width:0;padding:6px 10px}#rushHud b{font-size:17px}.rushres{grid-template-columns:repeat(2,1fr)}}
+body.rush #tower{display:none!important}
+
 #menu .pn{display:flex;flex-direction:column;width:min(520px,100%);padding:0;overflow:hidden;background:linear-gradient(90deg,rgba(9,9,13,.97) 72%,rgba(9,9,13,.84))}
 .mtop{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:22px 24px 14px}
 .mtop h1{font-size:44px!important}
@@ -880,6 +893,7 @@ const TRACKS=[
  {name:'Sydney',sub:'Harbour bridge loop',th:'sydney',s:1.1,pts:[[0,0],[500,0],[800,-20],[940,60],[960,200],[860,300],[700,280],[600,360],[640,480],[540,560],[380,520],[300,400],[160,420],[40,520],[-100,480],[-160,340],[-100,220],[-160,120],[-110,40]]},
  {name:'Riviera',sub:'Harbour streets, tight',th:'riviera',s:1.15,pts:[[0,0],[300,0],[400,40],[430,140],[360,220],[380,320],[480,380],[470,480],[360,520],[240,460],[160,520],[40,500],[-20,400],[60,300],[-20,220],[-120,240],[-180,160],[-150,60]]}
 ];
+const NTRK=TRACKS.length;TRACKS.push({name:'Track Rush',sub:'Random track',th:'ny',s:1.1,pts:[[0,0],[400,0],[500,200],[300,400],[0,300]],rush:true}); // slot NTRK = the random Track Rush track
 // the cars you can buy; s = performance multipliers used by the physics
 const CARS=[
  {id:'k1',name:'Kestrel K1',maker:'Kestrel',price:0,c:0x2b2f36,a:0x37d67a,s:{pw:0.94,grip:0.95,cd:1.03,brk:0.95,ers:0.92,wear:1.0},blurb:'Honest starter chassis. Gentle on tyres, short on pace.'},
@@ -1688,7 +1702,7 @@ function qualiField(){const ref=simRefLap(),base=[0.86,0.935,0.985][S.diff],rows
  rows.sort((a,b)=>(a.t==null)-(b.t==null)||a.t-b.t);return rows}
 
 /* ---------- championship ---------- */
-const PTS=[25,18,15,12,10,8,6,4,2,1],NR=TRACKS.length;
+const PTS=[25,18,15,12,10,8,6,4,2,1],NR=NTRK;
 function champGet(){let c=store.get('champ');if(!c||!c.pts)c={round:0,diff:S.diff,laps:S.laps,pts:{},tpts:{},hist:[]};return c}
 function champAward(st){const ch=champGet(),out=[];let pos=0;
  st.forEach(c=>{if(c.dnf){out.push([c,0]);return}const p=PTS[pos++]||0;ch.pts[c.name]=(ch.pts[c.name]||0)+p;ch.tpts[c.team.name]=(ch.tpts[c.team.name]||0)+p;out.push([c,p])});
@@ -2469,7 +2483,7 @@ function showResults(refresh){
 // ---------- TV cinematics ----------
 function introStart(){if(G.mode!=='race'||!P)return;G.intro={t:0,dur:10.5,shot:-1,camOff:false,l3:-1};document.body.classList.add('cine','intro');
  const t=TRACKS[S.track],tod=(TODS[S.tod]||TODS.day).n,ch=G.champ&&store.get('champ');
- $('tvK').textContent=G.mp?'ONLINE GRAND PRIX':ch?'ROUND '+(ch.round%NR+1)+' OF '+NR:'GRAND PRIX';$('tvN').textContent=t.name;$('tvS').textContent=[t.sub,tod,WXN[S.weather],G.laps+' laps',G.cars.length+' drivers'].join(' · ');
+ $('tvK').textContent=G.mp?'ONLINE RACE':ch?'ROUND '+(ch.round%NR+1)+' OF '+NR:(XS&&XS.career?'GRAND PRIX CAREER':'RACE');$('tvN').textContent=t.name;$('tvS').textContent=[t.sub,tod,WXN[S.weather],G.laps+' laps',G.cars.length+' drivers'].join(' · ');
  $('tvSkip').textContent=G.mp?'Space: skip to your car':'Press Space or tap to skip';$('tv').style.pointerEvents='';$('tvSkip').classList.remove('hide');$('tvWait').classList.add('hide');$('tv').querySelector('.tvbug').classList.remove('hide');$('tv').classList.remove('hide');$('tvTitle').classList.add('hide');$('tvL3').classList.add('hide')}
 function introEnd(){if(!G.intro)return;G.intro=null;document.body.classList.remove('cine','intro');$('tv').classList.add('hide');G.camPos=null;if(P)G.camYaw=P.h;cam.fov=60}
 function introSkip(){const I=G.intro;if(!I)return;if(G.mp){I.camOff=true;document.body.classList.remove('cine');$('tvTitle').classList.add('hide');$('tvL3').classList.add('hide');$('tv').querySelector('.tvbug').classList.add('hide');G.camPos=null;if(P)G.camYaw=P.h;$('tv').style.pointerEvents='none';$('tvSkip').classList.add('hide');$('tvWait').classList.remove('hide')}else introEnd()}
@@ -2679,13 +2693,13 @@ $('mpOpen').onclick=mpOpen;$('mpBack').onclick=mpClose;$('mpLeave').onclick=mpLe
 $('mpCreate').onclick=()=>{const code=Math.random().toString(36).slice(2,7);mpEnter(code,true)};
 $('mpJoin').onclick=()=>mpEnter($('mpCode').value,false);
 $('mpName').addEventListener('input',e=>{store.set('mpname',e.target.value.slice(0,16))});
-$('mpTr').innerHTML=TRACKS.map((t,i)=>`<option value="${i}">${t.name}</option>`).join('');
+$('mpTr').innerHTML=TRACKS.slice(0,NTRK).map((t,i)=>`<option value="${i}">${t.name}</option>`).join('');
 for(const [id,key,num] of[['mpTr','track',1],['mpLaps','laps',1]])$(id).addEventListener('change',e=>{S[key]=num?+e.target.value:e.target.value;store.set('set',S);if(key==='track'&&T.def!==TRACKS[S.track]){buildTrack(S.track);setupSession('demo')}if(key==='tod')applyTOD(S.tod);mpRender()});
 
 function trackSVG(def){const c=trackCurve(def),p=c.getSpacedPoints(120);let a=1e9,b=-1e9,d=1e9,e=-1e9;p.forEach(q=>{a=Math.min(a,q.x);b=Math.max(b,q.x);d=Math.min(d,q.z);e=Math.max(e,q.z)});
  const s=Math.min(100/(b-a),56/(e-d)),ox=(120-(b-a)*s)/2,oy=(62-(e-d)*s)/2;
  return `<svg viewBox="0 0 120 62" aria-hidden="true"><path d="${p.map((q,i)=>(i?'L':'M')+(ox+(q.x-a)*s).toFixed(1)+' '+(oy+(q.z-d)*s).toFixed(1)).join('')}Z" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>`}
-$('trkSel').innerHTML=TRACKS.map((t,i)=>`<button data-v="${i}">${trackSVG(t)}<b>${t.name}</b><small>${t.sub}</small></button>`).join('');
+$('trkSel').innerHTML=TRACKS.slice(0,NTRK).map((t,i)=>`<button data-v="${i}">${trackSVG(t)}<b>${t.name}</b><small>${t.sub}</small></button>`).join('');
 function renderMenu(){
  const mark=(id,val)=>$(id).querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v==String(val)));
  mark('trkSel',S.track);mark('modeSel',S.mode);mark('lapSel',S.laps);mark('diffSel',S.diff);mark('dmgSel',S.dmg);mark('qSel',S.quali);mark('tySel',S.tyre);mark('gfxSel',S.gfx);mark('asSel',S.assist);mark('rlSel',S.rline);$('asNote').textContent=['Brakes for you before corners, keeps the car stable and steers along the racing line when you let go.','Brakes for you only when you are far too fast, and catches slides.','No help: real 2026 grip and braking, all down to you.'][S.assist|0];
@@ -2698,10 +2712,10 @@ function renderMenu(){
  const pb=store.get('pb-'+S.track);$('pb').textContent=pb&&m!=='champ'?'Your best lap here: '+fmt(pb):'';
  $('tabRace').classList.toggle('hide',m==='tt');if(m==='tt'&&$('tabRace').classList.contains('on'))mTab('trk');
  {const ch=m==='champ'?(store.get('champ')||{round:0}):null,ti=ch?ch.round%NR:S.track,t=TRACKS[ti],tod=(TODS[S.tod]||TODS.day).n,lp=m==='tt'?'Hot laps':(ch&&ch.laps||S.laps)+' laps';
-  const key=m==='champ'?'ROUND '+(ch.round%NR+1)+' OF '+NR:m==='tt'?'PRACTICE TRACK':'GRAND PRIX';
+  const key=m==='champ'?'ROUND '+(ch.round%NR+1)+' OF '+NR:m==='tt'?'PRACTICE TRACK':'RACE';
   if($('psN').textContent!==t.name){const ps=$('poster');ps.classList.remove('flip');void ps.offsetWidth;ps.classList.add('flip')}
   $('psK').textContent=key;$('psN').textContent=t.name;$('psD').textContent=t.sub;$('psM').textContent=lp+' · weather and time of day are a surprise';
-  $('mSum').innerHTML=[m==='champ'?'Championship':m==='tt'?'Practice track':'Grand prix',t.name,'Surprise conditions',lp].concat(m==='tt'?[]:[['Rookie','Pro','Legend'][m==='champ'&&ch.diff!=null?ch.diff:S.diff],'14 AI rivals']).map(x=>'<span>'+esc(x)+'</span>').join('')}
+  $('mSum').innerHTML=[m==='champ'?'Championship':m==='tt'?'Practice track':'Race',t.name,'Surprise conditions',lp].concat(m==='tt'?[]:[['Rookie','Pro','Legend'][m==='champ'&&ch.diff!=null?ch.diff:S.diff],'14 AI rivals']).map(x=>'<span>'+esc(x)+'</span>').join('')}
  $('go').textContent=m==='tt'?'START PRACTICE':S.quali?'GO TO QUALIFYING':'LIGHTS OUT'}
 const pick=(id,key,num)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S[key]=num?+b.dataset.v:b.dataset.v;store.set('set',S);renderMenu();
  if(key==='gfx')applyGfx();if(key==='tod')applyTOD(S.tod);
@@ -2752,7 +2766,7 @@ const ACH=[
  ['career','🎖','Career champion','Win the title in career mode',(s,p)=>p.st.cTitles>=1],
  ['online','🌐','Online winner','Win an online race',(s,p)=>p.st.onlW>=1],
  ['weekly','🥇','Weekly gold','Win gold in a weekly event',(s,p)=>Object.values(p.weekly||{}).some(w=>w.medal>=3)],
- ['events','🎪','Event specialist','Win every special event',(s,p)=>EVENTS.every(e=>(p.ev[e.id]||{}).best===1)],
+ ['rush10','⏱️','Track rusher','Pass 10 Track Rush tracks',(s,p)=>((store.get('rush')||{}).passed||0)>=10],
  ['rival','⚔','Rivalry settled','Beat your rival five times',(s,p)=>p.rival&&(p.riv[p.rival]||{}).beat>=5],
  ['collector','🚗','Collector','Own every car in the shop',()=>CARS.every(c=>garage().owned.includes(c.id))],
  ['rich','💰','Big spender','Earn 250,000 credits in total',(s,p)=>p.st.earned>=250000]];
@@ -2760,7 +2774,7 @@ const ACH=[
 // daily challenges: three a day, picked from these by the date
 const DTPL=[
  ['top',r=>{const n=[3,5,8][r()*3|0];return{n,txt:'Finish in the top '+n,d:n===3?3:n===5?2:1}},(c,s)=>s.type==='race'&&!s.dnf&&s.pos<=c.n],
- ['topAt',r=>{const tr=r()*TRACKS.length|0,n=[5,8][r()*2|0];return{n,tr,txt:'Finish top '+n+' at '+TRACKS[tr].name,d:2}},(c,s)=>s.type==='race'&&!s.dnf&&s.track===c.tr&&s.pos<=c.n],
+ ['topAt',r=>{const tr=r()*NTRK|0,n=[5,8][r()*2|0];return{n,tr,txt:'Finish top '+n+' at '+TRACKS[tr].name,d:2}},(c,s)=>s.type==='race'&&!s.dnf&&s.track===c.tr&&s.pos<=c.n],
  ['ovt',r=>{const n=[3,5,7][r()*3|0];return{n,txt:'Make '+n+' overtakes in one race',d:n>5?3:2}},(c,s)=>s.type==='race'&&s.ovt>=c.n],
  ['clean',r=>{const n=[3,4,5][r()*3|0];return{n,txt:'Drive '+n+' clean laps in one race',d:2}},(c,s)=>s.type==='race'&&s.clean>=c.n],
  ['gain',r=>{const n=[3,5][r()*2|0];return{n,txt:'Gain '+n+' places in one race',d:n>3?3:2}},(c,s)=>s.type==='race'&&!s.dnf&&s.start-s.pos>=c.n],
@@ -2768,7 +2782,7 @@ const DTPL=[
  ['nodmg',()=>({txt:'Finish a race without damage',d:2}),(c,s)=>s.type==='race'&&!s.dnf&&!s.elim&&s.dmgFree],
  ['fastest',()=>({txt:'Set the fastest lap in a race',d:3}),(c,s)=>s.type==='race'&&s.fastest],
  ['tt',r=>{const n=[3,5][r()*2|0];return{n,txt:'Drive '+n+' clean laps on the practice track',d:1}},(c,s)=>s.type==='tt'&&s.valid>=c.n],
- ['event',()=>({txt:'Finish a special event',d:2}),(c,s)=>!!s.event&&!s.dnf],
+ ['rush',()=>({txt:'Pass a Track Rush track',d:2}),(c,s)=>s.type==='rush'&&!!s.pass],
  ['quali',r=>{const n=[1,3,5][r()*3|0];return{n,txt:n===1?'Take pole position':'Qualify in the top '+n,d:n===1?3:2}},(c,s)=>s.type==='quali'&&s.pos<=c.n]];
 const DREW=[[0,0],[1500,150],[2500,250],[4000,400]];
 function dailyGet(p){const k=todayKey();if(p.daily&&p.daily.date===k)return p.daily;const r=seeded(hashStr('apex'+k)),pool=DTPL.slice(),list=[];
@@ -2931,7 +2945,7 @@ const perfOf=s=>0.6*s.grip+0.4*Math.cbrt(s.pw*Math.pow(s.ers,0.4)/s.cd);
 const skipName=()=>XS&&XS.skip!=null?DRIVERS[XS.skip]:null;
 
 // ---------- weekly event: same track, conditions and car for everyone this week ----------
-function weeklyDef(wk){wk=wk||weekKey();const r=seeded(hashStr('apexweek'+wk));const tr=r()*TRACKS.length|0,tod=['morning','day','sunset','night'][r()*4|0],wx=r()<0.7?'dry':'mixed',car=CARS[1+(r()*7|0)];
+function weeklyDef(wk){wk=wk||weekKey();const r=seeded(hashStr('apexweek'+wk));const tr=r()*NTRK|0,tod=['morning','day','sunset','night'][r()*4|0],wx=r()<0.7?'dry':'mixed',car=CARS[1+(r()*7|0)];
  return{wk,tr,tod,wx,car,laps:3}}
 function weeklyTargets(W){const ref=simRefLap(),p=perfOf(W.car.s);return[0.88,0.93,0.97].map(sk=>ref/(Math.pow(sk,0.85)*p))} // bronze, silver, gold
 function medalOf(t,tg){if(!t||!tg)return 0;return t<=tg[2]?3:t<=tg[1]?2:t<=tg[0]?1:0}
@@ -2958,7 +2972,7 @@ startRace=function(grid){XS.lastGrid=grid;const keep=[S.laps,S.weather];if(XS.la
 const _startGame=startGame;
 startGame=function(){XS={};const m=S.mode;
  if(m==='tag')return tagStart({dur:TAG_DUR.includes(+S.tagDur)?+S.tagDur:180,bots:[3,5,7].includes(+S.tagBots)?+S.tagBots:7});
- if(m==='weekly')return startWeekly();if(m==='event')return startEvent();if(m==='career')return startCareerRound();
+ if(m==='weekly')return startWeekly();if(m==='rush')return rushStart();if(m==='career')return startCareerRound();
  rollConditions();prep();startRace(null)}; // Grand prix and Practice: no qualifying
 const _toMenu=toMenu;
 toMenu=function(){XS={};if(G.photo)photoOff();_toMenu();refreshPlayerTeam();renderMyCar();renderHubBar()};
@@ -3053,7 +3067,7 @@ function onlineRating(s){const p=progGet(),me=p.rating||1000,st=s.st,mi=st.index
 const SALARY=[900,1200,1600,2100,2700,3400,4200];
 function careerGet(){return progGet().career}
 function careerSet(c){const p=progGet();p.career=c;progSet(p)}
-function careerCal(season){const r=seeded(hashStr('cal'+season)),a=TRACKS.map((t,i)=>i);for(let i=a.length-1;i>0;i--){const j=r()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+function careerCal(season){const r=seeded(hashStr('cal'+season)),a=TRACKS.slice(0,NTRK).map((t,i)=>i);for(let i=a.length-1;i>0;i--){const j=r()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
 function careerNew(team,diff,laps,fmt){careerSet({season:1,round:0,team,diff,laps,fmt,rep:30,contract:1,ch:{pts:{},tpts:{}},h2h:{q:[0,0],r:[0,0]},offers:[],next:null,hist:[],titles:0,cal:careerCal(1),log:['Signed for '+TEAMS[team].full+'.']})}
 const teamExp=ti=>15-ti*2;
 function startCareerRound(){const c=careerGet();if(!c)return toMenu();XS={career:c,skip:c.team*2+1};S.track=c.cal[c.round%NR];S.diff=c.diff;S.laps=c.laps;
@@ -3078,7 +3092,7 @@ function careerAfterRace(s){const c=careerGet();if(!c||c.round>=NR||G.careerDone
  $('resS').textContent='Career · season '+c.season+' · round '+c.round+' of '+NR+' · '+$('resS').textContent+' · salary +'+pay.toLocaleString();
  $('resTbl').insertAdjacentHTML('beforeend',`<h3 class="sub">${seasonEnd?'Final standings — season '+c.season:'Drivers’ championship'}</h3><div class="two"><table><thead><tr><th>#</th><th>Driver</th><th>Pts</th></tr></thead><tbody>${ds.slice(0,10).map(([n,p],i)=>`<tr class="${n==='You'?'me':''}"><td>${i+1}</td><td>${esc(nm(n))}</td><td>${p}</td></tr>`).join('')}</tbody></table><table><thead><tr><th>#</th><th>Team</th><th>Pts</th></tr></thead><tbody>${ts.map(([n,p],i)=>`<tr class="${n===TEAMS[c.team].name?'me':''}"><td>${i+1}</td><td>${esc(n)}</td><td>${p}</td></tr>`).join('')}</tbody></table></div>
   <div class="cbat"><div><small>TEAMMATE BATTLE vs ${esc(nm(tm))}</small><b>Races ${c.h2h.r[0]}–${c.h2h.r[1]} · Qualifying ${c.h2h.q[0]}–${c.h2h.q[1]}</b></div><div><small>TEAM REPUTATION ${dRep>=0?'+':''}${dRep}</small><div class="xpbar sm"><i style="width:${c.rep}%"></i></div></div></div>${msgs.map(m=>`<div class="rwriv">${m} Open the career hub to answer.</div>`).join('')}`);
- if(seasonEnd)$('resT').textContent=seasonEnd.pos===1?'Career champion!':'Season '+c.season+' complete — P'+seasonEnd.pos;
+ if(seasonEnd)$('resT').textContent=seasonEnd.pos===1?'Grand Prix champion!':'Season '+c.season+' complete — P'+seasonEnd.pos;
  setBtns(seasonEnd?[['chub','Career hub',1],['replay','Watch replay']]:[['cnext','Next round: '+TRACKS[c.cal[c.round%NR]].name,1],['chub','Career hub'],['replay','Watch replay']])}
 function careerNextSeason(){const c=careerGet();if(!c||c.round<NR)return;const exp=c.contract<=c.season;
  if(c.next!=null){c.log.push('Moved to '+TEAMS[c.next].full+'.');c.team=c.next;c.contract=c.season+1+(c.nextYrs||1)-1;c.rep=Math.max(c.rep-10,35)}
@@ -3117,9 +3131,9 @@ renderMenu=function(){const m=S.mode,nm=m==='career'||m==='weekly'||m==='event';
  document.querySelectorAll('#raceOpts .evHide').forEach(e=>e.classList.toggle('hide',m==='event'));
  if(m==='career'){$('careerBox').innerHTML=careerHTML();const c=careerGet();
   if(c){if(c.round>=NR){$('go').textContent='START SEASON '+(c.season+1);}else $('go').textContent=c.fmt===2?'START PRACTICE':c.fmt===1?'GO TO QUALIFYING':'LIGHTS OUT';
-   const t=TRACKS[c.cal[c.round%NR]||0];$('psK').textContent='CAREER · SEASON '+c.season;$('psN').textContent=c.round>=NR?'Season '+(c.season+1):t.name;$('psD').textContent=c.round>=NR?'A new year awaits':t.sub;$('psM').textContent=esc(TEAMS[c.team].full);
-   $('mSum').innerHTML=['Career',TEAMS[c.team].name,c.round>=NR?'Season complete':'Round '+(c.round+1)+'/'+NR,['Rookie','Pro','Legend'][c.diff],c.laps+' laps'].map(x=>'<span>'+esc(x)+'</span>').join('')}
-  else{$('go').textContent='PICK A TEAM ABOVE';$('psK').textContent='CAREER';$('psN').textContent='Your story';$('psD').textContent='From the back of the grid to the title';$('psM').textContent='';$('mSum').innerHTML='<span>Career</span><span>Sign for a team to begin</span>'}}
+   const t=TRACKS[c.cal[c.round%NR]||0];$('psK').textContent='GRAND PRIX CAREER · SEASON '+c.season;$('psN').textContent=c.round>=NR?'Season '+(c.season+1):t.name;$('psD').textContent=c.round>=NR?'A new year awaits':t.sub;$('psM').textContent=esc(TEAMS[c.team].full);
+   $('mSum').innerHTML=['GP Career',TEAMS[c.team].name,c.round>=NR?'Season complete':'Round '+(c.round+1)+'/'+NR,['Rookie','Pro','Legend'][c.diff],c.laps+' laps'].map(x=>'<span>'+esc(x)+'</span>').join('')}
+  else{$('go').textContent='PICK A TEAM ABOVE';$('psK').textContent='GRAND PRIX CAREER';$('psN').textContent='Your story';$('psD').textContent='From the back of the grid to the title';$('psM').textContent='';$('mSum').innerHTML='<span>Career</span><span>Sign for a team to begin</span>'}}
  if(m==='event'){const E=EVENTS[S.ev|0];$('evBox').innerHTML=`<h3>Special event</h3><div class="evs">${EVENTS.map((e,i)=>{const r=progGet().ev[e.id];return`<button data-ev="${i}" class="${i===(S.ev|0)?'on':''}"><i>${e.ic}</i><b>${e.n}</b><small>${e.d}</small>${r&&r.best?`<em>Best: P${r.best}</em>`:''}</button>`}).join('')}</div>`;
   $('psK').textContent='SPECIAL EVENT';$('psM').textContent=E.n+' · '+(E.id==='elim'?'5 laps':E.id==='shootout'?'1 lap':S.laps+' laps');
   $('mSum').innerHTML=['Event',E.n,TRACKS[S.track].name,E.id==='wet'?'Heavy rain':'Surprise conditions',['Rookie','Pro','Legend'][S.diff]].map(x=>'<span>'+esc(x)+'</span>').join('');$('go').textContent='START EVENT'}
@@ -3187,7 +3201,7 @@ async function lbSync(){await lbInit();if(LB.mode!=='srv'||LB.syncing)return;
  // the server says when it last started: after a restart (every Render deploy) the boards are empty, so send everything again
  let boot='';try{const r=await fetch('/api/lb/ping',{cache:'no-store'});if(!r.ok)return;boot=String((await r.json()).boot||'')}catch(e){return}
  const done=store.get('lbsync')||{};const day=todayKey();if(done.d===day&&done.m===LB.mode&&(done.b||'')===boot)return;LB.syncing=true;try{
- for(let i=0;i<TRACKS.length;i++){const pb=store.get('pb-'+i);if(pb)await lbSubmit('tr-'+i,pb,store.get('ghost-'+i),i)}
+ for(let i=0;i<NTRK;i++){const pb=store.get('pb-'+i);if(pb)await lbSubmit('tr-'+i,pb,store.get('ghost-'+i),i)}
  const p=progGet();const wk='wk-'+weekKey(),w=p.weekly[weekKey()];if(w&&w.best)await lbSubmit(wk,w.best,store.get('ghost-wk-'+weekKey()));if(p.st.onl)await lbSubmit('rt',p.rating,null);
  store.set('lbsync',{d:day,m:LB.mode,b:boot})}finally{LB.syncing=false}}
 function lbRowHTML(e,i,k){const val=k==='rt'?rtPill(e.t,false,true):fmt(e.t);return`<tr class="${e.me?'me':''}"><td>${e.rank||i+1}</td><td>${esc(e.nm)}${e.ct?` <small class="mu">${esc(e.ct)}</small>`:''}${e.num?` <small class="mu">#${e.num|0}</small>`:''}${e.car&&k!=='rt'?`<br><small class="mu">${esc(e.car)}</small>`:''}</td><td><b>${val}</b></td><td>${e.g&&!e.me&&k.startsWith('tr-')?`<button class="ghb" data-gk="${esc(k)}" data-gid="${esc(e.id)}" data-gn="${esc(e.nm)}">Race ghost</button>`:''}</td></tr>`}
@@ -3205,7 +3219,7 @@ async function raceGhost(k,id,nm){const g=await lbGhost(k,id);if(!g||g.length<30
  const t=Math.random();S.tod=t<0.3?'day':t<0.6?'sunset':t<0.8?'morning':'night';prep();setupSession('tt');showHud();toast('GHOST BATTLE','Chasing '+nm+'’s best lap',2.6)}
 document.addEventListener('click',e=>{const b=e.target.closest('.ghb');if(b){e.preventDefault();raceGhost(b.dataset.gk,b.dataset.gid,b.dataset.gn)}});
 // called by the game when you set a personal best
-function onPB(lt){if(G.quali||G.practice||G.mp)return;if(G.weekly){lbSubmit('wk-'+G.weekly.wk,lt,G.rec,G.weekly.tr);return}if(G.mode==='tt'&&!XS.career)lbSubmit('tr-'+S.track,lt,G.rec,S.track)}
+function onPB(lt){if(G.quali||G.practice||G.mp)return;if(G.weekly){lbSubmit('wk-'+G.weekly.wk,lt,G.rec,G.weekly.tr);return}if(G.mode==='tt'&&!XS.career&&!G.rush&&S.track<NTRK)lbSubmit('tr-'+S.track,lt,G.rec,S.track)}
 
 /* ===================== PHOTO MODE: free camera, depth of field, filters, save ===================== */
 const PH={rt:null,q:null,mat:null,scene:null,ocam:null,filters:[['none','Natural'],['vivid','Vivid'],['warm','Warm'],['cool','Cool'],['mono','Mono'],['noir','Noir'],['vintage','Vintage']]};
@@ -3340,7 +3354,7 @@ function lobbyWire(){$('mpOnline').addEventListener('click',e=>{const b=e.target
  const go=()=>{const past=!$('menu').classList.contains('hide')||!$('mp').classList.contains('hide')||(G.mode&&G.mode!=='demo');if(past)lobbyJoin();return !!LOB.r};const iv=setInterval(()=>{if(go())clearInterval(iv)},1000)}
 
 /* ===================== WIRING: hub, pause menu, session label, driver card ===================== */
-function xsStartTrack(){if(S.track>=TRACKS.length)S.track=0;try{if(S.mode==='weekly')return weeklyDef().tr;if(S.mode==='career'){const c=careerGet();if(c)return c.cal[c.round%NR]}}catch(e){}return S.track}
+function xsStartTrack(){if(S.track>=NTRK)S.track=0;try{if(S.mode==='weekly')return weeklyDef().tr;if(S.mode==='career'){const c=careerGet();if(c)return c.cal[c.round%NR]}}catch(e){}return S.track}
 function sessUpd(){const el=$('sessT');if(!el||el.classList.contains('hide')||!P)return;let h='';
  if(G.practice){const t=Math.max(0,G.practice.left),best=G.lapList.filter(l=>l.valid).reduce((m,l)=>Math.min(m,l.t),1e9);h=`<b>PRACTICE</b><span>${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}</span>${best<1e9?`<small>Best ${fmt(best)}</small>`:''}`}
  else if(G.qs)h=`<b>Q${G.qs.n}</b><span>${G.qs.n===3?'For pole':'Top '+(G.qs.n===1?10:5)+' go through'}</span>`;
@@ -3361,8 +3375,8 @@ openProfile=function(first){_openProfile(first);const b=$('pcBadges');if(b)b.inn
 const _setPause=setPause;
 setPause=function(on,by){_setPause(on,by);$('bPhoto').classList.toggle('hide',!!G.mp||!!G.replay);$('bSkip').classList.toggle('hide',!G.practice)};
 function streakPop(st){if(!st)return;const el=document.createElement('div');el.className='spop';el.innerHTML=`<b>🔥 Day ${st.n} streak</b><span>+${st.cr.toLocaleString()} credits · +${st.xp} XP${st.n%7===0?' · weekly bonus!':''}</span>${st.ach.length?`<small>Badge: ${esc(ACH.find(a=>a[0]===st.ach[0])[2])}</small>`:''}`;document.body.appendChild(el);setTimeout(()=>el.classList.add('out'),5200);setTimeout(()=>el.remove(),6000);renderMyCar();renderHubBar()}
-function xsInit(){if(S.ev==null)S.ev=0;if(S.mode==='champ'||!['race','tag','tt','career','event','weekly'].includes(S.mode))S.mode='race';S.quali=0; // Grand prix always goes straight to the race (qualifying is part of Career)XS={};
- garageWire();careerWire();menuWire();photoWire();hubWire();lobbyWire();chatWire();mpKindWire();specWire();roomWire();welcomeWire();rtWire();recWire();crashWire();modeInfoWire();mpSpecWire();recentWire();saveWire();tagWire();nameWire();hudLayoutWire();soundWire();$('bResume').onclick=()=>togglePause();$('bPause').onclick=()=>togglePause();
+function xsInit(){if(S.ev==null)S.ev=0;if(S.mode==='champ'||!['race','tag','rush','tt','career','weekly'].includes(S.mode))S.mode='race';S.quali=0; // Grand prix always goes straight to the race (qualifying is part of Career)XS={};
+ garageWire();careerWire();menuWire();photoWire();hubWire();lobbyWire();chatWire();mpKindWire();specWire();roomWire();welcomeWire();rtWire();recWire();crashWire();modeInfoWire();mpSpecWire();recentWire();saveWire();tagWire();nameWire();hudLayoutWire();soundWire();rushWire();$('bResume').onclick=()=>togglePause();$('bPause').onclick=()=>togglePause();
  $('go').onclick=()=>startGame();
  const op=document.querySelector('#menu .tpane[data-p=opt]');if(op){op.classList.add('act');$('setBody').appendChild(op)}
  $('openSet').onclick=()=>$('setPg').classList.remove('hide');$('setX').onclick=()=>$('setPg').classList.add('hide');$('setPg').addEventListener('click',e=>{if(e.target.id==='setPg')$('setPg').classList.add('hide')});
@@ -3500,9 +3514,9 @@ function rtWire(){
 const REC={at:0,v:null,busy:null};
 async function lbRecords(force){if(REC.busy)return REC.busy;if(!force&&REC.v&&Date.now()-REC.at<30000)return REC.v;
  REC.busy=(async()=>{await lbInit();const out={};
-  try{if(LB.mode==='srv'){const rs=await Promise.all(TRACKS.map((t,i)=>fetch('/api/lb?k=tr-'+i+'&n=3&id='+myPid(),{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null)));
+  try{if(LB.mode==='srv'){const rs=await Promise.all(TRACKS.slice(0,NTRK).map((t,i)=>fetch('/api/lb?k=tr-'+i+'&n=3&id='+myPid(),{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null)));
      rs.forEach((j,i)=>{if(j&&Array.isArray(j.top))out[i]={top:j.top.map(e=>({nm:String(e.nm||'Driver'),t:+e.t,me:e.id===myPid()})),me:j.me?{rank:j.me.rank,t:+j.me.t}:null,total:j.total|0}})}
-   else if(LB.mode==='db'){const snap=await LB.db.collection('lb').get();TRACKS.forEach((t,i)=>{const rows=[];snap.docs.forEach(s=>{const d=s.data()||{},v=d.tr&&d.tr[i];if(typeof v==='number'&&isFinite(v))rows.push({nm:String(d.nm||'Driver').slice(0,24),t:v,me:s.id===LB.uid})});
+   else if(LB.mode==='db'){const snap=await LB.db.collection('lb').get();TRACKS.slice(0,NTRK).forEach((t,i)=>{const rows=[];snap.docs.forEach(s=>{const d=s.data()||{},v=d.tr&&d.tr[i];if(typeof v==='number'&&isFinite(v))rows.push({nm:String(d.nm||'Driver').slice(0,24),t:v,me:s.id===LB.uid})});
      rows.sort((a,b)=>a.t-b.t);const mi=rows.findIndex(r=>r.me);out[i]={top:rows.slice(0,3),me:mi>=0?{rank:mi+1,t:rows[mi].t}:null,total:rows.length}})}}catch(e){console.warn('records',e)}
   REC.v=out;REC.at=Date.now();REC.busy=null;trkDecorate();return out})();return REC.busy}
 function trkDecorate(){const recs=REC.v||{};document.querySelectorAll('#trkSel button').forEach(b=>{const i=+b.dataset.v,r=recs[i],pb=store.get('pb-'+i);let lines=[];
@@ -3561,10 +3575,11 @@ function frWire(){frHowSync();$('fcHow').addEventListener('toggle',()=>{$('fcHow
 
 /* ===================== WHAT EACH MODE IS (the ⓘ buttons) ===================== */
 const MODEINFO={
- race:['Grand prix','Straight into a race','Pick a destination and race 14 AI drivers. Choose the laps and the difficulty, then it is straight to the start lights: no qualifying, no waiting.',['Best for a quick race','Earns credits and XP','Finishing places count towards daily challenges']],
+ race:['Race','Quick race against the AI','Pick a destination and race 14 AI drivers. Choose the laps and the difficulty, then it is straight to the start lights: no qualifying, no waiting.',['Best for a quick race','Earns credits and XP','Finishing places count towards daily challenges']],
  tag:['Neon Arena','Tag in a glowing stadium','One car is “it” and glows red. Touch another car to pass it on. Every time you get tagged you respawn somewhere random and become “it”. When the timer runs out, the driver tagged the fewest times wins.',['Choose 2, 3, 5 or 8 minutes','Play against bots, or your friends online (pick Game: Neon Tag in a room)','Boost pads, pillars to dodge round, and a radar showing who is it']],
  tt:['Practice track','Just you and the clock','No other cars, so you can learn each circuit at your own pace. Drive as many laps as you like and set your fastest time. A see-through ghost of your best lap drives with you so you can see where you are losing time.',['Your best lap goes on that destination’s leaderboard','Race other players’ ghosts from the leaderboards','Always dry, so times are fair']],
- career:['Career','From the back to the title','Sign for one of the slowest teams and race full seasons. Every round is a race weekend: practice and qualifying decide where you start, then points from the race add up over the season. Beat your teammate and build your reputation, and faster teams will send you offers.',['Full weekends with Q1–Q3 (or one-lap qualifying, or race only)','Championship points, contracts and team offers','Your progress saves automatically']],
+ career:['Grand Prix Career','From the back to the title','Sign for one of the slowest teams and race full seasons. Every round is a race weekend: practice and qualifying decide where you start, then points from the race add up over the season. Beat your teammate and build your reputation, and faster teams will send you offers.',['Full weekends with Q1–Q3 (or one-lap qualifying, or race only)','Championship points, contracts and team offers','Your progress saves automatically']],
+ rush:['Track Rush','Random tracks, beat the clock','Every level is a brand-new random track you have never seen. Finish one lap inside the time limit to pass and earn credits. Go faster for silver and gold. Each level adds more corners and a tighter clock.',['A new track every level, so nobody knows it in advance','Pass to earn credits and XP, more for silver and gold','Missed it? Just keep driving: every lap is another try']],
  event:['Events','Races with a twist','Special races with their own rules: Reverse grid (fastest cars start at the back), Elimination (the last three are knocked out every lap), Wet race (rain from the start) and One-lap sprint.',['Each event tracks your best result','Bonus XP for winning','Win them all for a badge']],
  weekly:['Weekly event','Same challenge for everyone','Every week there is one destination, one time of day and one car, the same for all players. Set your best lap to win bronze, silver or gold and climb the weekly leaderboard.',['Everyone drives the same car, so it is all about skill','Medals pay up to 7,000 credits','A new challenge every Monday']]};
 function modeInfoOpen(m){const d=MODEINFO[m];if(!d)return;$('miTitle').textContent=d[0];$('miSub').textContent=d[1];$('miBody').textContent=d[2];
@@ -4009,10 +4024,89 @@ function soundWire(){
  const _ssS=setupSession;setupSession=function(...a){const r=_ssS(...a);if(au.muted&&G.mode&&G.mode!=='demo')setTimeout(()=>toast('SOUND IS OFF','Press M or use Settings to turn it on',3),1200);return r};
 }
 
+// ===== s25: TRACK RUSH — a new random track every time; finish a lap inside the time limit to pass =====
+// The random track lives in a hidden slot (RT) after the real destinations, so menus, leaderboards,
+// Career calendars and Weekly picks never see it (they all count only the first NTRK tracks).
+const RT=NTRK;
+const RUSH={on:false,prev:0};
+const RUSH_A=['Neon','Copper','Thunder','Velvet','Comet','Static','Turbo','Cobalt','Ember','Glacier','Rapid','Midnight','Solar','Crimson','Jade','Echo'];
+const RUSH_B=['Loop','Hairpin','Sprint','Ring','Run','Circuit','Twist','Drift','Dash','Coil','Spiral','Rush','Arc','Bend','Snake','Knot'];
+function rushGet(){const r=store.get('rush');return r&&r.lvl?r:{lvl:1,passed:0,golds:0,cur:null,best:0}}
+function rushName(seed){const r=seeded(seed^0x5bd1e995);return RUSH_A[r()*RUSH_A.length|0]+' '+RUSH_B[r()*RUSH_B.length|0]}
+// a closed loop that never crosses itself: points sorted round a centre, each at its own distance,
+// with more corners and wilder changes the higher your level
+function rushDef(seed,lvl){const r=seeded(seed),n=9+Math.min(7,lvl>>1)+(r()*3|0),base=300+r()*140,wig=Math.min(0.5,0.2+lvl*0.022);
+ const ph1=r()*6.3,ph2=r()*6.3,k1=2+(r()*2|0),stretch=1.05+r()*0.45,raw=[];
+ for(let i=0;i<n;i++){const a=(i+0.5+(r()-0.5)*0.55)/n*Math.PI*2;raw.push([a,base*(1+0.28*Math.sin(a*k1+ph1)+0.12*Math.sin(a*5+ph2))*(1-wig/2+r()*wig)])}
+ for(let pass=0;pass<2;pass++)for(let i=0;i<n;i++){const p=raw[(i+n-1)%n][1],q=raw[(i+1)%n][1];raw[i][1]=Math.min(Math.max(raw[i][1],Math.min(p,q)*0.62),Math.max(p,q)*1.6)}// no spikes
+ let pts=raw.map(([a,rad])=>[Math.round(Math.cos(a)*rad*stretch),Math.round(Math.sin(a)*rad)]);
+ const area=P2=>P2.reduce((s,p,i)=>{const q=P2[(i+1)%P2.length];return s+p[0]*q[1]-q[0]*p[1]},0);
+ if(Math.sign(area(pts))!==Math.sign(area(TRACKS[0].pts)))pts.reverse(); // same driving direction as the real tracks
+ const ths=[...new Set(TRACKS.slice(0,NTRK).map(t=>t.th))];
+ return{name:rushName(seed),sub:'Track Rush · level '+lvl,th:ths[r()*ths.length|0],s:1.1,pts,rush:true}}
+function rushStart(next){const R=rushGet();if(next||!R.cur||R.cur.lvl!==R.lvl&&next!==false)R.cur={seed:(Math.random()*2e9)|0,lvl:R.lvl,medal:0};store.set('rush',R);
+ const C=R.cur,newTrack=!TRACKS[RT]||TRACKS[RT].seed!==C.seed;
+ if(!RUSH.on)RUSH.prev=S.track<NTRK?S.track:0;RUSH.on=true;$('results').classList.add('hide');G.paused=false;
+ if(newTrack){TRACKS[RT]=Object.assign(rushDef(C.seed,C.lvl),{seed:C.seed});store.set('pb-'+RT,null);store.set('ghost-'+RT,null)}
+ XS={rush:true};S.track=RT;S.tod=['day','sunset','morning','night'][C.seed%4];S.weather='dry';applyTOD(S.tod);
+ au.init();if(au.ctx&&au.ctx.state==='suspended')au.ctx.resume();applyGfx();if(!T||T.def!==TRACKS[RT])buildTrack(RT);
+ setupSession('tt');S.weather='dry';
+ for(const k of Object.keys(simCache))if(k.startsWith(RT+'-'))delete simCache[k];
+ let ref=90;try{ref=simRefLap()/Math.max(0.8,Math.min(1.15,perfOf(TEAMS[PT].car.s)/perfOf(DEFSPEC)))}catch(e){}
+ const L=C.lvl,slack=Math.max(1.12,1.34-(L-1)*0.013);
+ G.rush={lvl:L,seed:C.seed,ref,limit:ref*slack,silver:ref*(slack-0.1),gold:ref*Math.max(1.02,slack-0.19),n:0,tries:0};
+ showHud();document.body.classList.add('rush');rushHudSet();
+ toast('TRACK RUSH · LEVEL '+L,'Finish a lap in '+fmt(G.rush.limit)+' to pass',2.6)}
+function rushHudSet(){let h=$('rushHud');if(!h){h=document.createElement('div');h.id='rushHud';$('hud').appendChild(h)}
+ const R=G.rush;if(!R){h.classList.add('hide');return}h.classList.remove('hide');
+ h.innerHTML=`<small>TRACK RUSH · LEVEL ${R.lvl}</small><b>${esc(TRACKS[RT].name)}</b><div class="rt"><span>Pass <i>${fmt(R.limit)}</i></span><span>🥈 <i>${fmt(R.silver)}</i></span><span>🥇 <i>${fmt(R.gold)}</i></span></div><div class="rl" id="rushLive"></div>`}
+function rushLive(){const R=G.rush,el=$('rushLive');if(!R||!el||!P)return;
+ if(P.done<0){el.textContent='Get up to speed — the clock starts at the line';el.className='rl';return}
+ const t=G.time-P.lapStart,left=R.limit-t;el.textContent=left>0?fmt(left)+' left':'Too slow this lap — keep going for another try';el.className='rl'+(left<=0?' bad':left<5?' warn':'')}
+function rushLap(l){const R=G.rush;R.tries++;
+ if(!l.valid){toast('LAP DELETED','Track limits — have another go',1.8);return}
+ if(l.t>R.limit){toast('TOO SLOW','+'+(l.t-R.limit).toFixed(2)+' s · go again',1.8);return}
+ rushPass(l.t)}
+function rushPass(t){const R=G.rush,S2=rushGet(),C=S2.cur||{lvl:R.lvl,medal:0},medal=t<=R.gold?3:t<=R.silver?2:1,first=!C.passed;
+ const base=500+R.lvl*120,pay=[0,1,1.5,2.2],cr=Math.round((first?base*pay[medal]:base*Math.max(0,pay[medal]-pay[C.medal||0]))/50)*50;
+ if(cr>0){const g=garage();g.credits+=cr;store.set('garage',g)}
+ if(first){S2.passed=(S2.passed||0)+1;if(C.lvl===S2.lvl)S2.lvl++}if(medal===3&&(C.medal||0)<3)S2.golds=(S2.golds||0)+1;
+ C.medal=Math.max(C.medal||0,medal);C.passed=true;S2.cur=C;S2.best=Math.max(S2.best||0,S2.lvl-1);store.set('rush',S2);
+ const out=progSession({type:'rush',pass:true,medal,lvl:R.lvl,bonusXP:first?100+R.lvl*15:0,bonusTxt:'Track Rush level '+R.lvl+' passed'});
+ G.paused=true;$('hud').classList.add('hide');$('touch').classList.add('hide');
+ const md=['','🥉 Pass','🥈 Silver','🥇 Gold'][medal];
+ $('resT').textContent=medal===3?'Gold! Track passed':'Track passed!';
+ $('resS').textContent=TRACKS[RT].name+' · level '+R.lvl+' · '+fmt(t)+' · '+md+(cr?' · +'+cr.toLocaleString()+' credits':'');
+ $('resTbl').innerHTML=`<div class="rushres"><div><small>YOUR LAP</small><b>${fmt(t)}</b></div><div><small>PASS</small><b>${fmt(R.limit)}</b></div><div><small>🥈 SILVER</small><b>${fmt(R.silver)}</b></div><div><small>🥇 GOLD</small><b>${fmt(R.gold)}</b></div></div>`
+  +`<p class="mu">${first?'Level '+S2.lvl+' is next: a new random track, a bit trickier and a bit tighter on time.':medal>((C.medal||0))?'Medal improved.':'Same medal as before, so no extra credits this time.'}${medal<3?' Go again on this track to chase a better medal.':''}</p>`;
+ setBtns([['rnext','Next track ▸',1],['rretry',medal<3?'Retry for '+(medal===2?'gold':'a better medal'):'Drive it again'],['menu','Menu']]);
+ $('results').classList.remove('hide');try{placeRewards(out)}catch(e){}}
+function rushStop(){if(!RUSH.on)return;RUSH.on=false;G.paused=false;G.rush=null;document.body.classList.remove('rush');const h=$('rushHud');if(h)h.classList.add('hide');S.track=RUSH.prev<NTRK?RUSH.prev:0;store.set('set',S)}
+function rushMenuBox(){const R=rushGet(),C=R.cur&&R.cur.lvl===R.lvl?R.cur:null;let b=$('rushBox');
+ if(!b){b=document.createElement('div');b.id='rushBox';$('evBox').after(b)}
+ b.innerHTML=`<div class="wk rushc"><small>TRACK RUSH · LEVEL ${R.lvl}</small><b>Beat the clock</b><span>A brand-new random track every level. Finish one lap inside the time limit to pass and earn credits. Faster laps win silver and gold for more.</span>
+  <div class="cgrid"><div><small>Level</small><b>${R.lvl}</b></div><div><small>Tracks passed</small><b>${R.passed||0}</b></div><div><small>Golds</small><b>${R.golds||0}</b></div><div><small>Pays now</small><b>${(500+R.lvl*120).toLocaleString()}+</b></div></div>
+  ${C?`<p class="mu">Your level ${R.lvl} track: <b>${esc(rushName(C.seed))}</b>. <button type="button" class="linkbtn" id="rushNew">Give me a different track</button></p>`:'<p class="mu">Press start for your level '+R.lvl+' track.</p>'}</div>`;
+ const nb=$('rushNew');if(nb)nb.onclick=()=>{const r=rushGet();r.cur=null;store.set('rush',r);renderMenu()}}
+function rushWire(){
+ // the lap hook: every lap you finish on a Track Rush track is checked against the clock
+ const _lap=lapEvent;lapEvent=function(c){_lap(c);if(G.rush&&c===P&&!c.ai&&G.lapList.length>G.rush.n){G.rush.n=G.lapList.length;rushLap(G.lapList[G.lapList.length-1])}};
+ const _hudR=hud;hud=function(dt){_hudR(dt);if(G.rush)rushLive()};
+ const _tm=toMenu;toMenu=function(){rushStop();return _tm()};
+ const _rs=restartSession;restartSession=function(){if(G.rush)return rushStart(false);return _rs()};
+ const _ss=setupSession;setupSession=function(...a){const keep=XS&&XS.rush;if(!keep&&RUSH.on){RUSH.on=false;G.rush=null;document.body.classList.remove('rush')}return _ss(...a)};
+ $('resBtns').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.act;
+  if(a==='rnext'){e.stopImmediatePropagation();rushStart(true)}else if(a==='rretry'){e.stopImmediatePropagation();rushStart(false)}},true);
+ const _rm=renderMenu;renderMenu=function(){_rm();const on=S.mode==='rush';rushMenuBox();$('rushBox').classList.toggle('hide',!on);
+  if(!on)return;['trkWrap','raceOpts','tabRace','evBox'].forEach(id=>$(id)&&$(id).classList.add('hide'));if($('tabRace').classList.contains('on'))mTab('trk');
+  const R=rushGet();$('psK').textContent='TRACK RUSH';$('psN').textContent='Level '+R.lvl;$('psD').textContent='Random track · beat the clock';$('psM').textContent=(500+R.lvl*120).toLocaleString()+'+ credits to pass';
+  $('mSum').innerHTML=['Track Rush','Level '+R.lvl,'Random track','1 lap to pass'].map(x=>'<span>'+esc(x)+'</span>').join('');$('go').textContent='START TRACK RUSH'};
+}
+
 
 if(store.get('set')==null&&isTouch)S.gfx=0;
 addEventListener('resize',resize);resize();
-if(S.track>=TRACKS.length)S.track=0;
+if(S.track>=NTRK)S.track=0;
 applyGfx();applyTOD('night');xsInit();buildTrack(xsStartTrack());setupSession('demo');renderMenu();G.demoView=1;$('menu').classList.add('hide');$('spDest').textContent=TRACKS[S.track].name+' by night';
 function play(){if($('splash').classList.contains('hide'))return;au.init();$('splash').classList.add('hide');$('menu').classList.remove('hide');applyTOD(S.tod);G.demoView=0;if(!profile())openProfile(true)}
 $('playBtn').onclick=play;addEventListener('keydown',e=>{if(e.code==='Enter'||e.code==='NumpadEnter')play()});
