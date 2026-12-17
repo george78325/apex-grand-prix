@@ -570,6 +570,9 @@ body.tag #offHint,body.tag #tA,body.tag #tE,body.tag #tO,body.tag #tX{display:no
 
 body.intro #tagHud{display:none}
 
+.nmSug{margin-left:6px;padding:3px 9px;border-radius:8px;border:1px solid #22e8ff;background:rgba(34,232,255,.12);color:#bff8ff;font:inherit;font-size:.92em;cursor:pointer}
+.nmSug:hover{background:rgba(34,232,255,.25)}
+
 #menu .pn{display:flex;flex-direction:column;width:min(520px,100%);padding:0;overflow:hidden;background:linear-gradient(90deg,rgba(9,9,13,.97) 72%,rgba(9,9,13,.84))}
 .mtop{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:22px 24px 14px}
 .mtop h1{font-size:44px!important}
@@ -3356,7 +3359,7 @@ const _setPause=setPause;
 setPause=function(on,by){_setPause(on,by);$('bPhoto').classList.toggle('hide',!!G.mp||!!G.replay);$('bSkip').classList.toggle('hide',!G.practice)};
 function streakPop(st){if(!st)return;const el=document.createElement('div');el.className='spop';el.innerHTML=`<b>🔥 Day ${st.n} streak</b><span>+${st.cr.toLocaleString()} credits · +${st.xp} XP${st.n%7===0?' · weekly bonus!':''}</span>${st.ach.length?`<small>Badge: ${esc(ACH.find(a=>a[0]===st.ach[0])[2])}</small>`:''}`;document.body.appendChild(el);setTimeout(()=>el.classList.add('out'),5200);setTimeout(()=>el.remove(),6000);renderMyCar();renderHubBar()}
 function xsInit(){if(S.ev==null)S.ev=0;if(S.mode==='champ'||!['race','tag','tt','career','event','weekly'].includes(S.mode))S.mode='race';if(![0,1,2].includes(S.quali))S.quali=1;XS={};
- garageWire();careerWire();menuWire();photoWire();hubWire();lobbyWire();chatWire();mpKindWire();specWire();roomWire();welcomeWire();rtWire();recWire();crashWire();modeInfoWire();mpSpecWire();recentWire();saveWire();tagWire();$('bResume').onclick=()=>togglePause();$('bPause').onclick=()=>togglePause();
+ garageWire();careerWire();menuWire();photoWire();hubWire();lobbyWire();chatWire();mpKindWire();specWire();roomWire();welcomeWire();rtWire();recWire();crashWire();modeInfoWire();mpSpecWire();recentWire();saveWire();tagWire();nameWire();$('bResume').onclick=()=>togglePause();$('bPause').onclick=()=>togglePause();
  $('go').onclick=()=>startGame();
  const op=document.querySelector('#menu .tpane[data-p=opt]');if(op){op.classList.add('act');$('setBody').appendChild(op)}
  $('openSet').onclick=()=>$('setPg').classList.remove('hide');$('setX').onclick=()=>$('setPg').classList.add('hide');$('setPg').addEventListener('click',e=>{if(e.target.id==='setPg')$('setPg').classList.add('hide')});
@@ -3883,6 +3886,53 @@ function nameTags(){const on=G.mp&&!G.replay&&!G.photo&&G.state!=='results'&&!(G
    o.s.position.set(p.x,p.y+1.6+k*0.1,p.z);o.s.scale.set(k*4,k,1);o.s.material.opacity=d>200?clamp((260-d)/60,0,1):1;o.s.visible=d<260}}
  for(const [c,o] of NT)if(!seen.has(c)){if(G.cars.includes(c))o.s.visible=false;else{scene.remove(o.s);o.tex.dispose();o.s.material.dispose();NT.delete(c)}}}
 const _camNT=camera;camera=function(dt){_camNT(dt);try{nameTags()}catch(e){}};
+
+// ===== s23: unique driver names (checked by the game server) =====
+const NAMEX={mine:'',bad:null,busy:false};
+// same rule as the server: case, spaces, accents and symbols don't count ("George W" = "george_w")
+const nameKeyC=n=>String(n||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+const escN=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// check (check=true) or take a name. Without the game server (Claude version, offline) every name is allowed.
+async function nameAsk(nm,check){try{await lbInit()}catch(e){}if(LB.mode!=='srv')return{ok:true,off:true};
+ try{const r=check?await fetch('/api/name?pid='+myPid()+'&nm='+encodeURIComponent(nm),{cache:'no-store'})
+  :await fetch('/api/name',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pid:myPid(),nm})});
+  if(r.status===404)return{ok:true,off:true};const j=await r.json();return j&&typeof j.ok==='boolean'?j:{ok:true,off:true}}catch(e){return{ok:true,off:true}}}
+function nameMsg(nm,j){return j.err==='taken'?`“${nm}” is already taken by another player.`+(j.suggest?` Try “${j.suggest}”.`:'')
+ :j.err==='reserved'?`“${nm}” is reserved. Pick another name.`:j.err==='short'?'Type a name of at least 2 letters or numbers.'
+ :j.err==='slow'?'Too many tries. Wait a minute and try again.':'Pick another name.'}
+function nameErrHTML(nm,j,pre){return (pre?escN(pre)+' ':'')+escN(nameMsg(nm,j))+(j.suggest?` <button type="button" class="nmSug" data-n="${escN(j.suggest)}">Use “${escN(j.suggest)}”</button>`:'')}
+function nameMine(nm){NAMEX.mine=nameKeyC(nm);NAMEX.bad=null}
+// someone else already had this name before the rule: ask them to pick a new one when they're in the menu
+function nameNag(){if(!NAMEX.bad)return;const menuUp=$('menu')&&!$('menu').classList.contains('hide');
+ if(!menuUp||!$('prof').classList.contains('hide')||G.mp||(G.mode&&G.mode!=='demo')){setTimeout(nameNag,3000);return}
+ const b=NAMEX.bad;openProfile(false);$('pfErr').innerHTML=nameErrHTML(b.nm,b.j,'Names must be unique.');setTimeout(()=>{try{$('pfName').focus();$('pfName').select()}catch(e){}},50)}
+async function nameStartCheck(){const pf=profile();if(!pf)return;const nm=mpName(),j=await nameAsk(nm,false);
+ if(j.ok){nameMine(nm);return}if(j.err==='taken'||j.err==='reserved'){NAMEX.bad={nm,j};nameNag()}}
+function nameWire(){
+ // 1. the driver profile: check the name before saving it
+ const btn=$('pfSave'),base=btn.onclick;
+ btn.onclick=async()=>{const nm=$('pfName').value.replace(/\s+/g,' ').trim();
+  if(nm.length<2||nameKeyC(nm)===NAMEX.mine)return base();
+  if(NAMEX.busy)return;NAMEX.busy=true;const lbl=btn.textContent;btn.disabled=true;btn.textContent='Checking name…';$('pfErr').textContent='';
+  const j=await nameAsk(nm,true);btn.disabled=false;btn.textContent=lbl;NAMEX.busy=false;
+  if(!j.ok){$('pfErr').innerHTML=nameErrHTML(nm,j);$('pfName').focus();return}
+  base();const pf=profile();if(!pf||pf.name!==nm)return; // the number check stopped it
+  const c=await nameAsk(nm,false);if(c.ok){nameMine(nm);try{lobbyPub(true)}catch(e){}}else{NAMEX.bad={nm,j:c};nameNag()}};
+ $('pfErr').addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.nmSug');if(b){$('pfName').value=b.dataset.n;$('pfErr').textContent='';$('pfName').focus()}});
+ // 2. the name box on the Online page: same rule, and it changes your profile name too so you only have one name
+ const mi=$('mpName');
+ $('mp').addEventListener('input',e=>{if(e.target===mi)e.stopPropagation()},true); // don't save each key press any more
+ mi.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();mi.blur()}});
+ mi.addEventListener('change',async()=>{const nm=mi.value.replace(/\s+/g,' ').trim().slice(0,16);
+  if(nameKeyC(nm)===nameKeyC(mpName())&&nameKeyC(nm)===NAMEX.mine){mi.value=mpName();return}
+  if(nm.length<2){mi.value=mpName();mpStatus('Type a name of at least 2 letters.',true);return}
+  mpStatus('Checking name…');const j=await nameAsk(nm,false);
+  if(!j.ok){mi.value=mpName();$('mpStatus').innerHTML=nameErrHTML(nm,j);$('mpStatus').className='bad';return}
+  nameMine(nm);store.set('mpname',nm);const pf=profile();if(pf){pf.name=nm;store.set('profile',pf);try{applyProfile();renderDriver()}catch(e){}}
+  mi.value=nm;mpStatus('Name saved: '+nm);try{lobbyPub(true)}catch(e){}});
+ $('mpStatus').addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.nmSug');if(b){mi.value=b.dataset.n;mi.dispatchEvent(new Event('change'))}});
+ setTimeout(()=>nameStartCheck().catch(()=>{}),3500);
+}
 
 
 if(store.get('set')==null&&isTouch)S.gfx=0;
