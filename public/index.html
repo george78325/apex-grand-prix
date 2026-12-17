@@ -2938,7 +2938,7 @@ const MEDAL=['—','🥉 Bronze','🥈 Silver','🥇 Gold'];
 // ---------- session wrappers ----------
 const _setupSession=setupSession;
 setupSession=function(mode,grid,mp){if(mp)XS={};_setupSession(mode,grid,mp);
- G.practice=null;G.qs=null;G.event=XS.event||null;G.weekly=XS.weekly||null;G.career=!!XS.career;G.prog=null;G.rtRes=null;G.specMode=false;G.specC=null;G.crashView=null;$('crashBar')&&$('crashBar').classList.add('hide');G.careerDone=false;G.elimN=0;G.xsStarted=false;tkReset();
+ G.practice=null;G.qs=null;G.event=XS.event||null;G.weekly=XS.weekly||null;G.career=!!XS.career;G.prog=null;G.rtRes=null;G.specMode=false;G.specC=null;G.crashView=null;$('crashBar')&&$('crashBar').classList.add('hide');document.body.classList.remove('crashv','spec');G.careerDone=false;G.elimN=0;G.xsStarted=false;tkReset();
  if(G.weekly&&mode==='tt'){G.ghost=store.get('ghost-wk-'+G.weekly.wk);if(G.ghost&&!ghostCar){ghostCar=makeCar(TEAMS[PT],true);ghostCar.g.visible=false}else if(!G.ghost&&ghostCar){scene.remove(ghostCar.g);ghostCar=null}}
  if(XS.friendGhost&&mode==='tt'){G.ghost=XS.friendGhost;G.ghostName=XS.friendName;if(!ghostCar){ghostCar=makeCar({c:0x7fd1ff,a:0xffffff},true);ghostCar.g.visible=false}}else G.ghostName=null;
  sessHud()};
@@ -3522,7 +3522,7 @@ const _retire=retire;
 retire=function(c){const was=c.dnf;_retire(c);if(was||c!==P||G.mode!=='race'||c.elim)return;
  G.resT=null;G.crashView={t:0,dur:P.air?8:6,yaw:(P.h||0)+2.2};$('crashBar').classList.remove('hide');document.body.classList.add('crashv')};
 function crashViewEnd(){if(!G.crashView)return;G.crashView=null;$('crashBar').classList.add('hide');document.body.classList.remove('crashv');if(G.mode==='race'&&G.state!=='results')G.resT=0.01;else if(G.mode==='race')showResults()}
-function crashViewTick(dt){const v=G.crashView;if(!v)return;if(G.mode!=='race'||!P){G.crashView=null;$('crashBar').classList.add('hide');document.body.classList.remove('crashv');return}
+function crashViewTick(dt){const v=G.crashView;if(!v){if(document.body.classList.contains('crashv'))document.body.classList.remove('crashv');return}if(G.mode!=='race'||!P){G.crashView=null;$('crashBar').classList.add('hide');document.body.classList.remove('crashv');return}
  v.t+=dt;const flying=P.air&&!(P.air.rest&&P.air.t-P.air.restAt>1.5);if(v.t>=v.dur&&(!flying||v.t>v.dur+5))crashViewEnd()}
 function crashViewCam(dt){const v=G.crashView,g=P.m.g.position;v.yaw+=dt*0.32;const d=11,h=3.2+Math.sin(v.t*0.4)*0.8;
  cam.position.set(g.x+Math.sin(v.yaw)*d,Math.max(1.2,g.y+h),g.z+Math.cos(v.yaw)*d);cam.up.set(0,1,0);cam.lookAt(g.x,g.y+0.5,g.z);cam.fov=48;cam.updateProjectionMatrix()}
