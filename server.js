@@ -64,8 +64,8 @@ function namesSeed() { // give each name to whoever was first seen with it
 const NAMES = path.join(__dirname, 'data', 'names.json');
 // --- friends the owner makes from /admin: waiting here until each player's game picks them up ---
 const LINKS = path.join(__dirname, 'data', 'links.json');
-let links = { owner: null, pending: {} }; // pending: pid -> [{ pid, nm, ct, at }]
-try { const j = JSON.parse(fs.readFileSync(LINKS, 'utf8')); if (j && j.pending) links = j; } catch {}
+let links = { owner: null, pending: {}, rename: {} }; // pending: pid -> [{ pid, nm, ct, at }]; rename: pid -> { nm, at }
+try { const j = JSON.parse(fs.readFileSync(LINKS, 'utf8')); if (j && j.pending) links = Object.assign({ rename: {} }, j); } catch {}
 function linkAdd(to, fr) { const e = players.get(fr) || {}; const l = links.pending[to] || (links.pending[to] = []);
   if (!l.some(x => x.pid === fr)) l.push({ pid: fr, nm: e.nm || 'Driver', ct: e.ct || '', at: Date.now(), owner: fr === links.owner }); playersDirty = true; }
 try { const j = JSON.parse(fs.readFileSync(NAMES, 'utf8')); for (const k in j) names.set(k, j[k]); } catch {}
@@ -111,7 +111,7 @@ async function gistLoad() {
     for (const id in main[k]) mergeIn(k, id, Object.assign({}, main[k][id], gs[id] ? { g: gs[id] } : {})); trim(k); }
   if (files[GIST_PLAYERS]) try { const pj = JSON.parse(await text(files[GIST_PLAYERS])); for (const id in pj) mergePlayer(pj[id]); } catch {}
   if (files[GIST_NAMES]) try { const nj = JSON.parse(await text(files[GIST_NAMES])); for (const k in nj) { names.set(k, nj[k]); /* the saved owner wins over anyone seen while loading */ } } catch {}
-  if (files[GIST_LINKS]) try { const lj = JSON.parse(await text(files[GIST_LINKS])); if (lj && lj.pending) { links.owner = links.owner || lj.owner; for (const id in lj.pending) for (const x of lj.pending[id]) { const l = links.pending[id] || (links.pending[id] = []); if (!l.some(y => y.pid === x.pid)) l.push(x); } } } catch {}
+  if (files[GIST_LINKS]) try { const lj = JSON.parse(await text(files[GIST_LINKS])); if (lj && lj.pending) { links.owner = links.owner || lj.owner; links.rename = Object.assign({}, lj.rename || {}, links.rename || {}); for (const id in lj.pending) for (const x of lj.pending[id]) { const l = links.pending[id] || (links.pending[id] = []); if (!l.some(y => y.pid === x.pid)) l.push(x); } } } catch {}
   namesSeed();
   playersDirty = true;
   GH.ready = true; console.log('Players: ' + players.size + '. Leaderboards loaded from GitHub gist ' + GH.id + ' (' + [...boards.values()].reduce((n, m) => n + m.size, 0) + ' entries)');
@@ -162,6 +162,7 @@ function api(req, res, pathname, q) {
     const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
     if ((nameHits.get(ip) || 0) > 60) return json(res, 429, { ok: false, err: 'slow' }); nameHits.set(ip, (nameHits.get(ip) || 0) + 1);
     const done = (pid, nm, take) => { if (typeof pid !== 'string' || !/^[a-z0-9]{6,24}$/.test(pid) || typeof nm !== 'string' || nm.length > 24) return json(res, 400, { ok: false, err: 'bad' });
+      const rn = links.rename && links.rename[pid]; if (take && rn && nameKey(rn.nm) !== nameKey(nm)) return json(res, 200, { ok: true, waiting: rn.nm });
       return json(res, 200, take ? nameClaim(pid, nm) : (({ key, ...r }) => r)(nameCheck(pid, nm))); };
     if (req.method !== 'POST') return done(q.get('pid'), q.get('nm'), false);
     let body = ''; req.on('data', c => { body += c; if (body.length > 2000) req.destroy(); });
@@ -171,14 +172,15 @@ function api(req, res, pathname, q) {
     const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
     if ((nameHits.get(ip) || 0) > 60) return json(res, 429, { links: [] }); nameHits.set(ip, (nameHits.get(ip) || 0) + 1);
     const okPid = v => typeof v === 'string' && /^[a-z0-9]{6,24}$/.test(v);
-    if (req.method !== 'POST') { const pid = q.get('pid'); if (!okPid(pid)) return json(res, 400, { links: [] }); return json(res, 200, { links: links.pending[pid] || [] }); }
+    if (req.method !== 'POST') { const pid = q.get('pid'); if (!okPid(pid)) return json(res, 400, { links: [] }); return json(res, 200, { links: links.pending[pid] || [], rename: (links.rename && links.rename[pid]) || null }); }
     let body = ''; req.on('data', c => { body += c; if (body.length > 4000) req.destroy(); });
     req.on('end', () => { let m; try { m = JSON.parse(body); } catch { return json(res, 400, { ok: false }); }
       if (!okPid(m.pid) || !Array.isArray(m.got)) return json(res, 400, { ok: false });
+      if (m.renamed && links.rename && links.rename[m.pid] && links.rename[m.pid].nm === m.renamed) { delete links.rename[m.pid]; playersDirty = true; }
       const l = links.pending[m.pid]; if (l) { links.pending[m.pid] = l.filter(x => !m.got.includes(x.pid)); if (!links.pending[m.pid].length) delete links.pending[m.pid]; playersDirty = true; }
       json(res, 200, { ok: true }); }); return;
   }
-  if (pathname === '/api/admin/friends' || pathname === '/api/admin/owner') { // owner only: make friends / say which player is you
+  if (pathname === '/api/admin/friends' || pathname === '/api/admin/owner' || pathname === '/api/admin/rename') { // owner only: make friends / say which player is you
     if (!ADMIN) return json(res, 503, { err: 'Set ADMIN_PASSWORD first.' });
     const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim(), ok = adminOk(req, ip);
     if (ok === 'wait') return json(res, 429, { err: 'Too many wrong passwords. Try again in 10 minutes.' });
@@ -187,6 +189,15 @@ function api(req, res, pathname, q) {
     let body = ''; req.on('data', c => { body += c; if (body.length > 4000) req.destroy(); });
     req.on('end', () => { let m; try { m = JSON.parse(body); } catch { return json(res, 400, { err: 'bad' }); }
       const known = id => typeof id === 'string' && (players.has(id) || [...boards.values()].some(b => b.has(id)));
+      if (pathname === '/api/admin/rename') { // owner renames a player: the name is reserved for them now, their game switches when online
+        if (!known(m.pid) || typeof m.nm !== 'string') return json(res, 400, { err: 'Unknown player' });
+        const nm = clean(m.nm, 16).replace(/\s+/g, ' ').trim(), c = nameClaim(m.pid, nm);
+        if (!c.ok) return json(res, 400, { err: c.err === 'taken' ? '“' + nm + '” is already someone else’s name' + (c.suggest ? '. Try “' + c.suggest + '”.' : '.') : c.err === 'reserved' ? '“' + nm + '” is a reserved name.' : 'Names need at least 2 letters or numbers.' });
+        const e = players.get(m.pid); if (e) { if (e.nm && e.nm !== nm && !e.names.includes(e.nm)) { e.names.unshift(e.nm); e.names = e.names.slice(0, 5); } e.nm = nm; }
+        for (const [k, b] of boards) { const x = b.get(m.pid); if (x) { x.nm = nm; dirtyKeys.add(k); dirty = true; } } // leaderboards show the new name straight away
+        for (const id in links.pending) for (const x of links.pending[id]) if (x.pid === m.pid) x.nm = nm;
+        links.rename[m.pid] = { nm, at: Date.now() }; playersDirty = true; return json(res, 200, { ok: true, nm });
+      }
       if (pathname === '/api/admin/owner') { if (m.pid !== null && !known(m.pid)) return json(res, 400, { err: 'Unknown player' }); links.owner = m.pid; playersDirty = true; return json(res, 200, { ok: true, owner: links.owner }); }
       const ids = [...new Set(Array.isArray(m.pids) ? m.pids : [])].filter(known).slice(0, 12);
       if (ids.length < 2) return json(res, 400, { err: 'Pick at least two players.' });
@@ -205,7 +216,7 @@ function api(req, res, pathname, q) {
       list.push(Object.assign(rest, { online: on, secs: Math.round((e.secs || 0) + extra) })); }
     // players who only appear on the leaderboards (from before this list existed)
     for (const m of boards.values()) for (const e of m.values()) if (!players.has(e.id) && !list.some(x => x.pid === e.id)) list.push({ pid: e.id, nm: e.nm, ct: e.ct, first: e.at, last: e.at, sessions: 0, secs: 0, names: [], fromLb: true });
-    for (const e of list) { const w = links.pending[e.pid]; if (w && w.length) e.waiting = w.map(x => x.nm); }
+    for (const e of list) { const w = links.pending[e.pid]; if (w && w.length) e.waiting = w.map(x => x.nm); const rn = links.rename && links.rename[e.pid]; if (rn) e.renameTo = rn.nm; }
     return json(res, 200, { now, online, players: list, owner: links.owner, saved: GH.ready ? 'github' : 'memory' });
   }
   if (pathname === '/api/lb/ping') return json(res, 200, { ok: 1, boot: BOOT, saved: GH.ready ? 'github' : GH.token ? 'github-not-ready' : 'memory', err: GH.err || undefined });

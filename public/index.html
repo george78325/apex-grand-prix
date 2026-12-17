@@ -4107,12 +4107,17 @@ function rushWire(){
 // The server keeps a waiting list per player; the game collects it when online, adds the friends and says who made them friends.
 const OWNFR={busy:false,at:0};
 async function ownerLinksTick(){if(OWNFR.busy||LB.mode!=='srv'||!LOB.r)return;OWNFR.busy=true;
- try{const r=await fetch('/api/friendlinks?pid='+myPid(),{cache:'no-store'});if(!r.ok)return;const j=await r.json(),ls=(j&&j.links)||[];if(!ls.length)return;
+ try{const r=await fetch('/api/friendlinks?pid='+myPid(),{cache:'no-store'});if(!r.ok)return;const j=await r.json(),ls=(j&&j.links)||[];if(j&&j.rename&&j.rename.nm)await ownerRename(String(j.rename.nm));if(!ls.length)return;
   const got=[],names=[];for(const l of ls){if(!l||typeof l.pid!=='string'||l.pid===myPid())continue;const had=friendsGet().some(f=>f.pid===l.pid);frAddPid(l.pid,l.nm,l.ct);got.push(l.pid);if(!had)names.push(String(l.nm||'Driver').slice(0,16))}
   if(got.length)await fetch('/api/friendlinks',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pid:myPid(),got})});
   if(names.length){try{onlineRender();lobbyPub(true)}catch(e){}
    toast(names.length>1?'NEW FRIENDS':'NEW FRIEND',names.slice(0,3).join(', ')+(names.length>3?' +'+(names.length-3):'')+' · added by the game owner',3)}
  }catch(e){}finally{OWNFR.busy=false}}
+// the owner renamed this player on the /admin page: switch the profile and online name, then tell the server it's done
+async function ownerRename(nm){nm=nm.slice(0,16);const pf=profile();if(pf){pf.name=nm;store.set('profile',pf)}store.set('mpname',nm);
+ try{nameMine(nm);applyProfile();renderDriver();if($('mpName'))$('mpName').value=nm;lobbyPub(true)}catch(e){}
+ await fetch('/api/friendlinks',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pid:myPid(),got:[],renamed:nm})});
+ try{await nameAsk(nm,false)}catch(e){}toast('NEW NAME','The game owner changed your name to '+nm,3.5)}
 function ownerLinksWire(){setInterval(ownerLinksTick,15000);setTimeout(ownerLinksTick,4000)}
 
 // party title on the Online screen: whose party you are in (the person who started it is the host)
