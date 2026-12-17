@@ -1664,7 +1664,7 @@ function replayOpen(){if(RP.fr.length<10){toast('NO REPLAY YET','',1);return}
  G.replay={t:Math.max(0,RP.fr.length-RP.hz*30),spd:1,play:true,cam:0,focus:Math.max(0,G.cars.indexOf(P)),back:G.cars.map(c=>({x:c.x,z:c.z,h:c.h,steer:c.steer,spin:c.spin,v:c.v,idx:c.idx,brk:c.in.brk,thr:c.in.thr,aero:c.m.aero}))};
  $('hud').classList.add('hide');$('pause').classList.add('hide');$('results').classList.add('hide');$('touch').classList.add('hide');$('rp').classList.remove('hide');G.tvPt=null;G.camPos=null;rpLabels()}
 function replayClose(){const b=G.replay.back;G.cars.forEach((c,i)=>{Object.assign(c,{x:b[i].x,z:b[i].z,h:b[i].h,steer:b[i].steer,spin:b[i].spin,v:b[i].v,idx:b[i].idx});c.in.brk=b[i].brk;c.in.thr=b[i].thr;c.m.aero=b[i].aero});
- G.replay=null;G.camPos=null;$('rp').classList.add('hide');if(G.state==='results')$('results').classList.remove('hide');else{$('hud').classList.remove('hide');$('pause').classList.remove('hide');if(isTouch)$('touch').classList.remove('hide')}}
+ G.replay=null;G.camPos=null;$('rp').classList.add('hide');if(G.state==='results')$('results').classList.remove('hide');else{$('hud').classList.remove('hide');$('pause').classList.remove('hide');if(document.body.classList.contains('touch'))$('touch').classList.remove('hide')}}
 function replayUpd(dt){const R=G.replay,F=RP.fr,last=F.length-1;if(R.play){R.t+=dt*R.spd*RP.hz;if(R.t>=last){R.t=last;R.play=false;rpLabels()}}
  const i=Math.min(last-1,Math.floor(R.t)),f=Math.min(1,R.t-i),A=F[i],B=F[i+1]||A;
  G.cars.forEach((c,k)=>{const o=k*8;if(o+7>=A.length)return;const pv=c.v;c.x=A[o]+(B[o]-A[o])*f;c.z=A[o+1]+(B[o+1]-A[o+1])*f;c.h=A[o+2]+wrapA(B[o+2]-A[o+2])*f;c.steer=A[o+3]+(B[o+3]-A[o+3])*f;c.spin=A[o+4]+(B[o+4]-A[o+4])*f;c.m.aero=A[o+5];c.v=A[o+6]+(B[o+6]-A[o+6])*f;c.vf=c.v;c.in.brk=A[o+7]&1?1:0;c.in.thr=A[o+7]&2?1:0.2;c.slip=0;c.surf=0;c.idx=nearIdx(c);c.vx=Math.sin(c.h)*c.v;c.vz=Math.cos(c.h)*c.v});
@@ -2184,6 +2184,7 @@ function hud(dt){
 const CAMS=['Chase','TV','Cockpit','T-cam'];
 function cycleCam(){G.camMode=(G.camMode+1)%4;G.camPos=null;toast(CAMS[G.camMode].toUpperCase(),'',0.7)}
 const v3=new THREE.Vector3(),look=new THREE.Vector3();
+var CHASE={d:7.2,h:3.0,la:16,ly:1.0}; // higher chase camera that looks further ahead
 function camera(dt){
  if(G.studio&&G.showcase){studioCam(dt);return}
  if(G.showcase){showcaseCam(dt);return}
@@ -2205,7 +2206,7 @@ function camera(dt){
   let dy=wrapA(c.h-G.camYaw);G.camYaw+=dy*k;
   const cy=Math.sin(G.camYaw),cc=Math.cos(G.camYaw);
   let fov=60+c.v*0.12;
-  if(mode===0||mode===1){const dist=mode?12:6.6,hgt=mode?4:2.0;v3.set(c.x-cy*dist,hgt,c.z-cc*dist);look.set(c.x+sh*4,0.9,c.z+ch*4)}
+  if(mode===0||mode===1){const dist=mode?12:CHASE.d,hgt=mode?4:CHASE.h,la=mode?4:CHASE.la;v3.set(c.x-cy*dist,hgt,c.z-cc*dist);look.set(c.x+sh*la,mode?0.9:CHASE.ly,c.z+ch*la)}
   else if(mode===4){v3.set(c.x-sh*22,16,c.z-ch*22);look.set(c.x+sh*6,0,c.z+ch*6);fov=45}
   else if(mode===2){v3.set(c.x+sh*0.1,0.88,c.z+ch*0.1);look.set(c.x+sh*20,0.66,c.z+ch*20);fov=76+c.v*0.05;if(c===P)wheelDisplay(c)}
   else{v3.set(c.x-sh*0.35,1.26,c.z-ch*0.35);look.set(c.x+sh*20,0.7,c.z+ch*20);fov=64+c.v*0.08}
@@ -2547,7 +2548,7 @@ function applyGfx(){R.setPixelRatio(S.gfx?Math.min(devicePixelRatio,2):1);sun.ca
 function prep(){applyTOD(S.tod);au.init();if(au.ctx&&au.ctx.state==='suspended')au.ctx.resume();applyGfx();
  if(S.mode==='champ'){let ch=store.get('champ');if(ch&&ch.round>=NR){store.set('champ',null);ch=null}if(!ch){ch=champGet();ch.diff=S.diff;ch.laps=S.laps;store.set('champ',ch)}S.diff=ch.diff;S.laps=ch.laps;S.track=ch.round%NR}
  store.set('set',S);if(!T||T.def!==TRACKS[S.track])buildTrack(S.track)}
-function showHud(){$('menu').classList.add('hide');$('results').classList.add('hide');$('pause').classList.add('hide');$('rp').classList.add('hide');$('hud').classList.remove('hide');G.paused=false;if(isTouch)$('touch').classList.remove('hide')}
+function showHud(){$('menu').classList.add('hide');$('results').classList.add('hide');$('pause').classList.add('hide');$('rp').classList.add('hide');$('hud').classList.remove('hide');G.paused=false;if(document.body.classList.contains('touch'))$('touch').classList.remove('hide')}
 function rollConditions(){const w=Math.random(),t=Math.random();S.weather=w<0.58?'dry':w<0.8?'mixed':'rain';if(S.mode==='tt')S.weather='dry';S.tod=t<0.16?'morning':t<0.5?'day':t<0.74?'sunset':'night'}
 function startGame(){rollConditions();prep();if(S.mode!=='tt'&&S.quali)startQuali();else startRace(null)}
 function startQuali(){setupSession('tt');G.quali=true;G.laps=S.laps;if(ghostCar){scene.remove(ghostCar.g);ghostCar=null}G.ghost=null;showHud();toast('QUALIFYING',(TODS[S.tod]||TODS.day).n+' · '+WXN[S.weather]+' · one flying lap sets your grid',2.6)}
@@ -3359,7 +3360,7 @@ const _setPause=setPause;
 setPause=function(on,by){_setPause(on,by);$('bPhoto').classList.toggle('hide',!!G.mp||!!G.replay);$('bSkip').classList.toggle('hide',!G.practice)};
 function streakPop(st){if(!st)return;const el=document.createElement('div');el.className='spop';el.innerHTML=`<b>🔥 Day ${st.n} streak</b><span>+${st.cr.toLocaleString()} credits · +${st.xp} XP${st.n%7===0?' · weekly bonus!':''}</span>${st.ach.length?`<small>Badge: ${esc(ACH.find(a=>a[0]===st.ach[0])[2])}</small>`:''}`;document.body.appendChild(el);setTimeout(()=>el.classList.add('out'),5200);setTimeout(()=>el.remove(),6000);renderMyCar();renderHubBar()}
 function xsInit(){if(S.ev==null)S.ev=0;if(S.mode==='champ'||!['race','tag','tt','career','event','weekly'].includes(S.mode))S.mode='race';if(![0,1,2].includes(S.quali))S.quali=1;XS={};
- garageWire();careerWire();menuWire();photoWire();hubWire();lobbyWire();chatWire();mpKindWire();specWire();roomWire();welcomeWire();rtWire();recWire();crashWire();modeInfoWire();mpSpecWire();recentWire();saveWire();tagWire();nameWire();$('bResume').onclick=()=>togglePause();$('bPause').onclick=()=>togglePause();
+ garageWire();careerWire();menuWire();photoWire();hubWire();lobbyWire();chatWire();mpKindWire();specWire();roomWire();welcomeWire();rtWire();recWire();crashWire();modeInfoWire();mpSpecWire();recentWire();saveWire();tagWire();nameWire();hudLayoutWire();$('bResume').onclick=()=>togglePause();$('bPause').onclick=()=>togglePause();
  $('go').onclick=()=>startGame();
  const op=document.querySelector('#menu .tpane[data-p=opt]');if(op){op.classList.add('act');$('setBody').appendChild(op)}
  $('openSet').onclick=()=>$('setPg').classList.remove('hide');$('setX').onclick=()=>$('setPg').classList.add('hide');$('setPg').addEventListener('click',e=>{if(e.target.id==='setPg')$('setPg').classList.add('hide')});
@@ -3726,7 +3727,7 @@ function tagStep(dt){const T2=G.tag;if(!T2)return;if(T2.intro){tagIntroTick(dt);
  G.time+=dt;T2.t+=dt;T2.cool=Math.max(0,T2.cool-dt);
  const it=tagItCar();
  for(const c of G.cars){if(c.remote){remoteUpd(c,dt);continue}if(c.ai)tagAI(c,dt,it);else readInput(dt);
-  if(c.v>46)c.in.thr=0;c.surf=0;c.sm=false;physics(c,dt);arenaCollide(c);
+  if(c.v>46)c.in.thr=0;c.surf=0;c.sm=false;physics(c,dt);arenaCollide(c,dt);
   for(const [px,pz] of ARENA.pads)if(Math.hypot(c.x-px,c.z-pz)<3.4&&!(c.padT>0)){const sh=Math.sin(c.h),ch=Math.cos(c.h);c.vx+=sh*14;c.vz+=ch*14;c.padT=1;if(c===P){toast('BOOST','',0.5);try{au.click()}catch(e){}}}
   if(c.padT>0)c.padT-=dt}
  carsBump();
@@ -3754,14 +3755,28 @@ function tagNet(it){const T2=G.tag,me=MP.room&&MP.room.myId(),hs=tagHostState();
   for(const c of G.cars){const id=tagId(c);if(!(id in hs.n))hs.n[id]=0}}}
 function tagHostApply(by,victim){const hs=G.tag.hs;if(!hs||G.tag.hostCool>0||victim===by)return;hs.n[victim]=(hs.n[victim]|0)+1;hs.it=victim;hs.by=by;hs.seq++;G.tag.hostCool=2.5;mpPub({tg:Object.assign({},hs,{n:Object.assign({},hs.n)})})}
 // ---- walls, pillars, and cars bumping ----
-function arenaCollide(c){const R=ARENA.R-1.4,d=Math.hypot(c.x,c.z);
- if(d>R){const nx=c.x/d,nz=c.z/d;c.x=nx*R;c.z=nz*R;const vn=c.vx*nx+c.vz*nz;if(vn>0){c.vx-=nx*vn*1.5;c.vz-=nz*vn*1.5;c.vx*=0.85;c.vz*=0.85;if(c===P&&vn>3){try{au.hit(vn)}catch(e){}G.shake=Math.min(1,vn/18)}}}
- for(const [ox,oz,or] of ARENA.obs){const dx=c.x-ox,dz=c.z-oz,dd=Math.hypot(dx,dz),m=or+1.5;if(dd<m&&dd>0.001){const nx=dx/dd,nz=dz/dd;c.x=ox+nx*m;c.z=oz+nz*m;const vn=-(c.vx*nx+c.vz*nz);if(vn>0){c.vx+=nx*vn*1.5;c.vz+=nz*vn*1.5;c.vx*=0.85;c.vz*=0.85;if(c===P&&vn>3){try{au.hit(vn)}catch(e){}G.shake=Math.min(1,vn/18)}}}}
+function arenaCollide(c,dt){dt=dt||1/120;const R=ARENA.R-1.4,d=Math.hypot(c.x,c.z);c.wallT=Math.max(0,(c.wallT||0)-dt);
+ // n = the direction pointing away from what we hit (into the open arena)
+ const hit=(nx,nz)=>{const vn=-(c.vx*nx+c.vz*nz);
+  if(vn>0){c.vx+=nx*vn*1.25;c.vz+=nz*vn*1.25;if(c===P&&vn>3){try{au.hit(vn)}catch(e){}G.shake=Math.min(1,vn/18)}}
+  // facing into the wall? swing the car round to drive along it (bumper-car style) instead of getting stuck nose-in
+  const fx=Math.sin(c.h),fz=Math.cos(c.h),into=-(fx*nx+fz*nz);
+  if(into>0.05){const tx=-nz,tz=nx,s=(fx*tx+fz*tz)>=0?1:-1,ax=tx*s+nx*0.35,az=tz*s+nz*0.35,want=Math.atan2(ax,az),turn=wrapA(want-c.h),mx=7*dt*(0.4+into);
+   c.h+=clamp(turn,-mx,mx);const along=(c.vx*tx+c.vz*tz)*s,sp=Math.max(along,Math.min(8,c.v+2));c.vx=(tx*s)*sp*0.97+nx*0.8;c.vz=(tz*s)*sp*0.97+nz*0.8}
+  c.wallT=0.3};
+ if(d>R){const nx=-c.x/d,nz=-c.z/d;c.x=-nx*R;c.z=-nz*R;hit(nx,nz)}
+ for(const [ox,oz,or] of ARENA.obs){const dx=c.x-ox,dz=c.z-oz,dd=Math.hypot(dx,dz),m=or+1.5;if(dd<m&&dd>0.001){const nx=dx/dd,nz=dz/dd;c.x=ox+nx*m;c.z=oz+nz*m;hit(nx,nz)}}
  const sh=Math.sin(c.h),ch=Math.cos(c.h);c.vf=c.vx*sh+c.vz*ch;c.v=Math.abs(c.vf)}
 function carsBump(){const L=G.cars.filter(c=>!c.remote);for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j],dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);if(d<3.4&&d>0.01){const nx=dx/d,nz=dz/d,o=(3.4-d)/2;a.x-=nx*o;a.z-=nz*o;b.x+=nx*o;b.z+=nz*o;
   const rv=(b.vx-a.vx)*nx+(b.vz-a.vz)*nz;if(rv<0){a.vx+=nx*rv*0.6;a.vz+=nz*rv*0.6;b.vx-=nx*rv*0.6;b.vz-=nz*rv*0.6}}}}
 // ---- bots ----
 function tagAI(c,dt,it){const I=c.in;let tx,tz,urgent=false;
+ // stuck (barely moving for a while)? head for open space; as a last resort, put the car somewhere free
+ c.stuckT=c.v<3?(c.stuckT||0)+dt:Math.max(0,(c.stuckT||0)-dt*2);
+ if(c.stuckT>3.5){c.stuckT=0;carPlace(c,arenaSpot(c,20))}
+ if(c.stuckT>1.2||c.unstuck>0){if(c.stuckT>1.2&&!(c.unstuck>0))c.unstuck=1.4;c.unstuck-=dt;
+  const r=Math.hypot(c.x,c.z)||1;let ax=-c.x/r,az=-c.z/r;for(const [ox,oz,or] of ARENA.obs){const dx=c.x-ox,dz=c.z-oz,dd=Math.hypot(dx,dz);if(dd<or+6){ax+=dx/dd*1.5;az+=dz/dd*1.5}}
+  const want=Math.atan2(ax,az),diff=wrapA(want-c.h);I.steer=clamp(diff*3,-1,1);I.thr=1;I.brk=0;return}
  if(c===it&&G.tag.cool<=0.5){let best=null,bd=1e9;for(const o of G.cars){if(o===c)continue;const d=Math.hypot(o.x-c.x,o.z-c.z);if(d<bd){bd=d;best=o}}
   if(best){const lead=Math.min(1.2,bd/35);tx=best.x+best.vx*lead;tz=best.z+best.vz*lead;urgent=true}}
  else if(it&&it!==c&&Math.hypot(it.x-c.x,it.z-c.z)<55){const dx=c.x-it.x,dz=c.z-it.z,d=Math.hypot(dx,dz)||1,tn=(c.flee||(c.flee=Math.random()<0.5?1:-1));
@@ -3932,6 +3947,53 @@ function nameWire(){
   mi.value=nm;mpStatus('Name saved: '+nm);try{lobbyPub(true)}catch(e){}});
  $('mpStatus').addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.nmSug');if(b){mi.value=b.dataset.n;mi.dispatchEvent(new Event('change'))}});
  setTimeout(()=>nameStartCheck().catch(()=>{}),3500);
+}
+
+// ===== s24: a HUD that fits every screen =====
+// Phone/iPad layout (touch buttons) only when the screen is really being touched; keyboard layout as soon as keys
+// or a mouse are used. Then the dashboard, CAM/pause buttons and the damage car are placed so nothing overlaps.
+const HL={on:null};
+function setTouchMode(on){on=!!on;if(HL.on===on)return;HL.on=on;document.body.classList.toggle('touch',on);
+ const racing=!$('hud').classList.contains('hide')&&!G.replay;$('touch').classList.toggle('hide',!(on&&racing));hudLayout()}
+function hudLayout(){const d=$('dash'),hb=$('hudBtns'),dm=$('dmg');if(!d||!hb||!dm)return;
+ const W=innerWidth,H=innerHeight,vis=e=>e&&!e.classList.contains('hide')&&getComputedStyle(e).display!=='none';
+ const box=id=>{const e=$(id);return vis(e)?e.getBoundingClientRect():null};
+ if(!document.body.classList.contains('touch')){// keyboard: the original layout, only shrunk if the window is narrow
+  dm.style.cssText='';hb.style.cssText='';d.style.cssText='';const w=d.offsetWidth,s=Math.min(1,(W-140)/Math.max(1,w));
+  if(s<1)d.style.cssText=`transform:translateX(-50%) scale(${s.toFixed(3)});transform-origin:bottom center`;return}
+ const left=['tL','tR'].map(box).filter(Boolean),right=['tB','tG','tA','tE','tO','tX'].map(box).filter(Boolean);
+ const lEdge=left.length?Math.max(...left.map(b=>b.right)):0,rEdge=right.length?Math.min(...right.map(b=>b.left)):W;
+ const w=d.offsetWidth||1,h=d.offsetHeight||1,s=Math.min(1,(rEdge-lEdge-16)/w);
+ if(s>=0.6){// dashboard at the bottom, between the steering and the pedal buttons
+  d.style.cssText=`top:auto;bottom:10px;left:${Math.round((lEdge+rEdge)/2)}px;transform:translateX(-50%) scale(${s.toFixed(3)});transform-origin:bottom center`;
+  // CAM / pause at the top: centre in races, top-left in Neon Tag (the tag timer and arrow use the centre there)
+  hb.style.cssText=document.body.classList.contains('tag')?tagBtnsCss():'top:10px;bottom:auto;right:auto;left:50%;transform:translateX(-50%)';
+ }else{// narrow screen: dashboard at the top, between the timing tower and the lap times, made smaller to fit
+  if(document.body.classList.contains('tag')){// Neon Tag: the dashboard is only speed + gear, so keep it at the bottom, just smaller
+   d.style.cssText=`top:auto;bottom:10px;left:${Math.round((lEdge+rEdge)/2)}px;transform:translateX(-50%) scale(${Math.max(0.45,s).toFixed(3)});transform-origin:bottom center`;
+   hb.style.cssText=tagBtnsCss();return}
+  const tl=box('tower'),tr=box('timing'),a=tl?tl.right:0,b=tr?tr.left:W,s2=Math.max(0.45,Math.min(1,(b-a-12)/w));
+  d.style.cssText=`bottom:auto;top:8px;left:${Math.round((a+b)/2)}px;transform:translateX(-50%) scale(${s2.toFixed(3)});transform-origin:top center`;
+  hb.style.cssText=`bottom:auto;right:auto;left:50%;transform:translateX(-50%);top:${Math.round(8+h*s2+8)}px`;
+ }
+ // damage car: under the timing tower if it fits above the steering buttons, otherwise under the lap times
+ const tl=box('tower'),ti=box('timing'),stop=left.length?Math.min(...left.map(b=>b.top)):H;
+ if(tl&&tl.bottom+8+dm.offsetHeight<stop-8)dm.style.cssText=`left:8px;right:auto;bottom:auto;top:${Math.round(tl.bottom+8)}px`;
+ else dm.style.cssText=`left:auto;right:8px;bottom:auto;top:${Math.round((ti?ti.bottom:60)+8)}px`;
+}
+// Neon Tag: CAM / pause go just under the radar in the top-left corner
+function tagBtnsCss(){const m=$('tgMap'),r=m&&m.offsetParent?m.getBoundingClientRect():null;return `top:${Math.round(r?r.bottom+8:10)}px;bottom:auto;right:auto;left:${Math.round(r?r.left:10)}px;transform:none`}
+function hudLayoutWire(){
+ // start with touch only on a touch-only device (an iPad without a keyboard or mouse); laptops with touchscreens start with keys
+ setTouchMode(matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches);
+ addEventListener('pointerdown',e=>{if(e.pointerType==='touch')setTouchMode(true);else if(e.pointerType==='mouse')setTouchMode(false)},true);
+ addEventListener('keydown',e=>{if(e.target&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;if(e.key&&e.key.length&&!e.repeat)setTouchMode(false)},true);
+ addEventListener('resize',()=>setTimeout(hudLayout,60));
+ // sound safety net: iPads (Safari) can start the sound "paused" or pause it after you switch apps, so wake it up on any tap or key
+ const wake=()=>{try{if(au.ctx&&au.ctx.state!=='running')au.ctx.resume()}catch(e){}};
+ for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,wake,true);
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(wake,200)});
+ setInterval(()=>{if(!$('hud').classList.contains('hide'))hudLayout()},500);
 }
 
 
