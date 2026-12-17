@@ -3304,7 +3304,7 @@ function photoWire(){
 // Everyone with the game open joins one shared lobby room (on the Claude page or the website server).
 // Each player shares their name, level and what they are doing; an invite is a short entry in the sender's shared state.
 const LOB={r:null,joining:false,wanted:false,tryAt:0,badAt:0,pubAt:0,known:new Set(),pubJ:'',inv:[],seen:new Map(),open:new Set(),ui:0};
-async function lobbyJoin(){if(LOB.r||LOB.joining)return;LOB.joining=true;LOB.wanted=true;LOB.tryAt=Date.now();LOB.known=new Set();try{const k=await NET.detect();if(k!=='none'){LOB.r=await NET.join('lobby-main');lobbyPub(true);setTimeout(()=>{if(typeof lbSync==='function')lbSync().catch(()=>{})},1500)}}catch(e){LOB.r=null}LOB.joining=false}
+async function lobbyJoin(){if(LOB.r||LOB.joining)return;LOB.joining=true;LOB.wanted=true;LOB.tryAt=Date.now();LOB.known=new Set();try{const k=await NET.detect();if(k!=='none'){LOB.r=await NET.join('lobby-main');lobbyPub(true);setTimeout(()=>{if(typeof ownerLinksTick==='function')ownerLinksTick()},2500);setTimeout(()=>{if(typeof lbSync==='function')lbSync().catch(()=>{})},1500)}}catch(e){LOB.r=null}LOB.joining=false}
 function lobbyStatus(){if(G.mp)return'racing';if(MP.room)return'room';if(G.mode&&G.mode!=='demo')return'playing';return'menu'}
 function lobbyPub(force){if(!LOB.r)return;const pf=profile(),now=Date.now();LOB.inv=LOB.inv.filter(i=>now-i.at<60000);
  const p={v:1,nm:mpName(),ct:pf?pf.country:'',n:NUMS.You|0,c:TEAMS[PT].c,a:TEAMS[PT].a,lv:progGet().lvl,rt:Math.round(progGet().rating||1000),rp:rtProv()?1:0,pid:myPid(),fc:frCodeActive(),fr:frOutGet().map(x=>x.pid).slice(-10),fp:friendsGet().map(f=>f.pid).slice(0,40),fok:frOkGet().map(x=>x.pid).slice(-10),s:lobbyStatus(),code:MP.room?MP.code:null,inv:LOB.inv.map(i=>({to:i.to,code:i.code,id:i.id}))};
@@ -3376,7 +3376,7 @@ const _setPause=setPause;
 setPause=function(on,by){_setPause(on,by);$('bPhoto').classList.toggle('hide',!!G.mp||!!G.replay);$('bSkip').classList.toggle('hide',!G.practice)};
 function streakPop(st){if(!st)return;const el=document.createElement('div');el.className='spop';el.innerHTML=`<b>🔥 Day ${st.n} streak</b><span>+${st.cr.toLocaleString()} credits · +${st.xp} XP${st.n%7===0?' · weekly bonus!':''}</span>${st.ach.length?`<small>Badge: ${esc(ACH.find(a=>a[0]===st.ach[0])[2])}</small>`:''}`;document.body.appendChild(el);setTimeout(()=>el.classList.add('out'),5200);setTimeout(()=>el.remove(),6000);renderMyCar();renderHubBar()}
 function xsInit(){if(S.ev==null)S.ev=0;if(S.mode==='champ'||!['race','tag','rush','tt','career','weekly'].includes(S.mode))S.mode='race';S.quali=0; // Grand prix always goes straight to the race (qualifying is part of Career)XS={};
- garageWire();careerWire();menuWire();photoWire();hubWire();lobbyWire();chatWire();mpKindWire();specWire();roomWire();welcomeWire();rtWire();recWire();crashWire();modeInfoWire();mpSpecWire();recentWire();saveWire();tagWire();nameWire();hudLayoutWire();soundWire();rushWire();$('bResume').onclick=()=>togglePause();$('bPause').onclick=()=>togglePause();
+ garageWire();careerWire();menuWire();photoWire();hubWire();lobbyWire();chatWire();mpKindWire();specWire();roomWire();welcomeWire();rtWire();recWire();crashWire();modeInfoWire();mpSpecWire();recentWire();saveWire();tagWire();nameWire();hudLayoutWire();soundWire();rushWire();ownerLinksWire();$('bResume').onclick=()=>togglePause();$('bPause').onclick=()=>togglePause();
  $('go').onclick=()=>startGame();
  const op=document.querySelector('#menu .tpane[data-p=opt]');if(op){op.classList.add('act');$('setBody').appendChild(op)}
  $('openSet').onclick=()=>$('setPg').classList.remove('hide');$('setX').onclick=()=>$('setPg').classList.add('hide');$('setPg').addEventListener('click',e=>{if(e.target.id==='setPg')$('setPg').classList.add('hide')});
@@ -4102,6 +4102,18 @@ function rushWire(){
   const R=rushGet();$('psK').textContent='TRACK RUSH';$('psN').textContent='Level '+R.lvl;$('psD').textContent='Random track · beat the clock';$('psM').textContent=(500+R.lvl*120).toLocaleString()+'+ credits to pass';
   $('mSum').innerHTML=['Track Rush','Level '+R.lvl,'Random track','1 lap to pass'].map(x=>'<span>'+esc(x)+'</span>').join('');$('go').textContent='START TRACK RUSH'};
 }
+
+// ===== s26: friends made by the game's owner (from the /admin page) =====
+// The server keeps a waiting list per player; the game collects it when online, adds the friends and says who made them friends.
+const OWNFR={busy:false,at:0};
+async function ownerLinksTick(){if(OWNFR.busy||LB.mode!=='srv'||!LOB.r)return;OWNFR.busy=true;
+ try{const r=await fetch('/api/friendlinks?pid='+myPid(),{cache:'no-store'});if(!r.ok)return;const j=await r.json(),ls=(j&&j.links)||[];if(!ls.length)return;
+  const got=[],names=[];for(const l of ls){if(!l||typeof l.pid!=='string'||l.pid===myPid())continue;const had=friendsGet().some(f=>f.pid===l.pid);frAddPid(l.pid,l.nm,l.ct);got.push(l.pid);if(!had)names.push(String(l.nm||'Driver').slice(0,16))}
+  if(got.length)await fetch('/api/friendlinks',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pid:myPid(),got})});
+  if(names.length){try{onlineRender();lobbyPub(true)}catch(e){}
+   toast(names.length>1?'NEW FRIENDS':'NEW FRIEND',names.slice(0,3).join(', ')+(names.length>3?' +'+(names.length-3):'')+' · added by the game owner',3)}
+ }catch(e){}finally{OWNFR.busy=false}}
+function ownerLinksWire(){setInterval(ownerLinksTick,15000);setTimeout(ownerLinksTick,4000)}
 
 
 if(store.get('set')==null&&isTouch)S.gfx=0;

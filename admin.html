@@ -47,6 +47,14 @@ td.num{font-variant-numeric:tabular-nums}
 #login button{width:100%}
 #err{color:#ff6b8a;min-height:20px;margin-top:10px;font-size:14px}
 .hide{display:none!important}
+.frbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--pn);border:1px solid var(--ln);border-radius:14px;padding:12px 14px;margin:0 0 10px}
+.frbar b{color:var(--cy)}.frbar .sp{flex:1}
+button.sm{padding:5px 10px;font-size:12.5px;border-radius:8px}
+button.me{border-color:#5a4a10;color:var(--yl)}button.add{border-color:#155c3a;color:var(--gr)}
+td.pick{width:34px}td.pick input{width:17px;height:17px;accent-color:var(--pk);cursor:pointer}
+.wait{font-size:11px;color:var(--yl);margin-left:6px}
+.star{color:var(--yl);margin-left:6px}
+#note{color:var(--gr);font-size:13.5px;min-height:18px}
 @media(max-width:720px){.cards{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head>
@@ -75,17 +83,20 @@ td.num{font-variant-numeric:tabular-nums}
   <div class="tbl"><table><thead><tr><th>Player</th><th>Country</th><th>Doing</th><th>Online for</th><th>Level</th><th>Rating</th></tr></thead><tbody id="onBody"></tbody></table></div>
 
   <h2>Everyone who has played</h2>
+  <div class="frbar"><span id="meTxt">Tick <b>This is me</b> on your own row so you can add friends with one click.</span><span class="sp"></span>
+    <span id="selTxt" class="mut">Tick players to make them friends with each other</span><button id="mk" class="go sm" disabled>🤝 Make friends</button><button id="clr" class="sm">Clear</button></div>
+  <div id="note"></div>
   <div class="bar" style="margin-bottom:10px"><input id="q" placeholder="Search by name or country…"></div>
   <div class="tbl"><table><thead><tr id="hdr">
-    <th data-k="nm">Player</th><th data-k="ct">Country</th><th data-k="lv">Level</th><th data-k="rt">Rating</th>
-    <th data-k="first">First played</th><th data-k="last">Last online</th><th data-k="sessions">Visits</th><th data-k="secs">Time online</th>
+    <th class="pick"></th><th data-k="nm">Player</th><th data-k="ct">Country</th><th data-k="lv">Level</th><th data-k="rt">Rating</th>
+    <th data-k="first">First played</th><th data-k="last">Last online</th><th data-k="sessions">Visits</th><th data-k="secs">Time online</th><th>Friends</th>
   </tr></thead><tbody id="allBody"></tbody></table></div>
   <p class="sub" id="foot"></p>
 </div>
 
 <script>
 const $=id=>document.getElementById(id);
-let KEY='',DATA=null,sortK='last',sortD=-1,timer=null;
+let KEY='',DATA=null,sortK='last',sortD=-1,timer=null;const SEL=new Set();
 try{KEY=sessionStorage.getItem('apexOwner')||''}catch(e){}
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dur=s=>{s=Math.max(0,Math.round(s));if(s<60)return s+'s';const m=Math.floor(s/60);if(m<60)return m+' min';const h=Math.floor(m/60);return h+'h '+(m%60)+'m'};
@@ -113,9 +124,23 @@ function render(){
   let list=j.players.filter(p=>!q||(p.nm||'').toLowerCase().includes(q)||(p.ct||'').toLowerCase().includes(q)||(p.names||[]).some(n=>n.toLowerCase().includes(q)));
   list.sort((a,b)=>{if(sortK==='last'){if(a.online!==b.online)return a.online?-1:1}let x=a[sortK],y=b[sortK];if(typeof x==='string'||typeof y==='string')return String(x||'').localeCompare(String(y||''))*sortD;return ((x||0)-(y||0))*sortD});
   document.querySelectorAll('#hdr th').forEach(th=>{th.classList.toggle('s',th.dataset.k===sortK);th.textContent=th.textContent.replace(/ [▲▼]$/,'')+(th.dataset.k===sortK?(sortD<0?' ▼':' ▲'):'')});
-  $('allBody').innerHTML=list.length?list.map(p=>`<tr><td><span class="dot${p.online?' on':''}"></span><span class="nm">${esc(p.nm||'Driver')}</span>${p.names&&p.names.length?'<span class="old">was '+p.names.map(esc).join(', ')+'</span>':''}${p.fromLb?'<span class="tag" title="Only known from the leaderboards, from before this list started">from leaderboards</span>':''}</td><td>${esc(p.ct||'')}</td><td class="num">${p.lv||'—'}</td><td class="num">${p.rt||'—'}</td><td>${when(p.first)}</td><td>${p.online?'<span class="onl">Online now</span>':'<span title="'+when(p.last)+'">'+ago(p.last,now)+'</span>'}</td><td class="num">${p.sessions||'—'}</td><td class="num">${p.secs?dur(p.secs):'—'}</td></tr>`).join(''):'<tr><td colspan="8" class="empty">'+(q?'No players match that search.':'No players yet.')+'</td></tr>';
-  $('foot').textContent=list.length+' of '+j.players.length+' players shown. Tracking started when this page was added; earlier players only show if they are on a leaderboard.';
+  const me=j.owner,meP=me&&byPid.get(me);
+  $('meTxt').innerHTML=meP?'You are <b>'+esc(meP.nm||'Driver')+'</b> · <button class="sm" id="notMe">change</button>':'Tick <b>This is me</b> on your own row so you can add friends with one click.';
+  if($('notMe'))$('notMe').onclick=()=>setOwner(null);
+  $('selTxt').textContent=SEL.size?SEL.size+' selected: '+[...SEL].map(id=>(byPid.get(id)||{}).nm||'?').join(', '):'Tick players to make them friends with each other';$('mk').disabled=SEL.size<2;
+  $('allBody').innerHTML=list.length?list.map(p=>`<tr><td class="pick"><input type="checkbox" data-pick="${esc(p.pid)}" ${SEL.has(p.pid)?'checked':''}></td><td><span class="dot${p.online?' on':''}"></span><span class="nm">${esc(p.nm||'Driver')}</span>${p.names&&p.names.length?'<span class="old">was '+p.names.map(esc).join(', ')+'</span>':''}${p.fromLb?'<span class="tag" title="Only known from the leaderboards, from before this list started">from leaderboards</span>':''}</td><td>${esc(p.ct||'')}</td><td class="num">${p.lv||'—'}</td><td class="num">${p.rt||'—'}</td><td>${when(p.first)}</td><td>${p.online?'<span class="onl">Online now</span>':'<span title="'+when(p.last)+'">'+ago(p.last,now)+'</span>'}</td><td class="num">${p.sessions||'—'}</td><td class="num">${p.secs?dur(p.secs):'—'}</td><td>${p.pid===me?'<span class="star">★ you</span>':me?'<button class="sm add" data-add="'+esc(p.pid)+'">+ Add to my friends</button>':'<button class="sm me" data-me="'+esc(p.pid)+'">This is me</button>'}${p.waiting?'<span class="wait" title="Added when they next come online">⏳ '+p.waiting.length+' waiting</span>':''}</td></tr>`).join(''):'<tr><td colspan="10" class="empty">'+(q?'No players match that search.':'No players yet.')+'</td></tr>';
+  $('foot').textContent=list.length+' of '+j.players.length+' players shown. Players get a message saying the game owner made them friends, and can still remove a friend themselves. Tracking started when this page was added; earlier players only show if they are on a leaderboard.';
 }
+async function post(url,body){const r=await fetch(url,{method:'POST',headers:{'X-Admin-Key':KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.err||('Error '+r.status));return j}
+async function makeFriends(pids){const nm=pids.map(id=>((DATA.players.find(p=>p.pid===id)||{}).nm)||'?');
+  try{await post('/api/admin/friends',{pids});$('note').style.color='';$('note').textContent='Done: '+nm.join(' + ')+' are friends. Anyone online gets it within 15 seconds, everyone else next time they play.';SEL.clear();load()}
+  catch(e){$('note').style.color='#ff6b8a';$('note').textContent=e.message}}
+async function setOwner(pid){try{await post('/api/admin/owner',{pid});load()}catch(e){$('note').textContent=e.message}}
+$('allBody').addEventListener('click',e=>{const t=e.target;
+  if(t.dataset.pick){t.checked?SEL.add(t.dataset.pick):SEL.delete(t.dataset.pick);if(SEL.size>12){SEL.delete(t.dataset.pick);t.checked=false}render();return}
+  if(t.dataset.me){setOwner(t.dataset.me);return}
+  if(t.dataset.add&&DATA&&DATA.owner)makeFriends([DATA.owner,t.dataset.add])});
+$('mk').onclick=()=>makeFriends([...SEL]);$('clr').onclick=()=>{SEL.clear();render()};
 function logout(msg){KEY='';try{sessionStorage.removeItem('apexOwner')}catch(e){}clearInterval(timer);timer=null;$('app').classList.add('hide');$('login').classList.remove('hide');$('err').textContent=msg||'';$('pw').value='';$('pw').focus()}
 $('login').onsubmit=e=>{e.preventDefault();KEY=$('pw').value;try{sessionStorage.setItem('apexOwner',KEY)}catch(x){}$('err').textContent='';load();if(!timer)timer=setInterval(()=>{if(KEY)load()},10000)};
 $('out').onclick=()=>logout('');$('refresh').onclick=load;$('q').oninput=()=>DATA&&render();
