@@ -3360,7 +3360,7 @@ const _setPause=setPause;
 setPause=function(on,by){_setPause(on,by);$('bPhoto').classList.toggle('hide',!!G.mp||!!G.replay);$('bSkip').classList.toggle('hide',!G.practice)};
 function streakPop(st){if(!st)return;const el=document.createElement('div');el.className='spop';el.innerHTML=`<b>🔥 Day ${st.n} streak</b><span>+${st.cr.toLocaleString()} credits · +${st.xp} XP${st.n%7===0?' · weekly bonus!':''}</span>${st.ach.length?`<small>Badge: ${esc(ACH.find(a=>a[0]===st.ach[0])[2])}</small>`:''}`;document.body.appendChild(el);setTimeout(()=>el.classList.add('out'),5200);setTimeout(()=>el.remove(),6000);renderMyCar();renderHubBar()}
 function xsInit(){if(S.ev==null)S.ev=0;if(S.mode==='champ'||!['race','tag','tt','career','event','weekly'].includes(S.mode))S.mode='race';if(![0,1,2].includes(S.quali))S.quali=1;XS={};
- garageWire();careerWire();menuWire();photoWire();hubWire();lobbyWire();chatWire();mpKindWire();specWire();roomWire();welcomeWire();rtWire();recWire();crashWire();modeInfoWire();mpSpecWire();recentWire();saveWire();tagWire();nameWire();hudLayoutWire();$('bResume').onclick=()=>togglePause();$('bPause').onclick=()=>togglePause();
+ garageWire();careerWire();menuWire();photoWire();hubWire();lobbyWire();chatWire();mpKindWire();specWire();roomWire();welcomeWire();rtWire();recWire();crashWire();modeInfoWire();mpSpecWire();recentWire();saveWire();tagWire();nameWire();hudLayoutWire();soundWire();$('bResume').onclick=()=>togglePause();$('bPause').onclick=()=>togglePause();
  $('go').onclick=()=>startGame();
  const op=document.querySelector('#menu .tpane[data-p=opt]');if(op){op.classList.add('act');$('setBody').appendChild(op)}
  $('openSet').onclick=()=>$('setPg').classList.remove('hide');$('setX').onclick=()=>$('setPg').classList.add('hide');$('setPg').addEventListener('click',e=>{if(e.target.id==='setPg')$('setPg').classList.add('hide')});
@@ -3994,6 +3994,17 @@ function hudLayoutWire(){
  for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,wake,true);
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(wake,200)});
  setInterval(()=>{if(!$('hud').classList.contains('hide'))hudLayout()},500);
+}
+// ---- sound on/off you can see: pause menu + Settings, and a reminder if a race starts with the sound off ----
+function sndSync(){const on=!au.muted,b=$('bSnd');if(b)b.textContent=on?'🔊 Sound on':'🔇 Sound off';
+ const sg=$('sndSeg');if(sg)sg.querySelectorAll('button').forEach(x=>x.classList.toggle('on',(x.dataset.s==='1')===on))}
+function sndSet(on){if(!!on===!au.muted){sndSync();return}toggleMute()}
+function soundWire(){
+ const bp=$('bPhoto');if(bp&&!$('bSnd')){const b=document.createElement('button');b.id='bSnd';bp.after(b);b.onclick=()=>{toggleMute();try{au.init();if(au.ctx&&au.ctx.state!=='running')au.ctx.resume()}catch(e){}}}
+ const op=document.querySelector('.tpane[data-p=opt]');if(op&&!$('sndSeg')){const w=document.createElement('div');w.innerHTML='<h3>Sound</h3><div class="seg" id="sndSeg"><button type="button" data-s="1">🔊 On</button><button type="button" data-s="0">🔇 Off</button></div><p class="mu sm" style="margin-top:6px">Tip: <kbd>M</kbd> also turns the sound on or off during a race.</p>';op.prepend(w);
+  w.querySelector('#sndSeg').onclick=e=>{const x=e.target.closest('button');if(x)sndSet(x.dataset.s==='1')}}
+ const _tm=toggleMute;toggleMute=function(){_tm();sndSync()};sndSync();
+ const _ssS=setupSession;setupSession=function(...a){const r=_ssS(...a);if(au.muted&&G.mode&&G.mode!=='demo')setTimeout(()=>toast('SOUND IS OFF','Press M or use Settings to turn it on',3),1200);return r};
 }
 
 
