@@ -4309,7 +4309,7 @@ function nbTouch(c){const b=NB.b,BR=NB.BR,fx=Math.sin(c.h),fz=Math.cos(c.h),rx=f
 // ---------- teams, kickoff ----------
 function nbSlot(team,slot){const s=NB_SLOTS[slot%4],x=(team?-1:1)*s[0],z=(team?-1:1)*s[1];return{x,z,h:Math.atan2(-x,-z)}}
 const NB_DROP=16; // kickoff: the ball hangs this high over the centre spot and drops at GO
-function nbKickoff(){const b=NB.b;Object.assign(b,{x:0,y:NB_DROP,z:0,vx:0,vy:0,vz:0});NB.count=3;NB.cel=0;NB.last=null;NB.mesh.visible=true;NB.glow.visible=true;
+function nbKickoff(){const b=NB.b;NB.roles={};Object.assign(b,{x:0,y:NB_DROP,z:0,vx:0,vy:0,vz:0});NB.count=3;NB.cel=0;NB.last=null;NB.mesh.visible=true;NB.glow.visible=true;
  for(const c of G.cars){if(c.remote||(c.netBot&&!NB.host))continue;const p=nbSlot(c.nbTeam,c.nbSlot);carPlace(c,p);c.stuckT=0;c.unstuck=0;c.nbY=0;c.nbVy=0;c.nbJump=false}
  if(NB.host)NB.ko++;nbBig('3','',P?'You are '+NB_NAME[P.nbTeam]+' · attack the '+(P.nbTeam?'blue':'orange')+' goal':'');G.camPos=null}
 function nbBig(t,cls,sub){const el=$('nbBig');if(!el)return;el.className=cls||'';el.innerHTML=`<b>${esc(t)}</b>${sub?'<small>'+esc(sub)+'</small>':''}`;el.classList.remove('hide');void el.offsetWidth;el.classList.add('pop')}
@@ -4407,15 +4407,16 @@ function nbAI(c,dt){const I=c.in,b=NB.b,{L,W,GW,BR}=NB,team=c.nbTeam,own=team?L:
  if(c.stuckT>0.7&&!(c.rev>0)){c.rev=0.7;c.stuckT=0}
  if(c.rev>0){c.rev-=dt;const want=Math.atan2(b.x-c.x,b.z-c.z),diff=wrapA(want-c.h);I.thr=0;I.brk=1;I.steer=clamp(-diff*3,-1,1);return}
  const spd=30*sk+4,hit=nbIntercept(c,spd),px=clamp(hit.x,-L+2,L-2),pz=clamp(hit.z,-W+2,W-2),d0=Math.hypot(px-c.x,pz-c.z);
- // roles: whoever reaches the ball first (from the right side) attacks; the one nearest our goal guards it; the rest support
- const mates=G.cars.filter(o=>o.nbTeam===team),wrongSide=o=>(o.x-b.x)*go>2,eta=o=>Math.hypot(b.x-o.x,b.z-o.z)/30+(wrongSide(o)?1.2:0)+(o===c?0:0.05);
- const byEta=mates.slice().sort((a2,b2)=>eta(a2)-eta(b2)),attacker=byEta[0];
- const rest=mates.filter(o=>o!==attacker).sort((a2,b2)=>Math.abs(a2.x-own)-Math.abs(b2.x-own)),keeper=rest[0];
- let role=c===attacker?0:c===keeper?1:2;const danger=Math.abs(px-own)<L*0.42;
+ // team jobs (worked out once per team, and they stick, so bots don't all swap and chase the ball):
+ // 0 striker = goes for the ball · 1 keeper = stays home in front of our goal · 2 second man = sits between the ball and our goal · 3 = waits wide for a rebound
+ const R=nbRoles(team),role0=R.job.get(c)??0,attacker=R.striker,danger=Math.abs(px-own)<L*0.42;let role=role0;
+ const mates=G.cars.filter(o=>o.nbTeam===team),wrongSide=o=>(o.x-b.x)*go>2,eta=o=>Math.hypot(b.x-o.x,b.z-o.z)/30+(wrongSide(o)?1.2:0);
  // alone and beaten to the ball from the wrong side? get back and guard the goal instead
  if(role===0&&mates.length===1){const foes=G.cars.filter(o=>o.nbTeam!==team);const fe=Math.min(...foes.map(o=>Math.hypot(b.x-o.x,b.z-o.z)/30+((o.x-b.x)*-go>2?1.2:0)));if(wrongSide(c)&&fe+0.4<eta(c)&&Math.abs(c.x-own)>25)role=1}
- let tx,tz,fast=true,through=false;
- if(role===0||(role===1&&danger&&Math.abs(b.x-own)<L*0.3&&Math.hypot(b.x-c.x,b.z-c.z)<25)){
+ // the keeper comes out only when the ball is right in front of our goal (or the striker is beaten)
+ const ballNearGoal=Math.abs(b.x-own)<30&&Math.abs(b.z)<GW+14,keeperGo=role===1&&(ballNearGoal||(danger&&attacker&&attacker!==c&&wrongSide(attacker)&&Math.abs(b.x-own)<45))&&Math.hypot(b.x-c.x,b.z-c.z)<34;
+ let tx,tz,fast=true,through=false,face=false,cap=46;
+ if(role===0||keeperGo){
   // where to send it: at the far post of their goal, or near our own goal out towards the side wall
   let gx=opp,gz=clamp(-c.z*0.25,-GW+3,GW-3);if(danger&&(c.x-px)*go>-1){gx=px+go*30;gz=pz+(pz>=0?1:-1)*35}
   let ax=gx-px,az=gz-pz;const al=Math.hypot(ax,az)||1;ax/=al;az/=al;
@@ -4425,22 +4426,40 @@ function nbAI(c,dt){const I=c.in,b=NB.b,{L,W,GW,BR}=NB,team=c.nbTeam,own=team?L:
    if(dot>-BR-1){tx+=az*side*(BR+7);tz-=ax*side*(BR+7)}// on the wrong side: go round, never through it
    const vx2=tx-c.x,vz2=tz-c.z,vl=Math.hypot(vx2,vz2)||1,bx2=b.x-c.x,bz2=b.z-c.z,along=(bx2*vx2+bz2*vz2)/vl,off=Math.abs(bx2*vz2-bz2*vx2)/vl;
    if(along>0&&along<vl+2&&off<BR+4.5){const s2=(bx2*vz2-bz2*vx2)>=0?1:-1;tx=b.x-(vz2/vl)*s2*(BR+8);tz=b.z+(vx2/vl)*s2*(BR+8)}}
- }else if(role===1){// guard the goal: stay between the ball and the middle of our goal
-  const k=danger?0.22:0.3;tx=own+(b.x-own)*k;tz=clamp(b.z*0.45,-GW,GW);fast=Math.hypot(tx-c.x,tz-c.z)>8;
- }else{// support: wait upfield, ready for a rebound, on the other side from the attacker
-  tx=clamp(b.x-go*25,-L+15,L-15);tz=(attacker&&attacker.z>0?-1:1)*W*0.35;fast=Math.hypot(tx-c.x,tz-c.z)>10}
+ }else if(role===1){// keeper: just in front of our goal, sliding across with the ball, facing upfield
+  tx=own+go*clamp(7+Math.abs(b.x-own)*0.06,7,13);tz=clamp(b.z*0.4,-GW+2.5,GW-2.5);fast=Math.hypot(tx-c.x,tz-c.z)>14;face=true;cap=34;
+ }else if(role===2){// second man: between the ball and our goal, a bit to the side, ready to defend or pick up a loose ball
+  const attacking=(b.x*go)>8; // ball in their half: push up behind the striker for the rebound
+  if(attacking){tx=b.x-go*17;tz=clamp(b.z*0.6+(attacker&&attacker.z>b.z?-10:10),-W+8,W-8);cap=36}
+  else{tx=b.x-go*30;tx=go>0?Math.max(tx,own+26):Math.min(tx,own-26);tz=clamp(b.z*0.5+(attacker&&attacker.z>b.z?-12:12),-W+8,W-8);cap=30}
+  fast=Math.hypot(tx-c.x,tz-c.z)>18;face=true;
+ }else{// wide: upfield on the far side, waiting for a rebound or a pass
+  tx=(b.x*go)>8?opp-go*22:clamp(b.x+go*6,-L+18,L-18);tz=(b.x*go)>8?(b.z>0?-1:1)*GW*1.1:(b.z>0?-1:1)*W*0.5;fast=Math.hypot(tx-c.x,tz-c.z)>20;face=true;cap=28}
+ c.nbRole=keeperGo?'keeper (out)':['striker','keeper','second','wide'][role];
  tx=clamp(tx,-L-4,L+4);tz=clamp(tz,-W+3,W-3);
  // kickoff: the attacker goes flat out at the ball
  if(role===0&&Math.hypot(b.x,b.z)<1&&Math.abs(b.vx)+Math.abs(b.vz)<0.5){tx=b.x-go*3;tz=b.z;through=true}
  const want=Math.atan2(tx-c.x,tz-c.z),diff=wrapA(want-c.h),dist=Math.hypot(tx-c.x,tz-c.z);
+ // in position: stop and turn to face the ball (back up while turning) instead of circling around
+ if(face&&dist<5){const db=wrapA(Math.atan2(b.x-c.x,b.z-c.z)-c.h);if(Math.abs(db)>0.7&&c.v<6){I.thr=0;I.brk=1;I.steer=clamp(-Math.sign(db),-1,1);if(c.vf<-4)I.brk=0;return}I.steer=clamp(db*2,-1,1);I.thr=0;I.brk=c.v>1?0.5:0;return}
  // target right behind us and close: reverse round instead of a big loop
  if(Math.abs(diff)>2.3&&dist<16&&!through){I.thr=0;I.brk=1;I.steer=clamp(-Math.sign(diff),-1,1);return}
  I.steer=clamp(diff*3.2,-1,1);
- let top=fast?40:Math.max(4,dist*1.1);if(!fast&&dist<3){top=0}
+ let top=fast?Math.min(40,cap):Math.min(cap,Math.max(4,dist*1.1));if(!fast&&dist<3){top=0}
  I.thr=c.v<top?(Math.abs(diff)>1.6&&c.v>14?0.3:1):0;I.brk=(c.v>top+5)?0.6:0;
  c.nbBoostOn=(through&&Math.abs(diff)<0.35&&dist>4&&sk>0.88)||(fast&&Math.abs(diff)<0.2&&dist>40&&(c.nbB||0)>40);
  if(sk<0.9&&Math.random()<0.02)c.aimOff=(Math.random()-0.5)*4;
  nbAIJump(c,b,sk)}
+// who does which job, per team; re-checked 4 times a second, and the striker only changes when someone else is clearly better placed
+function nbRoles(team){const now=G.time,R=(NB.roles||(NB.roles={}))[team]||(NB.roles[team]={t:-1,job:new Map(),striker:null});if(now-R.t<0.25&&now>=R.t)return R;R.t=now;
+ const b=NB.b,{L}=NB,own=team?L:-L,go=-Math.sign(own),mates=G.cars.filter(c=>c.nbTeam===team);
+ const eta=o=>Math.hypot(b.x-o.x,b.z-o.z)/30+((o.x-b.x)*go>2?1.2:0)+(R.job.get(o)===1?0.5:0); // keepers are less keen to leave the goal
+ let st=R.striker&&mates.includes(R.striker)?R.striker:null;const best=mates.slice().sort((a,c)=>eta(a)-eta(c))[0];
+ if(!st||best!==st&&eta(best)+0.45<eta(st))st=best;R.striker=st;R.job=new Map();R.job.set(st,0);
+ // the keeper: a bot (humans play how they like), the one nearest our goal; keep the same one unless it became striker
+ const bots=mates.filter(c=>c!==st&&c.ai);let kp=R.keeper&&bots.includes(R.keeper)?R.keeper:null;
+ if(!kp&&mates.length>=2)kp=bots.slice().sort((a,c)=>Math.abs(a.x-own)-Math.abs(c.x-own))[0]||null;R.keeper=kp;if(kp)R.job.set(kp,1);
+ const rest=mates.filter(c=>c!==st&&c!==kp).sort((a,c)=>Math.abs(a.x-own)-Math.abs(c.x-own));rest.forEach((c,i)=>R.job.set(c,i===0?2:3));return R}
 function nbAIJump(c,b,sk){if(c.nbY>0||c.nbJcd>0||NB.count>0)return;const bx=b.x-c.x,bz=b.z-c.z,hd=Math.hypot(bx,bz)||1,fa=(bx*Math.sin(c.h)+bz*Math.cos(c.h))/hd;
  if(b.y>4.6&&b.y<8.5&&hd<5+c.v*0.22&&fa>0.6&&Math.random()<sk)c.nbJump=true}
 // ---------- what you see ----------
