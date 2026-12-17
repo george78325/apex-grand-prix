@@ -25,7 +25,9 @@ input:focus,select:focus{outline:none;border-color:var(--cy)}
 .card .l{color:var(--mut);font-size:12px;letter-spacing:.1em;text-transform:uppercase}
 .card.on .n{color:var(--gr);text-shadow:0 0 12px rgba(43,255,136,.45)}
 .tbl{background:var(--pn);border:1px solid var(--ln);border-radius:14px;overflow:auto}
-table{width:100%;border-collapse:collapse;min-width:760px}
+table{width:100%;border-collapse:collapse}
+td.act{white-space:normal;min-width:150px}
+td.act>*{margin:2px 4px 2px 0;vertical-align:middle}
 th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--ln);white-space:nowrap}
 th{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);font-weight:600;cursor:pointer;user-select:none;position:sticky;top:0;background:var(--pn)}
 th.s{color:var(--cy)}
@@ -81,15 +83,15 @@ td.pick{width:34px}td.pick input{width:17px;height:17px;accent-color:var(--pk);c
   </div>
 
   <h2>● Online now</h2>
-  <div class="tbl"><table><thead><tr><th>Player</th><th>Country</th><th>Doing</th><th>Online for</th><th>Level</th><th>Rating</th></tr></thead><tbody id="onBody"></tbody></table></div>
+  <div class="tbl"><table><thead><tr><th>Player</th><th>Doing</th><th>Online for</th><th>Level</th><th>Rating</th></tr></thead><tbody id="onBody"></tbody></table></div>
 
   <h2>Everyone who has played</h2>
   <div class="frbar"><span id="meTxt">Tick <b>This is me</b> on your own row so you can add friends with one click.</span><span class="sp"></span>
     <span id="selTxt" class="mut">Tick players to make them friends with each other</span><button id="mk" class="go sm" disabled>🤝 Make friends</button><button id="clr" class="sm">Clear</button></div>
   <div id="note"></div>
-  <div class="bar" style="margin-bottom:10px"><input id="q" placeholder="Search by name or country…"></div>
+  <div class="bar" style="margin-bottom:10px"><input id="q" placeholder="Search by name…"></div>
   <div class="tbl"><table><thead><tr id="hdr">
-    <th class="pick"></th><th data-k="nm">Player</th><th data-k="ct">Country</th><th data-k="lv">Level</th><th data-k="rt">Rating</th>
+    <th class="pick"></th><th data-k="nm">Player</th><th data-k="lv">Level</th><th data-k="rt">Rating</th>
     <th data-k="first">First played</th><th data-k="last">Last online</th><th data-k="sessions">Visits</th><th data-k="secs">Time online</th><th>Actions</th>
   </tr></thead><tbody id="allBody"></tbody></table></div>
   <p class="sub" id="foot"></p>
@@ -119,7 +121,7 @@ function render(){
   $('upd').textContent='Updated '+new Date(now).toLocaleTimeString('en-GB')+' · refreshes every 10 s · saved to '+(j.saved==='github'?'GitHub (kept for good)':'memory only (set GITHUB_TOKEN to keep it)');
   // online now
   const seen=new Set(),on=j.online.filter(o=>!seen.has(o.pid)&&seen.add(o.pid)).sort((a,b)=>a.since-b.since);
-  $('onBody').innerHTML=on.length?on.map(o=>{const p=byPid.get(o.pid)||{};return `<tr><td><span class="dot on"></span><span class="nm">${esc(p.nm||'Driver')}</span></td><td>${esc(p.ct||'')}</td><td>${esc(o.s)}</td><td class="num">${dur((now-o.since)/1000)}</td><td class="num">${p.lv||'—'}</td><td class="num">${p.rt||'—'}</td></tr>`}).join(''):'<tr><td colspan="6" class="empty">Nobody is online right now.</td></tr>';
+  $('onBody').innerHTML=on.length?on.map(o=>{const p=byPid.get(o.pid)||{};return `<tr><td><span class="dot on"></span><span class="nm">${esc(p.nm||'Driver')}</span></td><td>${esc(o.s)}</td><td class="num">${dur((now-o.since)/1000)}</td><td class="num">${p.lv||'—'}</td><td class="num">${p.rt||'—'}</td></tr>`}).join(''):'<tr><td colspan="5" class="empty">Nobody is online right now.</td></tr>';
   // everyone
   const q=$('q').value.trim().toLowerCase();
   let list=j.players.filter(p=>!q||(p.nm||'').toLowerCase().includes(q)||(p.ct||'').toLowerCase().includes(q)||(p.names||[]).some(n=>n.toLowerCase().includes(q)));
@@ -131,7 +133,7 @@ function render(){
   const ids=[...SEL];let fresh=0;for(let a=0;a<ids.length;a++)for(let c=a+1;c<ids.length;c++)if(!isFr(ids[a],ids[c]))fresh++;
   $('selTxt').textContent=SEL.size?SEL.size+' selected: '+ids.map(id=>(byPid.get(id)||{}).nm||'?').join(', ')+(SEL.size>1&&!fresh?' · already friends':''):'Tick players to make them friends with each other';
   $('mk').disabled=SEL.size<2||!fresh;$('mk').textContent=SEL.size>1&&!fresh?'✓ Already friends':'🤝 Make friends'+(SEL.size>2&&fresh?' ('+fresh+' new)':'');
-  $('allBody').innerHTML=list.length?list.map(p=>`<tr><td class="pick"><input type="checkbox" data-pick="${esc(p.pid)}" ${SEL.has(p.pid)?'checked':''}></td><td><span class="dot${p.online?' on':''}"></span><span class="nm">${esc(p.nm||'Driver')}</span>${p.names&&p.names.length?'<span class="old">was '+p.names.map(esc).join(', ')+'</span>':''}${p.fromLb?'<span class="tag" title="Only known from the leaderboards, from before this list started">from leaderboards</span>':''}</td><td>${esc(p.ct||'')}</td><td class="num">${p.lv||'—'}</td><td class="num">${p.rt||'—'}</td><td>${when(p.first)}</td><td>${p.online?'<span class="onl">Online now</span>':'<span title="'+when(p.last)+'">'+ago(p.last,now)+'</span>'}</td><td class="num">${p.sessions||'—'}</td><td class="num">${p.secs?dur(p.secs):'—'}</td><td><button class="sm" data-ren="${esc(p.pid)}" title="Change this player's name">✏️ Rename</button>${p.renameTo?'<span class="wait" title="Their game switches when they are next online">⏳ → '+esc(p.renameTo)+'</span>':''} ${p.pid===me?'<span class="star">★ you</span>':me?(isFr(me,p.pid)?'<span class="okf">✓ Already friends</span>':'<button class="sm add" data-add="'+esc(p.pid)+'">+ Add to my friends</button>'):'<button class="sm me" data-me="'+esc(p.pid)+'">This is me</button>'}${p.waiting?'<span class="wait" title="Added when they next come online">⏳ '+p.waiting.length+' waiting</span>':''}</td></tr>`).join(''):'<tr><td colspan="10" class="empty">'+(q?'No players match that search.':'No players yet.')+'</td></tr>';
+  $('allBody').innerHTML=list.length?list.map(p=>`<tr><td class="pick"><input type="checkbox" data-pick="${esc(p.pid)}" ${SEL.has(p.pid)?'checked':''}></td><td><span class="dot${p.online?' on':''}"></span><span class="nm">${esc(p.nm||'Driver')}</span>${p.fromLb?'<span class="tag" title="Only known from the leaderboards, from before this list started">from leaderboards</span>':''}</td><td class="num">${p.lv||'—'}</td><td class="num">${p.rt||'—'}</td><td>${when(p.first)}</td><td>${p.online?'<span class="onl">Online now</span>':'<span title="'+when(p.last)+'">'+ago(p.last,now)+'</span>'}</td><td class="num">${p.sessions||'—'}</td><td class="num">${p.secs?dur(p.secs):'—'}</td><td class="act"><button class="sm" data-ren="${esc(p.pid)}" title="Rename this player">✏️</button>${p.renameTo?'<span class="wait" title="Their game switches when they are next online">⏳ → '+esc(p.renameTo)+'</span>':''} ${p.pid===me?'<span class="star">★ you</span>':me?(isFr(me,p.pid)?'<span class="okf">✓ Already friends</span>':'<button class="sm add" data-add="'+esc(p.pid)+'">+ Add to my friends</button>'):'<button class="sm me" data-me="'+esc(p.pid)+'">This is me</button>'}${p.waiting?'<span class="wait" title="Added when they next come online">⏳ '+p.waiting.length+' waiting</span>':''}</td></tr>`).join(''):'<tr><td colspan="9" class="empty">'+(q?'No players match that search.':'No players yet.')+'</td></tr>';
   $('foot').textContent=list.length+' of '+j.players.length+' players shown. Players get a message saying the game owner made them friends, and can still remove a friend themselves. Tracking started when this page was added; earlier players only show if they are on a leaderboard.';
 }
 function isFr(a,b){const p=DATA&&DATA.players.find(x=>x.pid===a);return !!(p&&p.friends&&p.friends.includes(b))}
