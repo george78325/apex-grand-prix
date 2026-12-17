@@ -118,7 +118,7 @@ function render(){
   $('upd').textContent='Updated '+new Date(now).toLocaleTimeString('en-GB')+' · refreshes every 10 s · saved to '+(j.saved==='github'?'GitHub (kept for good)':'memory only (set GITHUB_TOKEN to keep it)');
   // online now
   const seen=new Set(),on=j.online.filter(o=>!seen.has(o.pid)&&seen.add(o.pid)).sort((a,b)=>a.since-b.since);
-  $('onBody').innerHTML=on.length?on.map(o=>{const p=byPid.get(o.pid)||{};return `<tr><td><span class="dot on"></span><span class="nm">${esc(p.nm||'Driver')}</span></td><td>${esc(p.ct||'')}</td><td>${esc(o.s)}${o.code?' <span class="mut">· room '+esc(o.code)+'</span>':''}</td><td class="num">${dur((now-o.since)/1000)}</td><td class="num">${p.lv||'—'}</td><td class="num">${p.rt||'—'}</td></tr>`}).join(''):'<tr><td colspan="6" class="empty">Nobody is online right now.</td></tr>';
+  $('onBody').innerHTML=on.length?on.map(o=>{const p=byPid.get(o.pid)||{};return `<tr><td><span class="dot on"></span><span class="nm">${esc(p.nm||'Driver')}</span></td><td>${esc(p.ct||'')}</td><td>${esc(o.s)}</td><td class="num">${dur((now-o.since)/1000)}</td><td class="num">${p.lv||'—'}</td><td class="num">${p.rt||'—'}</td></tr>`}).join(''):'<tr><td colspan="6" class="empty">Nobody is online right now.</td></tr>';
   // everyone
   const q=$('q').value.trim().toLowerCase();
   let list=j.players.filter(p=>!q||(p.nm||'').toLowerCase().includes(q)||(p.ct||'').toLowerCase().includes(q)||(p.names||[]).some(n=>n.toLowerCase().includes(q)));

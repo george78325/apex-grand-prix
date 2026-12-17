@@ -156,7 +156,7 @@ function adminOk(req, ip) {
   adminFails.set(ip, (adminFails.get(ip) || 0) + 1); return 'no';
 }
 const nameHits = new Map(); setInterval(() => nameHits.clear(), 60000);
-const STATUS = { menu: 'In the menu', playing: 'Playing solo', room: 'In an online room', racing: 'Racing online' };
+const STATUS = { menu: 'In the menu', playing: 'Playing solo', room: 'In a party', racing: 'Racing online' };
 function api(req, res, pathname, q) {
   if (pathname === '/api/name') { // check (GET) or take (POST) a driver name
     const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();

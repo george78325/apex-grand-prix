@@ -143,7 +143,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
  <div class="gtabs" id="gTabs"><button data-g="cars" class="on">Cars</button><button data-g="upg">Upgrades</button><button data-g="paint">Paint shop</button><button data-g="helm">Helmet</button></div>
  <div class="gp" data-g="cars"><h3>Quick liveries</h3><div class="sw" id="livSel"></div><h3>Cars</h3><div id="carList"></div></div>
  <div class="gp hide" data-g="upg" id="upgPane"></div><div class="gp hide" data-g="paint" id="paintPane"></div><div class="gp hide" data-g="helm" id="helmPane"></div>
- <button id="shopBack" class="back">Back to menu</button>
+ <button id="shopBack" class="back">Back to lobby</button>
 </div></div>
 <style>
 #mp{position:fixed;inset:0;z-index:22;display:flex;pointer-events:none}
@@ -174,9 +174,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
  <p id="fcStat" class="fcstat">Only people you’ve added as friends show up here.</p>
  <div id="mpOnline"><p class="mu">Looking for your friends…</p></div>
  <div id="frRecentWrap" class="hide"><h3>Recently played with</h3><p class="mu sm">Raced with someone you liked? Send them a friend request, and they can accept it next time they are online.</p><div id="frRecent"></div></div>
- <div id="mpJoinBox"><h3>Join a friend</h3><div class="mprow"><input id="mpCode" maxlength="6" placeholder="Room code" autocomplete="off"><button id="mpJoin">Join</button></div>
-  <h3>Or host a race</h3><button id="mpCreate" class="big pri">Create a room</button></div>
- <div id="mpLobby" class="hide"><div class="code">Room code<b id="mpCodeShow"></b></div><p class="mu" id="mpSettings"></p>
+ <div id="mpJoinBox"><div class="mprow hide"><input id="mpCode" maxlength="6" placeholder="Room code" autocomplete="off"><button id="mpJoin">Join</button></div>
+  <h3>Race with friends</h3><p class="mu sm">Start a party, then press <b>Invite</b> next to a friend above. Friends can also join your party from their own list.</p><button id="mpCreate" class="big pri">🎉 Start a party</button></div>
+ <div id="mpLobby" class="hide"><div class="code"><span id="mpPartyT">🎉 Party</span><b id="mpCodeShow" class="hide"></b></div><p class="mu" id="mpSettings"></p>
   <div id="mpHostBox" class="hide"><div class="mpset"><label>Destination<select id="mpTr"></select></label>
    <label>Laps<select id="mpLaps"><option value="3">3</option><option value="5">5</option><option value="10">10</option></select></label>
    <label>Game<select id="mpGame"><option value="race">Race</option><option value="tag">🏷 Neon Tag (arena)</option></select></label>
@@ -187,8 +187,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   <div id="mpLate" class="hide"><p id="mpLateTxt"></p><div class="lbtns"><button id="mpLateWatch" class="big">👁 Watch</button><button id="mpLateBtn" class="big pri">Join the race now</button></div></div>
   <h3>Drivers</h3><div id="mpPlayers"></div>
   <h3>Chat</h3><div id="mpChatLog" class="chatlog"></div><div class="mprow"><input id="mpChatIn" maxlength="120" placeholder="Say something…" autocomplete="off"><button id="mpChatSend">Send</button></div>
-  <button id="mpLeave" class="big">Leave room</button></div>
- <button id="mpBack" class="back">Back to menu</button>
+  <button id="mpLeave" class="big">Leave party</button></div>
+ <button id="mpBack" class="back">Back to lobby</button>
 </div></div>
 <style>
 .drvchip{display:flex;align-items:center;gap:10px;margin:0 24px 12px;padding:8px 12px;border-radius:12px;background:linear-gradient(90deg,#1c1d26,#14151c);border:2px solid #262833;cursor:pointer;transition:border-color .15s}
@@ -834,7 +834,7 @@ body.intro #lights,body.intro #msg{display:none}
  <div id="tvSkip"></div><div id="tvWait" class="hide"><small>LIGHTS OUT IN</small><b id="tvWaitN">5</b><span>Waiting for everyone's intro to finish</span></div><div id="tvFlash"></div></div>
 <div id="fin" class="hide"><div class="chq"></div><div class="finIn"><small>CHEQUERED FLAG</small><b id="finP"></b><span id="finS"></span></div></div>
 <div id="confetti"></div>
-<div id="pause" class="ov hide"><div class="card"><h2 id="pauseH">Paused</h2><p id="pauseInfo"></p><div class="btns"><button class="pri" id="bResume">Resume</button><button id="bReplay">Replay</button><button id="bPhoto">Photo mode</button><button id="bSkip" class="hide">End practice</button><button id="bRestart">Restart</button><button id="bQuit">Quit to menu</button></div></div></div>
+<div id="pause" class="ov hide"><div class="card"><h2 id="pauseH">Paused</h2><p id="pauseInfo"></p><div class="btns"><button class="pri" id="bResume">Resume</button><button id="bReplay">Replay</button><button id="bPhoto">Photo mode</button><button id="bSkip" class="hide">End practice</button><button id="bRestart">Restart</button><button id="bQuit">Quit to lobby</button></div></div></div>
 <div id="photo" class="hide"><div class="phbar"><b>PHOTO MODE</b><small>Drag to orbit · scroll or pinch to zoom · WASD to move · Q/E down/up · H hides this · P saves</small></div><div id="phCtl"></div>
  <div class="phbtns"><button id="phFocus">Auto focus</button><button id="phHide">Hide</button><button id="phExit">Exit</button><button id="phSave" class="pri">Save photo</button></div></div>
 <div id="welcome" class="ov hide"><div class="card">
@@ -852,7 +852,7 @@ body.intro #lights,body.intro #msg{display:none}
  <button id="wcGo">LET’S RACE</button>
 </div></div>
 <div id="setPg" class="ov hide"><div class="card"><button class="x" id="setX" aria-label="Close">✕</button><h2>Settings</h2><div id="setBody"></div><button id="wcAgain" class="linkbtn">About the game</button></div></div>
-<div id="specBar" class="hide"><b>👁 SPECTATING</b><button data-sp="-1" aria-label="Previous driver">◀</button><select id="specSel" aria-label="Driver to watch"></select><button data-sp="1" aria-label="Next driver">▶</button><span id="specInfo"></span><button id="specRes">Results</button><button id="specJoin" class="hide pri">Join race</button><button id="specRoom" class="hide">Back to room</button></div>
+<div id="specBar" class="hide"><b>👁 SPECTATING</b><button data-sp="-1" aria-label="Previous driver">◀</button><select id="specSel" aria-label="Driver to watch"></select><button data-sp="1" aria-label="Next driver">▶</button><span id="specInfo"></span><button id="specRes">Results</button><button id="specJoin" class="hide pri">Join race</button><button id="specRoom" class="hide">Back to party</button></div>
 <div id="modeInfo" class="ov hide"><div class="card"><button class="x" id="miX" aria-label="Close">✕</button><h2 id="miTitle"></h2><p id="miSub"></p><p id="miBody"></p><ul id="miList"></ul><button id="miGo"></button></div></div>
 <div id="tagHud" class="hide"><div class="tgtop"><b id="tgTime">3:00</b><div id="tgState"></div></div><div id="tgList"></div><canvas id="tgMap" width="170" height="170"></canvas><div id="tgArrow" class="hide"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4 L86 74 L50 56 L14 74 Z"/></svg><span id="tgArrowT"></span></div></div>
 <div id="crashBar" class="hide"><b>RETIRED</b><span>Too much damage to continue</span><button id="crashSkip">Skip ▸</button></div>
@@ -2474,10 +2474,10 @@ function showResults(refresh){
    if(ch.round>=NR){const me=ds.findIndex(d=>d[0]==='You')+1;$('resT').textContent=me===1?'World Champion!':'Season complete — P'+me+' overall'}}
   if(!refresh&&!G.statsDone&&P&&G.mode==='race'){G.statsDone=true;const pf=profile();if(pf){const S2=pf.stats||(pf.stats={races:0,wins:0,podiums:0,poles:0,best:0});const pos=P.dnf?0:st.indexOf(P)+1;S2.races++;if(pos===1)S2.wins++;if(pos&&pos<=3)S2.podiums++;if(pos&&(!S2.best||pos<S2.best))S2.best=pos;store.set('profile',pf);renderDriver()}}
   $('resTbl').innerHTML=html;$('resTbl').classList.toggle('anim',!refresh);if(refresh)$('resTbl').querySelectorAll('.pod').forEach(e=>e.style.animation='none');
-  if(G.mp)setBtns(MP.host?[['mprestart','Restart race',1],['lobby','Back to lobby'],['replay','Watch replay']]:[['lobby','Back to lobby',1],['replay','Watch replay']]);else setBtns(champ?(champ[0].round>=NR?[['newseason','New season',1],['replay','Watch replay'],['menu','Menu']]:[['next','Next round: '+TRACKS[champ[0].round%NR].name,1],['replay','Watch replay'],['menu','Menu']]):[['again','Race again',1],['replay','Watch replay'],['menu','Menu']]);
+  if(G.mp)setBtns(MP.host?[['mprestart','Restart race',1],['lobby','Back to lobby'],['replay','Watch replay']]:[['lobby','Back to lobby',1],['replay','Watch replay']]);else setBtns(champ?(champ[0].round>=NR?[['newseason','New season',1],['replay','Watch replay'],['menu','Lobby']]:[['next','Next round: '+TRACKS[champ[0].round%NR].name,1],['replay','Watch replay'],['menu','Lobby']]):[['again','Race again',1],['replay','Watch replay'],['menu','Lobby']]);
  }else{$('resT').textContent='Session complete';$('resS').textContent=TRACKS[S.track].name+' · personal best '+fmt(store.get('pb-'+S.track))+' · +'+earned.toLocaleString()+' credits';
   $('resTbl').innerHTML=G.lapList.length?'<table><thead><tr><th>Lap</th><th>Time</th><th></th></tr></thead><tbody>'+G.lapList.map((l,i)=>`<tr><td>${i+1}</td><td>${fmt(l.t)}</td><td>${l.valid?'':'Deleted'}</td></tr>`).join('')+'</tbody></table>':'<p>No completed laps.</p>';
-  setBtns([['again','Go again',1],['replay','Watch replay'],['menu','Menu']])}
+  setBtns([['again','Go again',1],['replay','Watch replay'],['menu','Lobby']])}
  $('results').classList.remove('hide');
 }
 // ---------- TV cinematics ----------
@@ -2559,7 +2559,7 @@ function showQuali(){G.state='results';$('hud').classList.add('hide');$('touch')
  if(pos===1&&!G.statsDone){G.statsDone=true;const pf=profile();if(pf){(pf.stats||(pf.stats={races:0,wins:0,podiums:0,poles:0,best:0})).poles++;store.set('profile',pf);renderDriver()}}
  $('resT').textContent=pos===1?'Pole position!':'Qualified P'+pos;$('resS').textContent='Qualifying · '+TRACKS[S.track].name+' · '+WXN[S.weather];
  $('resTbl').innerHTML='<table><thead><tr><th>Pos</th><th>Driver</th><th>Time</th><th>Gap</th></tr></thead><tbody>'+rows.map((r,i)=>`<tr class="${r.me?'me':''}"><td>${i+1}</td><td><i style="background:#${r.team.c.toString(16).padStart(6,'0')}"></i>${r.name}<br><small class="mu">${r.team.name}</small></td><td>${r.t==null?'No time':fmt(r.t)}</td><td>${i&&r.t!=null?'+'+(r.t-best).toFixed(3):''}</td></tr>`).join('')+'</tbody></table>';
- setBtns([['race','Start the race',1],['menu','Menu']]);$('results').classList.remove('hide')}
+ setBtns([['race','Start the race',1],['menu','Lobby']]);$('results').classList.remove('hide')}
 function applyGfx(){R.setPixelRatio(S.gfx?Math.min(devicePixelRatio,2):1);sun.castShadow=!!S.gfx;resize()}
 function prep(){applyTOD(S.tod);au.init();if(au.ctx&&au.ctx.state==='suspended')au.ctx.resume();applyGfx();
  if(S.mode==='champ'){let ch=store.get('champ');if(ch&&ch.round>=NR){store.set('champ',null);ch=null}if(!ch){ch=champGet();ch.diff=S.diff;ch.laps=S.laps;store.set('champ',ch)}S.diff=ch.diff;S.laps=ch.laps;S.track=ch.round%NR}
@@ -2576,7 +2576,7 @@ function togglePause(){if(G.mode==='demo'||G.state==='results'||G.replay)return;
 // by: null when you did it yourself, otherwise the name of the player who paused or resumed online
 function setPause(on,by){if(on===G.paused)return;if(!on&&G.replay)replayClose();G.paused=on;$('pause').classList.toggle('hide',!on);
  $('bRestart').classList.toggle('hide',!!G.mp&&!MP.host);$('bRestart').textContent=G.mp?'Restart race for everyone':'Restart';
- $('bResume').textContent=G.mp?'Resume for everyone':'Resume';$('bQuit').textContent=G.mp?'Leave the race':'Quit to menu';
+ $('bResume').textContent=G.mp?'Resume for everyone':'Resume';$('bQuit').textContent=G.mp?'Leave the race':'Quit to lobby';
  $('pauseH').textContent=G.mp?(by?'Paused by '+by:'You paused the race'):'Paused';
  if(on){$('pauseInfo').textContent=(G.mp?'The race is paused for everyone. Anyone can resume it. ':'')+TRACKS[S.track].name+' · camera: '+CAMS[G.camMode]+' · '+WXN[S.weather];if(au.ctx)au.ctx.suspend()}
  else{if(au.ctx)au.ctx.resume();if(G.mp)toast('RACE RESUMED',by?'by '+by:'',1.2)}}
@@ -2632,12 +2632,12 @@ function mpHostPeer(){const ps=MP.room.peers().filter(x=>x.p&&x.p.host);ps.sort(
 function mpStatus(t,bad){const el=$('mpStatus');el.textContent=t;el.className=bad?'bad':''}
 async function mpOpen(){$('menu').classList.add('hide');$('mp').classList.remove('hide');$('mpName').value=mpName();mpRender();
  mpStatus('Checking for multiplayer…');const k=await NET.detect();
- $('mpNote').textContent=k==='room'?'Online play on this Claude page works for people who are signed in to Claude and invited to this page from its Share menu. Add friends below to see when they are on and invite them, or send someone a room code.':k==='ws'?'Add friends below to see when they are on and invite them. Anyone else can join with your room code.':'Multiplayer needs the Claude page or your own website with its server. It does not work from a downloaded file.';
+ $('mpNote').textContent=k==='room'?'Online play on this Claude page works for people who are signed in to Claude and invited to this page from its Share menu. Add friends below to see when they are on and invite them, or send someone a room code.':k==='ws'?'Add friends below to see when they’re online and invite them to your party.':'Multiplayer needs the Claude page or your own website with its server. It does not work from a downloaded file.';
  if(k==='none'){mpStatus('Multiplayer is not available here',true);$('mpJoinBox').classList.add('hide')}else{mpStatus(MP.room?'Connected':'Ready');if(!MP.room)$('mpJoinBox').classList.remove('hide')}}
 function mpClose(){$('mp').classList.add('hide');$('menu').classList.remove('hide');renderMenu()}
-async function mpEnter(code,host){code=String(code||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,6);if(code.length<3){mpStatus('Room codes have at least 3 letters or numbers',true);return}
+async function mpEnter(code,host){code=String(code||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,6);if(code.length<3){mpStatus('Party codes have at least 3 letters or numbers',true);return}
  mpStatus('Connecting…');try{const r=await NET.join(code);MP.room=r;MP.code=code;MP.host=!!host;MP.raceId=null;MP.seen.clear();MP.gone.clear();MP.pub={};mpPub(mpMe());mpStatus('Connected');mpRender()}
- catch(e){mpStatus(String(e&&e.message)==='full'?'That room is full':'Could not connect: '+(NET.kind==='ws'?'is the multiplayer server running?':'try again in a moment'),true)}}
+ catch(e){mpStatus(String(e&&e.message)==='full'?'That party is full':'Could not connect: '+(NET.kind==='ws'?'is the multiplayer server running?':'try again in a moment'),true)}}
 async function mpLeave(){if(MP.room){await MP.room.leave();MP.room=null}MP.host=false;MP.code=null;mpRender()}
 function mpRender(){const inRoom=!!MP.room;$('mpLobby').classList.toggle('hide',!inRoom);$('mpJoinBox').classList.toggle('hide',inRoom||NET.kind==='none');if(!inRoom)return;
  $('mpCodeShow').textContent=MP.code.toUpperCase();const ps=MP.room.peers(),hp=mpHostPeer(),set=hp&&hp.p.set;
@@ -2998,7 +2998,7 @@ function practiceEnd(){if(!G.practice||G.state==='results')return;G.state='resul
  rows.forEach(r=>{if(r.me)r.t=me});rows.sort((a,b)=>(a.t==null)-(b.t==null)||a.t-b.t);
  $('resT').textContent='Practice complete';$('resS').textContent=TRACKS[S.track].name+' · '+WXN[S.weather]+' · '+G.lapList.length+' lap'+(G.lapList.length===1?'':'s')+' driven';
  $('resTbl').innerHTML=qTable(rows,null)+'<p class="mu">Practice times do not count. Next: three knockout qualifying sessions.</p>';
- setBtns([['q1','Go to Q1',1],['prac','More practice'],['menu','Menu']]);$('results').classList.remove('hide')}
+ setBtns([['q1','Go to Q1',1],['prac','More practice'],['menu','Lobby']]);$('results').classList.remove('hide')}
 function qTable(rows,cut,prevMe){const best=rows[0]&&rows[0].t;return'<table><thead><tr><th>Pos</th><th>Driver</th><th>Time</th><th>Gap</th></tr></thead><tbody>'+rows.map((r,i)=>`<tr class="${r.me?'me':''}${cut!=null&&i>=cut?' ko':''}"><td>${i+1}</td><td><i style="background:${hex(r.team.c)}"></i>${esc(r.me?profName():fullName({name:r.name}))}<br><small class="mu">${esc(r.team.full||r.team.name)}</small></td><td>${r.t==null?'No time':fmt(r.t)}</td><td>${i&&r.t!=null&&best?'+'+(r.t-best).toFixed(3):''}</td></tr>`).join('')+'</tbody></table>'}
 function qsResults(){const n=G.qs.n,W=XS.wk||(XS.wk={});G.state='results';$('hud').classList.add('hide');$('touch').classList.add('hide');
  let rows=qualiField();if(n>1){const al=new Set(W.alive);rows=rows.filter(r=>al.has(r.name));rows.forEach(r=>{if(!r.me)r.t*=1-0.003*(n-1)})}rows.sort((a,b)=>(a.t==null)-(b.t==null)||a.t-b.t);
@@ -3008,7 +3008,7 @@ function qsResults(){const n=G.qs.n,W=XS.wk||(XS.wk={});G.state='results';$('hud
  $('resT').textContent=out?'Knocked out in Q'+n+' — P'+(G.grid.indexOf('You')+1):n===3?(pos===1?'Pole position!':'Qualified P'+pos):'Through to Q'+(n+1)+' · P'+pos;
  $('resS').textContent='Q'+n+' · '+TRACKS[S.track].name+' · '+WXN[S.weather]+(n<3?' · top '+keep+' go through':'');
  $('resTbl').innerHTML=qTable(rows,n<3?keep:null);
- if(done){const gp=G.grid.indexOf('You')+1;qualiDone(gp);setBtns([['race','Start the race from P'+gp,1],['menu','Menu']])}else setBtns([['q'+(n+1),'Go to Q'+(n+1),1],['menu','Menu']]);
+ if(done){const gp=G.grid.indexOf('You')+1;qualiDone(gp);setBtns([['race','Start the race from P'+gp,1],['menu','Lobby']])}else setBtns([['q'+(n+1),'Go to Q'+(n+1),1],['menu','Lobby']]);
  if(done&&G.prog)placeRewards(G.prog);
  $('results').classList.remove('hide')}
 function qualiDone(gp){if(G.prog)return;G.prog=progSession({type:'quali',pos:gp,night:S.tod==='night',track:S.track});
@@ -3038,7 +3038,7 @@ showResults=function(refresh){_showResults(refresh);if(refresh&&G.prog){placeRew
    s.bonusXP=G.event.id==='elim'?(s.pos===1?300:150):s.pos===1?250:120;s.bonusTxt=G.event.n+' event';
    if(G.event.id==='elim'){s.elim=!!P.elim;s.dnf=false;$('resT').textContent=s.pos===1?'Last car standing!':P.elim?'Eliminated — P'+s.pos:'Finished P'+s.pos;
     const st=finalOrder();$('resTbl').querySelectorAll('tbody tr').forEach((tr,i)=>{const c=st[i];if(c&&c.elim){const b=tr.querySelector('b.ps');if(b)b.textContent=i+1;const td=tr.children[2];if(td)td.innerHTML='Knocked out'}})}
-   $('resS').textContent=G.event.n+' · '+$('resS').textContent;setBtns([['again','Go again',1],['replay','Watch replay'],['menu','Menu']])}
+   $('resS').textContent=G.event.n+' · '+$('resS').textContent;setBtns([['again','Go again',1],['replay','Watch replay'],['menu','Lobby']])}
   if(G.mp)s.ratingD=onlineRating(s);
   if(!G.prog)G.prog=progSession(s);
   if(G.career)careerAfterRace(s)}
@@ -3147,7 +3147,7 @@ renderMenu=function(){const m=S.mode,nm=m==='career'||m==='weekly'||m==='event';
   $('tagBox').innerHTML=`<div class="wk tagc"><small>NEON ARENA · TAG</small><b>Don't get caught</b><span>One car is “it” and glows red. Touch another car to pass it on. Every time you are tagged you respawn somewhere random and become “it”. When the timer ends, the driver tagged the fewest times wins.</span></div>
    <h3>Game length</h3><div class="seg" id="tagDurSel">${TAG_DUR.map(d=>`<button data-dur="${d}" class="${dur===d?'on':''}">${d/60} min</button>`).join('')}</div>
    <h3>Bots</h3><div class="seg" id="tagBotSel">${[3,5,7].map(n=>`<button data-bots="${n}" class="${bots===n?'on':''}">${n} bots</button>`).join('')}</div>
-   <p class="mu">Want to play your friends? Open <b>Online</b>, make a room and pick <b>Game: Neon Tag</b>.</p>`;
+   <p class="mu">Want to play your friends? Open <b>Online</b>, start a party and pick <b>Game: Neon Tag</b>.</p>`;
   $('psK').textContent='NEON ARENA';$('psN').textContent='Neon Tag';$('psD').textContent='Fewest tags wins';$('psM').textContent=dur/60+' minutes · '+bots+' bots';
   $('mSum').innerHTML=['Neon Arena','Tag',dur/60+' min',bots+' bots'].map(x=>'<span>'+esc(x)+'</span>').join('');$('go').textContent='START NEON TAG'}
  if(!nm&&m!=='tag'&&S.quali===2&&m!=='tt'){$('go').textContent='START PRACTICE'}
@@ -3319,7 +3319,7 @@ function lobbyAlive(){const now=Date.now();
  return false}
 function lobbyWake(){if(!LOB.wanted)return;if(!LOB.r){LOB.tryAt=0;lobbyAlive();return}try{LOB.r.ping&&LOB.r.ping()}catch(e){}lobbyPub(true);setTimeout(lobbyTick,5600)}
 function lobbyPeers(){if(!LOB.r)return[];const me=LOB.r.myId();return LOB.r.peers().filter(x=>x.p&&x.p.v&&x.peer!==me&&!x.me)}
-const ST_TXT={menu:'In the menu',playing:'Playing solo',room:'In an online room',racing:'Racing online'};
+const ST_TXT={menu:'In the lobby',playing:'Playing solo',room:'In a party',racing:'Racing online'};
 function onlineRender(){const el=$('mpOnline');if(!el)return;const fr=friendsGet(),ps=lobbyPeers(),byPid=new Map();
  for(const x of ps){const pid=String(x.p.pid||'');if(fr.some(f=>f.pid===pid))byPid.set(pid,x)}
  $('mpOnlineN').textContent=LOB.r?byPid.size+' of '+fr.length+' online':'connecting…';
@@ -3328,14 +3328,14 @@ function onlineRender(){const el=$('mpOnline');if(!el)return;const fr=friendsGet
   if(!x)return`<div class="onl off"><span class="lv"></span><div><b>${esc(String(f.nm).slice(0,16))}</b> <small class="mu">${esc(String(f.ct||'').slice(0,3))}</small><small class="st off">● Offline</small></div><span class="oa"><button data-frdel="${esc(f.pid)}" class="sm" title="Remove friend">✕</button></span></div>`;
   const p=x.p,inv=LOB.inv.some(i=>i.to===x.peer),canJoin=(p.s==='room'||p.s==='racing')&&p.code&&/^[a-z0-9]{3,6}$/.test(p.code)&&p.code!==MP.code;
   return`<div class="onl"><span class="lv" style="background:${hex(+p.c||0x888888)}"><i style="background:${hex(+p.a||0xffffff)}"></i></span><div><b>${esc(String(p.nm||f.nm||'Driver').slice(0,16))}</b> <small class="mu">${esc(String(p.ct||'').slice(0,3))} · Lv ${(+p.lv|0)||1}</small> ${rtPill(clamp(+p.rt||1000,100,4000),!!p.rp)}<small class="st ${esc(p.s||'')}">● ${ST_TXT[p.s]||'Online'}</small></div>
-  <span class="oa">${canJoin?`<button data-ojoin="${esc(p.code)}">${p.s==='racing'?'Watch or join':'Join room'}</button>`:''}${p.s==='racing'?'':`<button data-oinv="${esc(x.peer)}" class="${inv?'done':''}">${inv?'Invited ✓':'Invite'}</button>`}</span></div>`}).join('');
+  <span class="oa">${canJoin?`<button data-ojoin="${esc(p.code)}">${p.s==='racing'?'Watch or join':'Join party'}</button>`:''}${p.s==='racing'?'':`<button data-oinv="${esc(x.peer)}" class="${inv?'done':''}">${inv?'Invited ✓':'Invite'}</button>`}</span></div>`}).join('');
  if(el.dataset.h!==rows){el.dataset.h=rows;el.innerHTML=rows}}
 async function invitePeer(peer){if(!LOB.r)return;if(!MP.room){const code=Math.random().toString(36).replace(/[^a-z0-9]/g,'').slice(2,7)||'race1';await mpEnter(code,true);if(!MP.room)return}
  LOB.inv=LOB.inv.filter(i=>i.to!==peer);LOB.inv.push({to:peer,code:MP.code,id:Math.random().toString(36).slice(2,8),at:Date.now()});if(LOB.inv.length>8)LOB.inv.shift();lobbyPub();onlineRender();au.init&&au.click&&au.click()}
 async function acceptInvite(code){document.querySelectorAll('.invpop').forEach(e=>e.remove());if(G.mode!=='demo'&&!G.mp)toMenu();if(G.mp)return;
  if(MP.room&&MP.code!==code)await mpLeave();if($('mp').classList.contains('hide'))await mpOpen();if(!MP.room)await mpEnter(code,false)}
 function invitePop(from,code,key){if(document.querySelector('.invpop[data-k="'+key+'"]'))return;const el=document.createElement('div');el.className='invpop';el.dataset.k=key;
- el.innerHTML=`<b>🏁 ${esc(String(from).slice(0,16))} invited you to race</b><span>${G.mode!=='demo'&&!G.mp?'Joining leaves the session you are in.':'Room '+esc(code.toUpperCase())}</span><div><button class="pri" data-acc>Join</button><button data-no>Not now</button></div>`;
+ el.innerHTML=`<b>🏁 ${esc(String(from).slice(0,16))} invited you to race</b><span>${G.mode!=='demo'&&!G.mp?'Joining leaves the session you are in.':'Join their party'}</span><div><button class="pri" data-acc>Join</button><button data-no>Not now</button></div>`;
  el.querySelector('[data-acc]').onclick=()=>acceptInvite(code);el.querySelector('[data-no]').onclick=()=>el.remove();document.body.appendChild(el);setTimeout(()=>el.remove(),45000);try{au.init();au.click()}catch(e){}}
 function lobbyTick(){if(!lobbyAlive())return;const me=LOB.r.myId(),now=Date.now();
  // a friend who just (re)joined gets my full status straight away; Claude rooms also get a refresh every 30 s
@@ -3468,8 +3468,8 @@ function roomWatch(){if(!MP.room){ROOMW.known.clear();ROOMW.code=null;$('mpLate'
  // who joined or left this room
  if(ROOMW.code!==MP.code){ROOMW.code=MP.code;ROOMW.known.clear();ROOMW.first=true}
  const now=new Map();for(const x of MP.room.peers())if(x.p&&x.p.v&&!x.me)now.set(x.peer,mpNick(x.p));
- if(!ROOMW.first){for(const [id,nm] of now)if(!ROOMW.known.has(id))roomNotice('👋 '+nm+(G.mp?' joined the race':' joined the room'));
-  for(const [id,nm] of ROOMW.known)if(!now.has(id))roomNotice(nm+' left'+(G.mp?' the race':' the room'))}
+ if(!ROOMW.first){for(const [id,nm] of now)if(!ROOMW.known.has(id))roomNotice('👋 '+nm+(G.mp?' joined the race':' joined the party'));
+  for(const [id,nm] of ROOMW.known)if(!now.has(id))roomNotice(nm+' left'+(G.mp?' the race':' the party'))}
  ROOMW.first=false;ROOMW.known=now;
  // host: let late arrivals into the race that is running
  if(MP.host&&G.mp&&MP.pub&&MP.pub.race){const rc=MP.pub.race;let add=[];
@@ -3576,7 +3576,7 @@ function frWire(){frHowSync();$('fcHow').addEventListener('toggle',()=>{$('fcHow
 /* ===================== WHAT EACH MODE IS (the ⓘ buttons) ===================== */
 const MODEINFO={
  race:['Race','Quick race against the AI','Pick a destination and race 14 AI drivers. Choose the laps and the difficulty, then it is straight to the start lights: no qualifying, no waiting.',['Best for a quick race','Earns credits and XP','Finishing places count towards daily challenges']],
- tag:['Neon Arena','Tag in a glowing stadium','One car is “it” and glows red. Touch another car to pass it on. Every time you get tagged you respawn somewhere random and become “it”. When the timer runs out, the driver tagged the fewest times wins.',['Choose 2, 3, 5 or 8 minutes','Play against bots, or your friends online (pick Game: Neon Tag in a room)','Boost pads, pillars to dodge round, and a radar showing who is it']],
+ tag:['Neon Arena','Tag in a glowing stadium','One car is “it” and glows red. Touch another car to pass it on. Every time you get tagged you respawn somewhere random and become “it”. When the timer runs out, the driver tagged the fewest times wins.',['Choose 2, 3, 5 or 8 minutes','Play against bots, or your friends online (pick Game: Neon Tag in a party)','Boost pads, pillars to dodge round, and a radar showing who is it']],
  tt:['Practice track','Just you and the clock','No other cars, so you can learn each circuit at your own pace. Drive as many laps as you like and set your fastest time. A see-through ghost of your best lap drives with you so you can see where you are losing time.',['Your best lap goes on that destination’s leaderboard','Race other players’ ghosts from the leaderboards','Always dry, so times are fair']],
  career:['Grand Prix Career','From the back to the title','Sign for one of the slowest teams and race full seasons. Every round is a race weekend: practice and qualifying decide where you start, then points from the race add up over the season. Beat your teammate and build your reputation, and faster teams will send you offers.',['Full weekends with Q1–Q3 (or one-lap qualifying, or race only)','Championship points, contracts and team offers','Your progress saves automatically']],
  rush:['Track Rush','Random tracks, beat the clock','Every level is a brand-new random track you have never seen. Finish one lap inside the time limit to pass and earn credits. Go faster for silver and gold. Each level adds more corners and a tighter clock.',['A new track every level, so nobody knows it in advance','Pass to earn credits and XP, more for silver and gold','Missed it? Just keep driving: every lap is another try']],
@@ -3605,7 +3605,7 @@ function mpSpecTick(){const bar=$('specBar');if(!bar)return;$('specJoin').classL
  const hp=MP.host?null:mpHostPeer(),rc=hp&&hp.p.race,me=MP.room.myId();
  if(rc&&rc.id===G.raceId&&Array.isArray(rc.grid)&&rc.grid.includes(me)){G.spectator=false;G.specMode=false;mpRace(rc);return} // the host let us in
  if(rc&&rc.id&&rc.id!==G.raceId&&Date.now()-(+rc.at||0)<120000){if(rc.grid.includes(me)){G.spectator=false;G.specMode=false;mpRace(rc)}else{mpRace(rc);mpSpecSetup()}}}
-const _togglePauseS=togglePause;togglePause=function(){if(G.spectator){toast('WATCHING','Use “Back to room” at the top to leave',1.6);return}_togglePauseS()};
+const _togglePauseS=togglePause;togglePause=function(){if(G.spectator){toast('WATCHING','Use “Back to party” at the top to leave',1.6);return}_togglePauseS()};
 function mpSpecWire(){$('mpLateWatch').onclick=mpWatch;$('specRoom').onclick=mpSpecLeave;$('specJoin').onclick=()=>{lateJoin();$('specJoin').textContent='Joining…';setTimeout(()=>{$('specJoin').textContent='Join race'},6000)};setInterval(mpSpecTick,600)}
 
 /* ===================== EVERYONE IN THE ROOM STARTS THE RACE, WHATEVER SCREEN THEY ARE ON ===================== */
@@ -3814,7 +3814,7 @@ function tagResults(first){const T2=G.tag,st=tagRank(),pos=st.indexOf(P)+1,nm=c=
  $('resT').textContent=pos===1?'You win Neon Tag!':'Neon Tag — P'+pos;$('resS').textContent=(T2.solo?'Against '+(G.cars.length-1)+' bots':'Online')+' · '+Math.round(T2.dur/60)+' minutes · fewest tags wins';
  const tbl='<table><thead><tr><th>Pos</th><th>Driver</th><th>Tagged</th><th>Time as it</th></tr></thead><tbody>'+st.map((c,i)=>`<tr class="${c===P?'me':''}"><td>${i+1}</td><td><i style="background:${hex(c.team.c)}"></i>${esc(nm(c))}</td><td><b>${c.tagN|0}</b></td><td>${Math.round(c.itT||0)}s</td></tr>`).join('')+'</tbody></table>';
  if(first){$('resTbl').innerHTML=tbl;G.prog=progSession({type:'tag',bonusXP:pos===1?250:Math.max(60,200-pos*20),bonusTxt:'Neon Tag P'+pos,track:-1});placeRewards(G.prog);
-  setBtns(G.mp?(MP.host?[['tagagain','Play again',1],['lobby','Back to room']]:[['lobby','Back to room']]):[['tagagain','Play again',1],['menu','Menu']]);$('results').classList.remove('hide');$('hud').classList.add('hide');$('touch').classList.add('hide')}
+  setBtns(G.mp?(MP.host?[['tagagain','Play again',1],['lobby','Back to party']]:[['lobby','Back to party']]):[['tagagain','Play again',1],['menu','Lobby']]);$('results').classList.remove('hide');$('hud').classList.add('hide');$('touch').classList.add('hide')}
  else{const t=$('resTbl').querySelector('table');if(t)t.outerHTML=tbl}}
 // ---- HUD: timer, who is it, scores, radar ----
 let tagHudAcc=0;
@@ -4079,7 +4079,7 @@ function rushPass(t){const R=G.rush,S2=rushGet(),C=S2.cur||{lvl:R.lvl,medal:0},m
  $('resS').textContent=TRACKS[RT].name+' · level '+R.lvl+' · '+fmt(t)+' · '+md+(cr?' · +'+cr.toLocaleString()+' credits':'');
  $('resTbl').innerHTML=`<div class="rushres"><div><small>YOUR LAP</small><b>${fmt(t)}</b></div><div><small>PASS</small><b>${fmt(R.limit)}</b></div><div><small>🥈 SILVER</small><b>${fmt(R.silver)}</b></div><div><small>🥇 GOLD</small><b>${fmt(R.gold)}</b></div></div>`
   +`<p class="mu">${first?'Level '+S2.lvl+' is next: a new random track, a bit trickier and a bit tighter on time.':medal>((C.medal||0))?'Medal improved.':'Same medal as before, so no extra credits this time.'}${medal<3?' Go again on this track to chase a better medal.':''}</p>`;
- setBtns([['rnext','Next track ▸',1],['rretry',medal<3?'Retry for '+(medal===2?'gold':'a better medal'):'Drive it again'],['menu','Menu']]);
+ setBtns([['rnext','Next track ▸',1],['rretry',medal<3?'Retry for '+(medal===2?'gold':'a better medal'):'Drive it again'],['menu','Lobby']]);
  $('results').classList.remove('hide');try{placeRewards(out)}catch(e){}}
 function rushStop(){if(!RUSH.on)return;RUSH.on=false;G.paused=false;G.rush=null;document.body.classList.remove('rush');const h=$('rushHud');if(h)h.classList.add('hide');S.track=RUSH.prev<NTRK?RUSH.prev:0;store.set('set',S)}
 function rushMenuBox(){const R=rushGet(),C=R.cur&&R.cur.lvl===R.lvl?R.cur:null;let b=$('rushBox');
@@ -4114,6 +4114,11 @@ async function ownerLinksTick(){if(OWNFR.busy||LB.mode!=='srv'||!LOB.r)return;OW
    toast(names.length>1?'NEW FRIENDS':'NEW FRIEND',names.slice(0,3).join(', ')+(names.length>3?' +'+(names.length-3):'')+' · added by the game owner',3)}
  }catch(e){}finally{OWNFR.busy=false}}
 function ownerLinksWire(){setInterval(ownerLinksTick,15000);setTimeout(ownerLinksTick,4000)}
+
+// party title on the Online screen: whose party you are in (the person who started it is the host)
+function partyTitle(){const el=$('mpPartyT');if(!el||!MP.room)return;let h=null;try{h=mpHostPeer()}catch(e){}
+ const nm=h&&h.p&&h.p.nm?String(h.p.nm).slice(0,16):'';el.textContent=h&&(h.me||h.peer===MP.room.myId())?'🎉 Your party':nm?'🎉 '+nm+'’s party':'🎉 Party'}
+setInterval(partyTitle,1000);
 
 
 if(store.get('set')==null&&isTouch)S.gfx=0;
