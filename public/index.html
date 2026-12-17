@@ -232,10 +232,10 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   <div id="drvChip" class="drvchip" role="button" tabindex="0" title="Edit your driver"></div>
   <div id="hubBar" class="hubbar"></div>
   <div class="modes" id="modeSel">
-   <button data-v="race"><i>01</i><b>Grand prix</b><small>One race against 14 rivals</small></button>
+   <button data-v="race"><i>01</i><b>Grand prix</b><small>Straight into a race vs 14 AI</small></button>
    <button data-v="tag"><i>02</i><b>Neon Arena</b><small>Tag in a glowing stadium</small></button>
    <button data-v="tt"><i>03</i><b>Practice track</b><small>Learn it, beat your ghost</small></button>
-   <button data-v="career"><i>04</i><b>Career</b><small>Climb from the back</small></button>
+   <button data-v="career"><i>04</i><b>Career</b><small>Seasons, qualifying, contracts</small></button>
    <button data-v="event"><i>05</i><b>Events</b><small>Elimination and more</small></button>
    <button data-v="weekly"><i>06</i><b>Weekly</b><small>One car, one track</small></button>
   </div>
@@ -252,8 +252,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <div class="seg" id="lapSel"><button data-v="3">3 laps</button><button data-v="5">5 laps</button><button data-v="10">10 laps</button></div>
     <h3>AI difficulty</h3>
     <div class="seg" id="diffSel"><button data-v="0">Rookie</button><button data-v="1">Pro</button><button data-v="2">Legend</button></div>
-    <h3 class="evHide">Race weekend</h3>
-    <div class="seg evHide" id="qSel"><button data-v="2">Full: practice, Q1–Q3</button><button data-v="1">One-lap qualifying</button><button data-v="0">Race only</button></div>
+    <h3 class="qHide">Race weekend</h3>
+    <div class="seg qHide" id="qSel"><button data-v="2">Full: practice, Q1–Q3</button><button data-v="1">One-lap qualifying</button><button data-v="0">Race only</button></div>
     <h3>Starting tyres</h3>
     <div class="seg" id="tySel"><button data-v="A">Auto</button><button data-v="S">Soft</button><button data-v="M">Medium</button><button data-v="H">Hard</button></div>
    </div>
@@ -572,6 +572,8 @@ body.intro #tagHud{display:none}
 
 .nmSug{margin-left:6px;padding:3px 9px;border-radius:8px;border:1px solid #22e8ff;background:rgba(34,232,255,.12);color:#bff8ff;font:inherit;font-size:.92em;cursor:pointer}
 .nmSug:hover{background:rgba(34,232,255,.25)}
+
+.qHide{display:none!important}
 
 #menu .pn{display:flex;flex-direction:column;width:min(520px,100%);padding:0;overflow:hidden;background:linear-gradient(90deg,rgba(9,9,13,.97) 72%,rgba(9,9,13,.84))}
 .mtop{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:22px 24px 14px}
@@ -2699,7 +2701,7 @@ function renderMenu(){
   const key=m==='champ'?'ROUND '+(ch.round%NR+1)+' OF '+NR:m==='tt'?'PRACTICE TRACK':'GRAND PRIX';
   if($('psN').textContent!==t.name){const ps=$('poster');ps.classList.remove('flip');void ps.offsetWidth;ps.classList.add('flip')}
   $('psK').textContent=key;$('psN').textContent=t.name;$('psD').textContent=t.sub;$('psM').textContent=lp+' · weather and time of day are a surprise';
-  $('mSum').innerHTML=[m==='champ'?'Championship':m==='tt'?'Practice track':'Grand prix',t.name,'Surprise conditions',lp].concat(m==='tt'?[]:[['Rookie','Pro','Legend'][m==='champ'&&ch.diff!=null?ch.diff:S.diff],S.quali?'Qualifying':'No qualifying']).map(x=>'<span>'+esc(x)+'</span>').join('')}
+  $('mSum').innerHTML=[m==='champ'?'Championship':m==='tt'?'Practice track':'Grand prix',t.name,'Surprise conditions',lp].concat(m==='tt'?[]:[['Rookie','Pro','Legend'][m==='champ'&&ch.diff!=null?ch.diff:S.diff],'14 AI rivals']).map(x=>'<span>'+esc(x)+'</span>').join('')}
  $('go').textContent=m==='tt'?'START PRACTICE':S.quali?'GO TO QUALIFYING':'LIGHTS OUT'}
 const pick=(id,key,num)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S[key]=num?+b.dataset.v:b.dataset.v;store.set('set',S);renderMenu();
  if(key==='gfx')applyGfx();if(key==='tod')applyTOD(S.tod);
@@ -2957,7 +2959,7 @@ const _startGame=startGame;
 startGame=function(){XS={};const m=S.mode;
  if(m==='tag')return tagStart({dur:TAG_DUR.includes(+S.tagDur)?+S.tagDur:180,bots:[3,5,7].includes(+S.tagBots)?+S.tagBots:7});
  if(m==='weekly')return startWeekly();if(m==='event')return startEvent();if(m==='career')return startCareerRound();
- rollConditions();prep();if(S.mode!=='tt'&&S.quali===2)startPractice();else if(S.mode!=='tt'&&S.quali)startQuali();else startRace(null)};
+ rollConditions();prep();startRace(null)}; // Grand prix and Practice: no qualifying
 const _toMenu=toMenu;
 toMenu=function(){XS={};if(G.photo)photoOff();_toMenu();refreshPlayerTeam();renderMyCar();renderHubBar()};
 // restart just the session you are in
@@ -3359,7 +3361,7 @@ openProfile=function(first){_openProfile(first);const b=$('pcBadges');if(b)b.inn
 const _setPause=setPause;
 setPause=function(on,by){_setPause(on,by);$('bPhoto').classList.toggle('hide',!!G.mp||!!G.replay);$('bSkip').classList.toggle('hide',!G.practice)};
 function streakPop(st){if(!st)return;const el=document.createElement('div');el.className='spop';el.innerHTML=`<b>🔥 Day ${st.n} streak</b><span>+${st.cr.toLocaleString()} credits · +${st.xp} XP${st.n%7===0?' · weekly bonus!':''}</span>${st.ach.length?`<small>Badge: ${esc(ACH.find(a=>a[0]===st.ach[0])[2])}</small>`:''}`;document.body.appendChild(el);setTimeout(()=>el.classList.add('out'),5200);setTimeout(()=>el.remove(),6000);renderMyCar();renderHubBar()}
-function xsInit(){if(S.ev==null)S.ev=0;if(S.mode==='champ'||!['race','tag','tt','career','event','weekly'].includes(S.mode))S.mode='race';if(![0,1,2].includes(S.quali))S.quali=1;XS={};
+function xsInit(){if(S.ev==null)S.ev=0;if(S.mode==='champ'||!['race','tag','tt','career','event','weekly'].includes(S.mode))S.mode='race';S.quali=0; // Grand prix always goes straight to the race (qualifying is part of Career)XS={};
  garageWire();careerWire();menuWire();photoWire();hubWire();lobbyWire();chatWire();mpKindWire();specWire();roomWire();welcomeWire();rtWire();recWire();crashWire();modeInfoWire();mpSpecWire();recentWire();saveWire();tagWire();nameWire();hudLayoutWire();soundWire();$('bResume').onclick=()=>togglePause();$('bPause').onclick=()=>togglePause();
  $('go').onclick=()=>startGame();
  const op=document.querySelector('#menu .tpane[data-p=opt]');if(op){op.classList.add('act');$('setBody').appendChild(op)}
@@ -3559,10 +3561,10 @@ function frWire(){frHowSync();$('fcHow').addEventListener('toggle',()=>{$('fcHow
 
 /* ===================== WHAT EACH MODE IS (the ⓘ buttons) ===================== */
 const MODEINFO={
- race:['Grand prix','One race, your way','Pick a destination and race 14 AI drivers. Choose the laps, the difficulty, and whether to do qualifying or a full race weekend first.',['Best for a quick race','Earns credits and XP','Finishing places count towards daily challenges']],
+ race:['Grand prix','Straight into a race','Pick a destination and race 14 AI drivers. Choose the laps and the difficulty, then it is straight to the start lights: no qualifying, no waiting.',['Best for a quick race','Earns credits and XP','Finishing places count towards daily challenges']],
  tag:['Neon Arena','Tag in a glowing stadium','One car is “it” and glows red. Touch another car to pass it on. Every time you get tagged you respawn somewhere random and become “it”. When the timer runs out, the driver tagged the fewest times wins.',['Choose 2, 3, 5 or 8 minutes','Play against bots, or your friends online (pick Game: Neon Tag in a room)','Boost pads, pillars to dodge round, and a radar showing who is it']],
  tt:['Practice track','Just you and the clock','No other cars, so you can learn each circuit at your own pace. Drive as many laps as you like and set your fastest time. A see-through ghost of your best lap drives with you so you can see where you are losing time.',['Your best lap goes on that destination’s leaderboard','Race other players’ ghosts from the leaderboards','Always dry, so times are fair']],
- career:['Career','From the back to the title','Sign for one of the slowest teams and race full seasons. Beat your teammate and build your reputation, and faster teams will send you offers. You earn a salary every race.',['Multi-season story','Contracts and team offers','Your progress saves automatically']],
+ career:['Career','From the back to the title','Sign for one of the slowest teams and race full seasons. Every round is a race weekend: practice and qualifying decide where you start, then points from the race add up over the season. Beat your teammate and build your reputation, and faster teams will send you offers.',['Full weekends with Q1–Q3 (or one-lap qualifying, or race only)','Championship points, contracts and team offers','Your progress saves automatically']],
  event:['Events','Races with a twist','Special races with their own rules: Reverse grid (fastest cars start at the back), Elimination (the last three are knocked out every lap), Wet race (rain from the start) and One-lap sprint.',['Each event tracks your best result','Bonus XP for winning','Win them all for a badge']],
  weekly:['Weekly event','Same challenge for everyone','Every week there is one destination, one time of day and one car, the same for all players. Set your best lap to win bronze, silver or gold and climb the weekly leaderboard.',['Everyone drives the same car, so it is all about skill','Medals pay up to 7,000 credits','A new challenge every Monday']]};
 function modeInfoOpen(m){const d=MODEINFO[m];if(!d)return;$('miTitle').textContent=d[0];$('miSub').textContent=d[1];$('miBody').textContent=d[2];
