@@ -66,6 +66,9 @@ const NAMES = path.join(__dirname, 'data', 'names.json');
 const LINKS = path.join(__dirname, 'data', 'links.json');
 let links = { owner: null, pending: {}, rename: {} }; // pending: pid -> [{ pid, nm, ct, at }]; rename: pid -> { nm, at }
 try { const j = JSON.parse(fs.readFileSync(LINKS, 'utf8')); if (j && j.pending) links = Object.assign({ rename: {} }, j); } catch {}
+// friends either way round, or already waiting to be made friends by the owner
+function areFriends(a, b) { const A = players.get(a) || {}, B = players.get(b) || {};
+  return (A.fr || []).includes(b) || (B.fr || []).includes(a) || (links.pending[a] || []).some(x => x.pid === b) || (links.pending[b] || []).some(x => x.pid === a); }
 function linkAdd(to, fr) { const e = players.get(fr) || {}; const l = links.pending[to] || (links.pending[to] = []);
   if (!l.some(x => x.pid === fr)) l.push({ pid: fr, nm: e.nm || 'Driver', ct: e.ct || '', at: Date.now(), owner: fr === links.owner }); playersDirty = true; }
 try { const j = JSON.parse(fs.readFileSync(NAMES, 'utf8')); for (const k in j) names.set(k, j[k]); } catch {}
@@ -79,6 +82,7 @@ function playerSeen(ws, p) {
   const nm = clean(p.nm, 24) || 'Driver';
   if (e.nm && e.nm !== nm && !e.names.includes(e.nm)) { e.names.unshift(e.nm); e.names = e.names.slice(0, 5); }
   { const k = nameKey(nm), o = names.get(k); if (o && o.pid === p.pid) o.at = now; else if (!o && k.length >= 2 && !RESERVED.has(k) && ![...names.values()].some(x => x.pid === p.pid)) names.set(k, { pid: p.pid, nm, at: now }); }
+  if (Array.isArray(p.fp)) e.fr = p.fp.filter(x => typeof x === 'string' && /^[a-z0-9]{6,24}$/.test(x)).slice(0, 60);
   e.nm = nm; e.ct = clean(p.ct, 3); e.lv = Math.max(0, Math.min(999, p.lv | 0)); e.rt = Math.max(0, Math.min(4000, p.rt | 0)); e.last = now; e.live = true; playersDirty = true;
 }
 namesSeed();
@@ -88,7 +92,7 @@ function onlineSockets(pid, except) { const r = rooms.get('apexgp-lobby-main'); 
 function flushLive() { const r = rooms.get('apexgp-lobby-main'), now = Date.now(); if (!r) return false; let any = false;
   for (const o of r) { const e = o.pid && players.get(o.pid); if (!e) continue; e.secs = (e.secs || 0) + Math.round((now - (o.since || now)) / 1000); o.since = now; e.last = now; any = true; }
   if (any) playersDirty = true; return any; }
-const playersOut = () => { const o = {}; for (const [id, e] of players) { const { live, ...rest } = e; o[id] = rest; } return o; };
+const playersOut = () => { const o = {}; for (const [id, e] of players) { const { live, ...rest } = e; o[id] = rest; } return o; }; // includes fr (their friends list)
 
 const GH = { token: process.env.GITHUB_TOKEN || '', api: process.env.GH_API || 'https://api.github.com', id: process.env.GIST_ID || null, ready: false, busy: false, fails: 0, err: '' };
 const GIST_MAIN = 'apex-gp-boards.json', GIST_PLAYERS = 'apex-gp-players.json', GIST_NAMES = 'apex-gp-names.json', GIST_LINKS = 'apex-gp-links.json', gistGhosts = k => 'apex-gp-ghosts-' + k + '.json';
@@ -201,8 +205,9 @@ function api(req, res, pathname, q) {
       if (pathname === '/api/admin/owner') { if (m.pid !== null && !known(m.pid)) return json(res, 400, { err: 'Unknown player' }); links.owner = m.pid; playersDirty = true; return json(res, 200, { ok: true, owner: links.owner }); }
       const ids = [...new Set(Array.isArray(m.pids) ? m.pids : [])].filter(known).slice(0, 12);
       if (ids.length < 2) return json(res, 400, { err: 'Pick at least two players.' });
-      let n = 0; for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) { linkAdd(ids[i], ids[j]); linkAdd(ids[j], ids[i]); n++; }
-      json(res, 200, { ok: true, pairs: n }); }); return;
+      let n = 0, skip = 0; for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) { if (areFriends(ids[i], ids[j])) { skip++; continue; } linkAdd(ids[i], ids[j]); linkAdd(ids[j], ids[i]); n++; }
+      if (!n) { const nm = id => (players.get(id) || {}).nm || 'Player'; return json(res, 400, { err: ids.length === 2 ? nm(ids[0]) + ' and ' + nm(ids[1]) + ' are already friends.' : 'They are all already friends with each other.' }); }
+      json(res, 200, { ok: true, pairs: n, skipped: skip }); }); return;
   }
   if (pathname === '/api/admin/players') {
     if (!ADMIN) return json(res, 503, { err: 'Set ADMIN_PASSWORD in Render → Environment to turn on the owner page.' });
@@ -216,6 +221,10 @@ function api(req, res, pathname, q) {
       list.push(Object.assign(rest, { online: on, secs: Math.round((e.secs || 0) + extra) })); }
     // players who only appear on the leaderboards (from before this list existed)
     for (const m of boards.values()) for (const e of m.values()) if (!players.has(e.id) && !list.some(x => x.pid === e.id)) list.push({ pid: e.id, nm: e.nm, ct: e.ct, first: e.at, last: e.at, sessions: 0, secs: 0, names: [], fromLb: true });
+    const fmap = new Map(), addF = (a, b) => { if (a === b) return; (fmap.get(a) || fmap.set(a, new Set()).get(a)).add(b); (fmap.get(b) || fmap.set(b, new Set()).get(b)).add(a); };
+    for (const e of players.values()) for (const f of e.fr || []) addF(e.pid, f);
+    for (const id in links.pending) for (const x of links.pending[id]) addF(id, x.pid);
+    for (const e of list) e.friends = [...(fmap.get(e.pid) || [])];
     for (const e of list) { const w = links.pending[e.pid]; if (w && w.length) e.waiting = w.map(x => x.nm); const rn = links.rename && links.rename[e.pid]; if (rn) e.renameTo = rn.nm; }
     return json(res, 200, { now, online, players: list, owner: links.owner, saved: GH.ready ? 'github' : 'memory' });
   }
