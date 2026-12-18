@@ -4,6 +4,14 @@ This folder is the whole website: the game (`public/index.html`) and a small
 multiplayer server (`server.js`). One person creates a room, friends type
 the room code, and everyone races on the same track.
 
+## The circuits
+
+Ten real F1 circuits with their real climbs and drops: Circuit de Monaco,
+Silverstone, Spa-Francorchamps, Monza, Suzuka, Interlagos, Marina Bay,
+the Red Bull Ring, Barcelona-Catalunya and Circuit Gilles-Villeneuve.
+Track layouts come from the open f1-circuits data by Tomislav Bacinger
+(github.com/bacinger/f1-circuits, MIT licence); heights are approximate.
+
 ## Try it on your computer
 
 1. Install Node.js (version 18 or newer) from nodejs.org.
@@ -66,8 +74,9 @@ Notes:
 
 ## Leaderboards
 
-The website keeps online leaderboards: the best lap at each destination
-(with a ghost lap anyone can race), the weekly event and the online rating.
+The website keeps online leaderboards: the best full-race time at each circuit
+(3, 5 and 10 laps), the best Practice lap (with a ghost lap anyone can race),
+Daily Rush, the weekly event and the online rating.
 Players' names, countries, race numbers and lap times are stored on the
 server.
 
