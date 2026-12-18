@@ -626,6 +626,8 @@ body.touch.ball #nbBoost{bottom:auto;top:84px;right:12px}
 #mpChatSide #mpChatBox{display:flex;flex-direction:column;flex:1;min-height:0}#mpChatSide h3{margin:0 0 10px}
 #mpChatSide .chatlog{flex:1;max-height:none;min-height:0}
 #mp .pn{width:min(600px,100%)}
+#mpOnline.folded .onl.off{display:none}
+#frFold{margin:0 0 8px}#frFold .mu.sm{margin:2px 0 8px}#frFold #frAllBtn{margin-top:0}
 
 #menu .pn{display:flex;flex-direction:column;width:min(520px,100%);padding:0;overflow:hidden;background:linear-gradient(90deg,rgba(9,9,13,.97) 72%,rgba(9,9,13,.84))}
 .mtop{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:22px 24px 14px}
@@ -4591,6 +4593,20 @@ function chatSideTick(){const box=$('mpChatBox'),mp=$('mp');if(!box||!mp)return;
  if(want&&box.parentNode!==side){side.appendChild(box);side.classList.remove('hide');const l=$('mpChatLog');if(l)l.scrollTop=l.scrollHeight}
  else if(!want&&box.parentNode===side){CHATSIDE.home.insertBefore(box,CHATSIDE.next);side.classList.add('hide')}}
 setInterval(chatSideTick,300);CHATSIDE.mq.addEventListener?.('change',chatSideTick);
+
+// ===== s30: friends list folds away =====
+// Folded (the default): only friends who are online right now are shown, so you can still invite or join them.
+// "See all friends" opens the whole list, offline ones too; "Hide offline friends" folds it again.
+const FRC={open:false,el:null};
+function frFoldTick(){const list=$('mpOnline');if(!list)return;
+ if(!FRC.el){const w=document.createElement('div');w.id='frFold';w.innerHTML='<p class="mu sm" id="frNoneOn">None of your friends are online right now.</p><button id="frAllBtn" class="big"></button>';
+  list.insertAdjacentElement('afterend',w);FRC.el=w;$('frAllBtn').onclick=()=>{FRC.open=!FRC.open;frFoldTick();if(FRC.open)list.scrollTop=0}}
+ const total=friendsGet().length,on=list.querySelectorAll('.onl:not(.off)').length;
+ list.classList.toggle('folded',!FRC.open);
+ FRC.el.classList.toggle('hide',!total);
+ $('frNoneOn').classList.toggle('hide',FRC.open||on>0);
+ const t=FRC.open?'▴ Hide offline friends':'👥 See all friends ('+total+')';const b=$('frAllBtn');if(b.textContent!==t)b.textContent=t}
+setInterval(frFoldTick,400);
 
 
 if(store.get('set')==null&&isTouch)S.gfx=0;
