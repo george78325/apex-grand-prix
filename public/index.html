@@ -140,8 +140,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <div id="shop" class="hide"><div class="pn">
  <div class="shead"><h2>GARAGE</h2><div id="credits"></div></div>
  <label class="tn">Team name<input id="teamIn" maxlength="24" placeholder="Your team" autocomplete="off"></label>
- <div class="gtabs" id="gTabs"><button data-g="cars" class="on">Cars</button><button data-g="upg">Upgrades</button><button data-g="paint">Paint shop</button><button data-g="helm">Helmet</button></div>
- <div class="gp" data-g="cars"><h3>Quick liveries</h3><div class="sw" id="livSel"></div><h3>Cars</h3><div id="carList"></div></div>
+ <div class="gtabs" id="gTabs"><button data-g="cars" class="on">Cars</button><button data-g="upg">Upgrades</button><button data-g="helm">Helmet</button></div>
+ <div class="gp" data-g="cars"><div class="sw hide" id="livSel"></div><h3>Cars</h3><div id="carList"></div></div>
  <div class="gp hide" data-g="upg" id="upgPane"></div><div class="gp hide" data-g="paint" id="paintPane"></div><div class="gp hide" data-g="helm" id="helmPane"></div>
  <button id="shopBack" class="back">Back to lobby</button>
 </div></div>
@@ -628,6 +628,7 @@ body.touch.ball #nbBoost{bottom:auto;top:84px;right:12px}
 #mp .pn{width:min(600px,100%)}
 #mpOnline.folded .onl.off{display:none}
 #frFold{margin:0 0 8px}#frFold .mu.sm{margin:2px 0 8px}#frFold #frAllBtn{margin-top:0}
+.car .lookT{display:block;margin:-2px 0 8px;color:var(--cyan,#3ee0ff);font-weight:700;font-size:12.5px}
 
 #menu .pn{display:flex;flex-direction:column;width:min(520px,100%);padding:0;overflow:hidden;background:linear-gradient(90deg,rgba(9,9,13,.97) 72%,rgba(9,9,13,.84))}
 .mtop{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:22px 24px 14px}
@@ -2773,8 +2774,8 @@ function progGet(){const p=store.get('prog')||{};const o=Object.assign({xp:0,lvl
 function progSet(p){store.set('prog',p)}
 const xpNeed=l=>500+l*250;
 // what each level unlocks; levels not listed give credits
-const UNLOCKS={2:['helmet','stripe','Racing-stripe helmet'],3:['pattern',4,'Split livery pattern'],4:['helmet','chequer','Chequered helmet'],6:['pattern',5,'Arrow livery pattern'],7:['helmet','flames','Flames helmet'],8:['finish','chrome','Chrome paint'],
- 10:['car','ph','Apex Phantom (in the shop)'],12:['helmet','stars','Stars helmet'],14:['pattern',6,'Sash livery pattern'],15:['finish','gold','Gold paint'],18:['helmet','halves','Two-tone helmet'],22:['helmet','bolt','Lightning helmet'],25:['finish','carbon','Bare carbon paint']};
+const UNLOCKS={2:['helmet','stripe','Racing-stripe helmet'],4:['helmet','chequer','Chequered helmet'],7:['helmet','flames','Flames helmet'],
+ 10:['car','ph','Apex Phantom (in the shop)'],12:['helmet','stars','Stars helmet'],18:['helmet','halves','Two-tone helmet'],22:['helmet','bolt','Lightning helmet']};
 const lvlCredits=l=>UNLOCKS[l]?0:l*500;
 function unlocked(type,id){const L=progGet().lvl;for(const k in UNLOCKS){const u=UNLOCKS[k];if(u[0]===type&&u[1]===id)return L>=+k}return true}
 function unlockLevel(type,id){for(const k in UNLOCKS){const u=UNLOCKS[k];if(u[0]===type&&u[1]===id)return +k}return 0}
@@ -4607,6 +4608,90 @@ function frFoldTick(){const list=$('mpOnline');if(!list)return;
  $('frNoneOn').classList.toggle('hide',FRC.open||on>0);
  const t=FRC.open?'▴ Hide offline friends':'👥 See all friends ('+total+')';const b=$('frAllBtn');if(b.textContent!==t)b.textContent=t}
 setInterval(frFoldTick,400);
+
+// ===== s31: every car has its own look =====
+// Each car in the garage has fixed colours, paint finish and its own body parts (wings, fins, scoops, neon...),
+// so you can tell them apart at a glance — in the garage, in races (the AI teams drive these cars too) and online.
+// There is no paint shop any more: the body is one plain colour, the car's parts carry the rest of the look.
+const LOOKS={
+ k1: {c:0x2b2f36,a:0x37d67a,k:0x151517,matte:1,      kit:['airbox'],                         rw:'std',  fw:1.0,  tag:'Classic airbox, satin finish'},
+ m26:{c:0x0e8f8a,a:0xf2f2f2,k:0x0b1418,              kit:['canards','swan','plates'],        rw:'std',  fw:1.04, tag:'Swan-neck wing and nose canards'},
+ cr: {c:0xd40000,a:0xffd400,k:0x1a1a1a,              kit:['ramscoop','flames'],              rw:'high', fw:1.0,  tag:'Huge ram-air scoop, tall wing, hot exhaust'},
+ vk: {c:0x1b2fc4,a:0xff2a3d,k:0x0a0f2e,              kit:['fin','finNeon'],                  rw:'low',  fw:0.9,  neon:0xff2a3d,tag:'Low-drag wing and a long shark fin'},
+ tp: {c:0xff7a00,a:0x1a8cff,k:0x14171c,              kit:['podwings','beam'],                rw:'huge', fw:1.14, tag:'Massive wing, beam wing and sidepod winglets'},
+ au: {c:0x0b6e4f,a:0xc8f000,k:0x0a1f17,matte:1,      kit:['covers','under'],                 rw:'std',  fw:1.0,  neon:0xc8f000,tag:'Aero wheel covers and lime underglow'},
+ vg: {c:0xc3cbd2,a:0x00e5d4,k:0x1d2328,fin:'chrome', kit:['strips','fin','swan'],            rw:'std',  fw:1.04, neon:0x00e5d4,tag:'Chrome body with teal neon strips'},
+ zn: {c:0x111114,a:0xffb020,k:0x111114,              kit:['twin','fin','canards','plates'],  rw:'std',  fw:1.06, tag:'Twin-element wing, gold fin and canards'},
+ ph: {c:0x0d0d12,a:0xff2bd6,k:0x0d0d12,matte:1,      kit:['strips','under','finNeon','fin','wheelNeon','wingNeon','swan'],rw:'low',fw:1.0,neon:0x00f0ff,neon2:0xff2bd6,tag:'Full neon: glowing strips, wheels and underglow'}};
+const linC=h=>new THREE.Color(h).convertSRGBToLinear().getHex(); // shows the colour as picked, not washed out
+function lookOf(team){if(!team)return null;const id=team.car&&team.car.id||(CARS.find(c=>c.maker===team.name)||{}).id;return LOOKS[id]||null}
+// the shop shows each car's own colours
+for(const c of CARS){const L=LOOKS[c.id];if(L){c.c=L.c;c.a=L.a;if(L.tag)c.look=L.tag}}
+for(const t of TEAMS)if(t.car&&LOOKS[t.car.id]){const L=LOOKS[t.car.id];if(!t.me){t.c=L.c;t.a=L.a;t.k=L.k}}
+// plain body paint: carbon underneath, accent on the nose tip, the car's colour everywhere else (no stripes or patterns)
+const _livery=livery;livery=function(st,x,z,yn,cM,cA,cC,cS){if(st===-1){if(yn<0.31)return cC;if(z>2.28)return cA;return cM}return _livery(st,x,z,yn,cM,cA,cC,cS)};
+// soft round glow for underglow and exhaust
+const KIT_GLOW=(()=>{const cv=document.createElement('canvas');cv.width=cv.height=64;const g=cv.getContext('2d'),gr=g.createRadialGradient(32,32,0,32,32,32);
+ gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.45,'rgba(255,255,255,.45)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);const t=new THREE.CanvasTexture(cv);return t})();
+// shapes, built once and shared by every car
+const KG={};
+function kitPlate(pts,thick){const sh=new THREE.Shape();pts.forEach(([z,y],i)=>i?sh.lineTo(z,y):sh.moveTo(z,y));
+ const g=new THREE.ExtrudeGeometry(sh,{depth:thick,bevelEnabled:false});g.rotateY(-Math.PI/2);g.translate(thick/2,0,0);return g}
+function kitBar(a,b,r){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A),L=d.length(),g=new THREE.CylinderGeometry(r,r,L,8);
+ g.translate(0,L/2,0);const q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(q));g.translate(A.x,A.y,A.z);return g}
+function kitGeo(){if(KG.ok)return KG;const B=(w,h,d,x,y,z)=>new THREE.BoxGeometry(w,h,d).translate(x,y,z),M=a=>THREE.BufferGeometryUtils?THREE.BufferGeometryUtils.mergeBufferGeometries(a):a[0];
+ KG.fin=kitPlate([[-0.45,0.97],[-1.95,1.06],[-2.08,0.98],[-1.9,0.62],[-0.62,0.88]],0.022);
+ KG.finTop=kitBar([0,0.985,-0.48],[0,1.07,-1.98],0.018);
+ KG.airbox=kitPlate([[-0.1,1.1],[-0.62,0.99],[-0.66,0.86],[-0.1,0.9]],0.26);KG.airboxHole=new THREE.CircleGeometry(1,18).scale(0.09,0.075,1).translate(0,1.0,-0.095);
+ KG.ram=kitPlate([[-0.05,1.22],[-0.95,1.02],[-1.0,0.88],[-0.05,0.9]],0.34);KG.ramHole=new THREE.CircleGeometry(1,20).scale(0.13,0.12,1).translate(0,1.06,-0.045);
+ KG.canard=[1,-1].map(s=>B(0.2,0.014,0.13,0,0,0).rotateZ(s*0.32).translate(s*0.2,0.37,1.95));
+ KG.canard2=[1,-1].map(s=>B(0.16,0.012,0.1,0,0,0).rotateZ(s*0.28).translate(s*0.19,0.31,2.1));
+ KG.podwing=[1,-1].map(s=>B(0.2,0.018,0.62,s*0.84,0.57,-0.12));KG.podend=[1,-1].map(s=>B(0.018,0.24,0.62,s*0.94,0.47,-0.12));
+ KG.beam=B(0.92,0.022,0.16,0,0.47,-2.27);KG.twin=B(1.0,0.02,0.16,0,1.13,-2.3);KG.twinPost=[1,-1].map(s=>B(0.016,0.12,0.04,s*0.3,1.07,-2.3));
+ KG.swan=[1,-1].map(s=>kitBar([s*0.09,1.04,-2.22],[s*0.09,0.86,-1.86],0.016));
+ KG.plate=[1,-1].map(s=>B(0.02,0.42,0.38,s*0.52,0.84,-2.2));
+ KG.strip=[1,-1].map(s=>kitBar([s*0.735,0.13,0.92],[s*0.735,0.13,-1.62],0.017));KG.stripTop=[1,-1].map(s=>kitBar([s*0.6,0.52,0.66],[s*0.3,0.62,-1.5],0.012));
+ KG.wingNeon=[1,-1].map(s=>kitBar([s*0.535,0.62,-2.05],[s*0.535,1.04,-2.38],0.016));
+ KG.under=new THREE.PlaneGeometry(2.0,5.2).rotateX(-Math.PI/2).translate(0,0.03,0.1);
+ KG.cover=new THREE.CylinderGeometry(0.3,0.3,0.018,28).rotateZ(Math.PI/2);KG.ring=new THREE.TorusGeometry(0.29,0.013,6,32).rotateY(Math.PI/2);
+ KG.ok=true;return KG}
+// add the car's own parts to a freshly built car
+function kitApply(m,L,ghost){if(ghost)return;const g=m.g,G2=kitGeo(),mats=[];
+ const mat=(c,o)=>{const x=new THREE.MeshPhysicalMaterial(Object.assign({color:c,roughness:.25,metalness:.25,clearcoat:1,clearcoatRoughness:.06,side:THREE.DoubleSide},o||{}));mats.push(x);return x};
+ const neonM=c=>{const x=new THREE.MeshBasicMaterial({color:c,toneMapped:false});mats.push(x);return x};
+ const add=(geo,mt,par,sh)=>{const o=new THREE.Mesh(geo,mt);if(sh)o.castShadow=true;(par||g).add(o);return o};
+ const main=mat(linC(L.c),L.fin==='chrome'?{roughness:.07,metalness:.92}:L.matte?{roughness:.5,clearcoat:.25}:{}),acc=mat(linC(L.a)),dark=mat(0x111216,{roughness:.4}),hole=new THREE.MeshBasicMaterial({color:0x050506});mats.push(hole);
+ const N=L.neon||L.a,N2=L.neon2||N,has=k=>L.kit.includes(k);
+ // wing sizes
+ const rw=m.rw;if(L.rw==='low'){rw.scale.set(1,0.72,0.88)}else if(L.rw==='high'){rw.scale.set(1.06,1.22,1.08)}else if(L.rw==='huge'){rw.scale.set(1.14,1.34,1.22)}
+ if(L.fw&&L.fw!==1)m.fw.forEach(h=>h.scale.x=L.fw);
+ if(has('fin'))add(G2.fin,has('finNeon')?dark:acc,g,1);
+ if(has('finNeon'))add(G2.finTop,neonM(N2));
+ if(has('airbox')){add(G2.airbox,main,g,1);add(G2.airboxHole,hole)}
+ if(has('ramscoop')){add(G2.ram,acc,g,1);add(G2.ramHole,hole)}
+ if(has('canards')){G2.canard.forEach(q=>add(q,acc,g,1));G2.canard2.forEach(q=>add(q,acc))}
+ if(has('podwings')){G2.podwing.forEach(q=>add(q,acc,g,1));G2.podend.forEach(q=>add(q,acc,g,1))}
+ if(has('beam'))add(G2.beam,dark,rw.parent?g:g,1);
+ if(has('twin')){add(G2.twin,acc,rw,1).position.set(0,-0.75,2.1);G2.twinPost.forEach(q=>add(q,dark,rw).position.set(0,-0.75,2.1))}
+ if(has('swan'))G2.swan.forEach(q=>add(q,dark,rw).position.set(0,-0.75,2.1));
+ if(has('plates'))G2.plate.forEach(q=>add(q,acc,rw,1).position.set(0,-0.75,2.1));
+ if(has('strips')){const nm=neonM(N);G2.strip.forEach(q=>add(q,nm));const n2=neonM(N2);G2.stripTop.forEach(q=>add(q,n2))}
+ if(has('wingNeon')){const nm=neonM(N2);G2.wingNeon.forEach(q=>add(q,nm,rw).position.set(0,-0.75,2.1))}
+ if(has('under')){const um=new THREE.MeshBasicMaterial({map:KIT_GLOW,color:N,transparent:true,opacity:0.55,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false});mats.push(um);const u=add(G2.under,um);u.renderOrder=2}
+ if(has('flames')){const sm=new THREE.SpriteMaterial({map:KIT_GLOW,color:0xff6a10,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:0.8});mats.push(sm);
+  for(const x of[-0.07,0.07]){const sp=new THREE.Sprite(sm);sp.scale.set(0.26,0.26,1);sp.position.set(x,0.44,-2.33);g.add(sp)}}
+ if(has('covers')||has('wheelNeon')){const cm=has('covers')?acc:null,rm=neonM(has('covers')?N:N2);
+  m.wheels.forEach((sp,i)=>{const s=i%2===0?1:-1,w=i<2?0.28:0.375,x=s*(w/2+0.012);if(cm){const c=add(G2.cover,cm,sp);c.position.x=x}const r=add(G2.ring,rm,sp);r.position.x=x+s*0.006})}
+ m.mats.push(...mats);m.look=L}
+const _makeCar=makeCar;
+makeCar=function(team,ghost,num,compound,tcamY){const L=lookOf(team);if(!L)return _makeCar(team,ghost,num,compound,tcamY);
+ const t=Object.assign({},team,{c:linC(L.c),a:linC(L.a),k:linC(L.k),st:-1,matte:L.matte?1:0,fin:L.fin||null});
+ const m=_makeCar(t,ghost,num,compound,tcamY);try{kitApply(m,L,ghost)}catch(e){console.warn('kit',e)}return m};
+// your team takes the colours of the car you drive (no paint shop any more)
+{const _rpt=refreshPlayerTeam;refreshPlayerTeam=function(){_rpt();const t=TEAMS[PT],L=lookOf(t);if(L&&!(XS&&XS.career)){t.c=L.c;t.a=L.a;t.k=L.k;t.st=-1;t.matte=L.matte?1:0;t.fin=L.fin||null}};refreshPlayerTeam()}
+// the shop: a line saying what makes each car look different
+{const _rs=renderShop;renderShop=function(){_rs();document.querySelectorAll('#carList .car').forEach(el=>{const c=CARS.find(x=>x.id===el.dataset.pv);if(!c||!c.look||el.querySelector('.lookT'))return;
+  const p=el.querySelector('p');if(p)p.insertAdjacentHTML('afterend',`<small class="lookT">✦ ${esc(c.look)}</small>`)})}}
 
 
 if(store.get('set')==null&&isTouch)S.gfx=0;
