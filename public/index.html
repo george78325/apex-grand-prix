@@ -4872,6 +4872,11 @@ function wlBuild(){const n=T.n,ds=T.ds,sep=Math.round(70/ds),CS=25,hash=new Map(
  // smooth the wall line: lowest nearby value, then averaged, so walls don't zig-zag
  for(const a of wl){const m=new Float32Array(n);for(let i=0;i<n;i++){let v=1e9;for(let k=-4;k<=4;k++)v=Math.min(v,a[(i+k+n)%n]);m[i]=v}const s2=smooth(m,3);for(let i=0;i<n;i++)a[i]=Math.min(m[i]+0.6,s2[i])}
  const xc2=new Uint8Array(n);for(let i=0;i<n;i++)if(xc[i])for(let k=-16;k<=16;k++)xc2[(i+k+n)%n]=1;
+ // how far the grass/pavement strip beside the road may reach before the ground belongs to another part of the circuit
+ const vr=[new Float32Array(n),new Float32Array(n)];
+ for(let i=0;i<n;i++)for(const [si,sg] of[[0,1],[1,-1]]){let v=wl[si][i]+30;for(let l=wl[si][i];l<=wl[si][i]+30;l+=1.5){const x=T.px[i]+T.nx[i]*sg*l,z=T.pz[i]+T.nz[i]*sg*l;if(near(x,z,i)<l+0.5){v=Math.max(wl[si][i]+0.5,l-2);break}}vr[si][i]=v}
+ for(const a of vr){const m=new Float32Array(n);for(let i=0;i<n;i++){let v=1e9;for(let k=-5;k<=5;k++)v=Math.min(v,a[(i+k+n)%n]);m[i]=v}a.set(m)}
+ T.vr=vr;
  if(T.def.tunnel){const [f0,f1]=T.def.tunnel;for(let i=0;i<n;i++)if(i/n>=f0&&i/n<=f1){wl[0][i]=wl[1][i]=HW+3.7}}
  T.wl=wl;T.xc=xc2}
 // the height of the road along the lap, from the real circuit's profile
@@ -4918,14 +4923,18 @@ function hOnNow(){return HM.ok&&HM.T===T&&!G.showcase&&!G.studio&&G.mode!=='ball
   if(!real)return;hmFinish();HU.hOn.value=hOnNow()?1:0;
   // grass verges that follow the road exactly (the big grass sheet is coarser, so it sits a little lower)
   const tg=texGrass.clone();tg.repeat.set(1,1);tg.needsUpdate=true;const vm=new THREE.MeshStandardMaterial({map:tg,roughness:1,color:new THREE.Color(0.93,1.02,0.86)});
-  ribbon({a:HW+3.95,b:i=>WLs(i,0)+30,ya:-0.012,yb:-0.5,mat:vm,uv:40});ribbon({a:i=>-WLs(i,1)-30,b:-HW-3.95,ya:-0.5,yb:-0.012,mat:vm,uv:40});
+  // two strips per side (so they follow the ground), never reaching over another part of the circuit
+  const VR=(i,s)=>T.vr?T.vr[s][i]:WLs(i,s)+30,mid=(i,s)=>Math.min(WLs(i,s)+8,VR(i,s));
+  ribbon({a:HW+3.95,b:i=>mid(i,0),ya:-0.012,yb:-0.15,mat:vm,uv:40});ribbon({a:i=>-mid(i,1),b:-HW-3.95,ya:-0.15,yb:-0.012,mat:vm,uv:40});
+  ribbon({a:i=>mid(i,0),b:i=>VR(i,0),ya:-0.15,yb:-0.5,mat:vm,uv:40,filter:i=>VR(i,0)-mid(i,0)>1});ribbon({a:i=>-VR(i,1),b:i=>-mid(i,1),ya:-0.5,yb:-0.15,mat:vm,uv:40,filter:i=>VR(i,1)-mid(i,1)>1});
   const TH=THEMES[T.def.th]||{};if(TH.paved){vm.map=null;vm.color.setHex(TH.paved);vm.needsUpdate=true}
   // Monaco's tunnel: walls, a roof and strip lights; the car can't go wider than the tunnel
   if(T.def.tunnel){const [f0,f1]=T.def.tunnel,inT=i=>i/T.n>=f0&&i/T.n<=f1,tw=new THREE.MeshStandardMaterial({color:0x5a5650,roughness:.9,side:THREE.DoubleSide}),tl=new THREE.MeshBasicMaterial({color:0xffe2a8});
    wall(i=>HW+2.8,0,7.2,tw,false,8,inT);wall(i=>-(HW+2.8),0,7.2,tw,true,8,inT);ribbon({a:-(HW+3.4),b:HW+3.4,ya:7.2,mat:tw,uv:8,filter:inT}).castShadow=true;ribbon({a:-(HW+3.6),b:HW+3.6,ya:9.5,mat:new THREE.MeshStandardMaterial({color:0x8d877c,roughness:1}),uv:8,filter:inT}).castShadow=true;
    ribbon({a:-0.5,b:0.5,ya:7.15,mat:tl,filter:i=>inT(i)&&i%5<3}).receiveShadow=false}
+  const hWas=HU.hOn.value;HU.hOn.value=1; // heights are needed below even if the race view isn't showing yet
   T.group.traverse(o=>{const g=o.geometry;if(!o.isMesh||!g||!g.parameters||g.parameters.width!==8000||!g.attributes.position)return;const p=g.attributes.position;
-   for(let k=0;k<p.count;k++){const x=o.position.x+p.getX(k),z=o.position.z-p.getY(k),d=hmDist(x,z),drop=d<WALL+32?0.55:d<WALL+150?0.55*(1-(d-WALL-32)/118):0;p.setZ(k,-drop)}p.needsUpdate=true;g.computeVertexNormals();if(TH.paved){o.material.map=null;o.material.color.setHex(TH.paved);o.material.needsUpdate=true;const w=T.wetMats&&T.wetMats.find(e=>e[0]===o.material);if(w)w[2]=o.material.color.clone()}})}}
+   const r=o.geometry.parameters.width/o.geometry.parameters.widthSegments*1.3;for(let k=0;k<p.count;k++){const x=o.position.x+p.getX(k),z=o.position.z-p.getY(k),d=hmDist(x,z),h0=hAt(x,z);let lo=h0,hi=h0;for(const [a,b] of[[r,0],[-r,0],[0,r],[0,-r],[r,r],[-r,r],[r,-r],[-r,-r]]){const h=hAt(x+a,z+b);lo=Math.min(lo,h);hi=Math.max(hi,h)}const cliff=hi-lo>3?h0-lo:0,drop=cliff+(d<WALL+32?0.55:d<WALL+150?0.55*(1-(d-WALL-32)/118):0);p.setZ(k,-drop)}p.needsUpdate=true;g.computeVertexNormals();if(TH.paved){o.material.map=null;o.material.color.setHex(TH.paved);o.material.needsUpdate=true;const w=T.wetMats&&T.wetMats.find(e=>e[0]===o.material);if(w)w[2]=o.material.color.clone()}});HU.hOn.value=hWas}}
 // camera, sun: ride the hills. The camera is lifted by the ground under it, and re-aimed at the lifted target.
 {const _cm=camera,v=new THREE.Vector3();camera=function(dt){_cm(dt);HU.hOn.value=hOnNow()?1:0;if(!HU.hOn.value)return;
   const c=cam,p=c.position;c.getWorldDirection(v);const t=v.y<-0.02?Math.min(500,Math.max(2,(p.y-0.8)/-v.y)):30,ax=p.x+v.x*t,ay=p.y+v.y*t,az=p.z+v.z*t,Ha=hAt(ax,az);
