@@ -630,6 +630,29 @@ body.touch.ball #nbBoost{bottom:auto;top:84px;right:12px}
 #frFold{margin:0 0 8px}#frFold .mu.sm{margin:2px 0 8px}#frFold #frAllBtn{margin-top:0}
 .car .lookT{display:block;margin:-2px 0 8px;color:var(--cyan,#3ee0ff);font-weight:700;font-size:12.5px}
 #hubBody .rclt{margin:0 0 12px}
+/* ---- phones: no long-press menus, compact race screen ---- */
+body{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+#touch,#touch button{touch-action:none}
+body.phone #tower{transform:scale(.58);transform-origin:top left}
+body.phone #tower .r:nth-child(n+5):not(.me){display:none}
+body.phone #timing{transform:scale(.58);transform-origin:top right}
+body.phone #dmg,body.phone #map{display:none!important}
+body.phone #offHint{transform:translate(-50%,-50%) scale(.5)!important}
+body.phone #touch button{border-radius:14px}
+body.phone #tL{left:8px;bottom:8px;width:96px;height:112px;font-size:26px}
+body.phone #tR{left:112px;bottom:8px;width:96px;height:112px;font-size:26px}
+body.phone #tG{right:8px;bottom:8px;width:108px;height:128px;font-size:20px}
+body.phone #tB{right:124px;bottom:8px;width:96px;height:112px;font-size:17px}
+body.phone #tA,body.phone #tE,body.phone #tO,body.phone #tX,body.phone #tJ{width:56px!important;height:34px!important;font-size:11px!important;border-radius:10px!important;bottom:144px!important;top:auto!important;left:auto!important}
+body.phone #tA{right:8px!important}body.phone #tO{right:70px!important}body.phone #tE{right:132px!important}body.phone #tX{right:194px!important}body.phone #tJ{right:70px!important;bottom:144px!important}
+body.phone.ball #tE{right:8px!important}body.phone.ball #tJ{right:70px!important;width:70px!important}
+body.phone .toast,body.phone #toast{transform:scale(.8);transform-origin:top center}
+#rotHint{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(6,6,10,.92);color:#fff;font:900 20px/1.2 "Titillium Web",sans-serif;text-align:center;padding:24px}
+#rotHint b{font-size:56px}
+body.phone #pitT{right:auto!important;left:50%!important;bottom:auto!important;top:96px!important;transform:translateX(-50%) scale(.8)!important;transform-origin:top center}
+body.phone #pitO{transform:scale(.7);transform-origin:top right;top:104px!important}
+body.phone #radio{transform:scale(.75);transform-origin:top left}
 
 #menu .pn{display:flex;flex-direction:column;width:min(520px,100%);padding:0;overflow:hidden;background:linear-gradient(90deg,rgba(9,9,13,.97) 72%,rgba(9,9,13,.84))}
 .mtop{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:22px 24px 14px}
@@ -4916,6 +4939,23 @@ function hOnNow(){return HM.ok&&HM.T===T&&!G.showcase&&!G.studio&&G.mode!=='ball
 if(!store.get('realTrk')){for(let i=0;i<12;i++){store.set('pb-'+i,null);store.set('ghost-'+i,null)}store.set('rcpb',{});store.set('realTrk',1)}
 // the big circuit name on the menu poster: smaller for the long real names, and allowed to wrap
 setInterval(()=>{const e=$('psN');if(!e)return;const L=e.textContent.length,fs=L>30?42:L>24?54:L>17?68:96;if(e._fs!==fs){e._fs=fs;e.style.fontSize=fs+'px';e.style.whiteSpace='normal';e.style.lineHeight='0.95';e.style.maxWidth='calc(100vw - 470px)';e.style.display='inline-block'}},400);
+
+// ===== s34: phone layout =====
+// Phones (touch screen whose short side is 520px or less, e.g. iPhone in landscape) get a compact race screen:
+// small timing tower (top 3 + you) and lap times, big steering and pedal buttons, the extra buttons in one small row,
+// no damage car, a smaller respawn message. Long-press no longer pops up the iPhone "Paste / Select" menu.
+// Held sideways in portrait, a message asks to turn the phone.
+function isPhone(){return document.body.classList.contains('touch')&&Math.min(innerWidth,innerHeight)<=520}
+function phoneTick(){const on=isPhone(),b=document.body;if(b.classList.contains('phone')!==on)b.classList.toggle('phone',on);
+ const racing=!$('hud').classList.contains('hide')&&!G.replay,port=on&&innerHeight>innerWidth&&racing;let r=$('rotHint');
+ if(port&&!r){r=document.createElement('div');r.id='rotHint';r.innerHTML='<b>📱↻</b><span>Turn your phone sideways to race</span>';document.body.appendChild(r)}
+ if(r)r.classList.toggle('hide',!port)}
+{const _hl=hudLayout;hudLayout=function(){phoneTick();_hl()}}
+addEventListener('resize',()=>setTimeout(()=>{phoneTick();hudLayout()},80));addEventListener('orientationchange',()=>setTimeout(()=>{phoneTick();hudLayout()},250));
+setInterval(phoneTick,800);
+// no text-selection or "Paste" pop-ups from holding the touch buttons
+['touchstart','touchend'].forEach(t=>document.addEventListener(t,e=>{const el=e.target;if(el&&el.closest&&el.closest('#touch')&&e.cancelable)e.preventDefault()},{passive:false}));
+document.addEventListener('contextmenu',e=>{if(!(e.target&&/^(INPUT|TEXTAREA)$/.test(e.target.tagName)))e.preventDefault()});
 
 
 if(store.get('set')==null&&isTouch)S.gfx=0;
