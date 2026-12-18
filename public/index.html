@@ -186,7 +186,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   <p id="mpWait" class="mu">Waiting for the host to start the race…</p>
   <div id="mpLate" class="hide"><p id="mpLateTxt"></p><div class="lbtns"><button id="mpLateWatch" class="big">👁 Watch</button><button id="mpLateBtn" class="big pri">Join the race now</button></div></div>
   <h3>Drivers</h3><div id="mpPlayers"></div>
-  <h3>Chat</h3><div id="mpChatLog" class="chatlog"></div><div class="mprow"><input id="mpChatIn" maxlength="120" placeholder="Say something…" autocomplete="off"><button id="mpChatSend">Send</button></div>
+  <div id="mpChatBox"><h3>Chat</h3><div id="mpChatLog" class="chatlog"></div><div class="mprow"><input id="mpChatIn" maxlength="120" placeholder="Say something…" autocomplete="off"><button id="mpChatSend">Send</button></div></div>
   <button id="mpLeave" class="big">Leave party</button></div>
  <button id="mpBack" class="back">Back to lobby</button>
 </div></div>
@@ -617,6 +617,15 @@ body:not(.ball) #nbBoost{display:none}
 body.ball #tE{display:grid!important}
 #tJ{display:none;width:90px;height:56px;font-size:15px!important;right:110px;bottom:124px}body.ball #tJ{display:grid!important}body.ball #tE,body.ball #tJ{place-items:center;text-align:center}body.ball #tA,body.ball #tO,body.ball #tX{display:none!important}
 body.touch.ball #nbBoost{bottom:auto;top:84px;right:12px}
+
+.invpop .iv3{flex-wrap:wrap}.invpop .iv3 [data-after]{flex-basis:100%}
+#invq{position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:69;display:flex;align-items:center;gap:8px;padding:6px 6px 6px 14px;border-radius:999px;background:rgba(14,10,24,.9);border:1px solid var(--red);font-weight:800;font-size:13px;color:#fff;box-shadow:var(--glowM);max-width:calc(100vw - 24px);white-space:nowrap}
+#invq span{overflow:hidden;text-overflow:ellipsis}#invq button{border:0;border-radius:999px;width:26px;height:26px;background:#fff2;color:#fff;font-weight:900;cursor:pointer}
+#invq.res{top:4px}
+#mpChatSide{pointer-events:auto;position:absolute;right:18px;top:18px;bottom:18px;width:min(400px,calc(100vw - 650px));display:flex;flex-direction:column;padding:16px 16px 14px;border-radius:16px;background:rgba(10,10,14,.92);border:1px solid #2a2440;border-top:3px solid var(--red);box-shadow:0 10px 40px #000a}
+#mpChatSide #mpChatBox{display:flex;flex-direction:column;flex:1;min-height:0}#mpChatSide h3{margin:0 0 10px}
+#mpChatSide .chatlog{flex:1;max-height:none;min-height:0}
+#mp .pn{width:min(600px,100%)}
 
 #menu .pn{display:flex;flex-direction:column;width:min(520px,100%);padding:0;overflow:hidden;background:linear-gradient(90deg,rgba(9,9,13,.97) 72%,rgba(9,9,13,.84))}
 .mtop{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:22px 24px 14px}
@@ -4539,6 +4548,49 @@ function ballWire(){nbHudSet();
   const N=clamp(+S.nbTeam||2,1,4),dur=NB_DUR.includes(+S.nbDur)?+S.nbDur:180;$('psK').textContent='NEON BALL';$('psN').textContent=N+'v'+N+' car football';$('psD').textContent='Neon stadium · bots fill the teams';$('psM').textContent=(dur/60)+' minute match';
   $('mSum').innerHTML=['Neon Ball',N+'v'+N,(dur/60)+' min',['Rookie','Pro','Legend'][S.diff|0]+' bots'].map(x=>'<span>'+esc(x)+'</span>').join('');$('go').textContent='KICK OFF'};
 }
+
+// ===== s28: party invites while playing solo =====
+// A friend's invite pops up even mid-race. You can join now (leaves the race), or pick "Join after this race":
+// the game remembers the party, lets you finish, shows your results for a few seconds, then takes you to the party.
+const INVQ={code:null,from:'',at:0,t:0};
+function invSoloBusy(){return G.mode&&G.mode!=='demo'&&!G.mp&&G.state!=='results'&&$('results').classList.contains('hide')}
+const _invPop=invitePop;
+invitePop=function(from,code,key){
+ if(!invSoloBusy())return _invPop(from,code,key); // in the menu: the normal Join / Not now popup
+ if(document.querySelector('.invpop[data-k="'+key+'"]'))return;if(INVQ.code===code)return;
+ document.querySelectorAll('.invpop').forEach(e=>e.remove());
+ const el=document.createElement('div');el.className='invpop';el.dataset.k=key;const nm=esc(String(from).slice(0,16));
+ el.innerHTML=`<b>🎉 ${nm} invited you to their party</b><span>Finish your race first and we'll take you there, or join straight away.</span><div class="iv3"><button class="pri" data-after>Join after this race</button><button data-now>Join now</button><button data-no>Not now</button></div>`;
+ el.querySelector('[data-after]').onclick=()=>{el.remove();invQueue(from,code)};
+ el.querySelector('[data-now]').onclick=()=>{el.remove();invQClear();acceptInvite(code)};
+ el.querySelector('[data-no]').onclick=()=>el.remove();
+ document.body.appendChild(el);setTimeout(()=>el.remove(),60000);try{au.init();au.click()}catch(e){}};
+function invQueue(from,code){Object.assign(INVQ,{code,from:String(from).slice(0,16),at:Date.now(),t:0});invChip();toast('PARTY','You’ll join '+INVQ.from+'’s party when this race ends',2.2)}
+function invQClear(){INVQ.code=null;INVQ.t=0;const c=$('invq');if(c)c.remove()}
+function invChip(){let c=$('invq');if(!INVQ.code){if(c)c.remove();return}
+ if(!c){c=document.createElement('div');c.id='invq';c.innerHTML='<span></span><button title="Cancel">✕</button>';c.querySelector('button').onclick=()=>{invQClear();toast('PARTY','Cancelled — you won’t join after the race',1.6)};document.body.appendChild(c)}
+ c.classList.toggle('res',!$('results').classList.contains('hide')); // on the results screen, sit above the panel
+ const t=INVQ.t?'🎉 Joining '+INVQ.from+'’s party…':'🎉 Joining '+INVQ.from+'’s party after this race',s=c.querySelector('span');if(s.textContent!==t)s.textContent=t}
+function invQTick(){if(!INVQ.code)return;const now=Date.now();
+ if(G.mp||(MP.room&&MP.code!==INVQ.code)||now-INVQ.at>20*60000){invQClear();return} // went online some other way, or it's been ages
+ if(MP.room&&MP.code===INVQ.code){invQClear();return}
+ if(invSoloBusy()){INVQ.t=0;invChip();return}
+ // race over (results showing) or back in the menu: a few seconds to see your result, then off to the party
+ if(!INVQ.t)INVQ.t=now;invChip();
+ if(now-INVQ.t>(G.mode==='demo'?600:3500)){const code=INVQ.code;invQClear();acceptInvite(code).catch?.(()=>{})}}
+setInterval(invQTick,400);
+
+// ===== s29: party chat on the right of the screen =====
+// On wide screens (laptops, landscape iPads) the chat box moves out of the Online panel into its own panel on the right,
+// so you can chat without scrolling down. On narrow screens (phones) it stays at the bottom of the panel.
+const CHATSIDE={home:null,next:null,side:null,mq:window.matchMedia('(min-width:1000px)')};
+function chatSideTick(){const box=$('mpChatBox'),mp=$('mp');if(!box||!mp)return;
+ if(!CHATSIDE.home){CHATSIDE.home=box.parentNode;CHATSIDE.next=box.nextSibling;
+  const s=document.createElement('div');s.id='mpChatSide';s.className='hide';mp.appendChild(s);CHATSIDE.side=s}
+ const side=CHATSIDE.side,want=CHATSIDE.mq.matches&&!!MP.room&&!mp.classList.contains('hide');
+ if(want&&box.parentNode!==side){side.appendChild(box);side.classList.remove('hide');const l=$('mpChatLog');if(l)l.scrollTop=l.scrollHeight}
+ else if(!want&&box.parentNode===side){CHATSIDE.home.insertBefore(box,CHATSIDE.next);side.classList.add('hide')}}
+setInterval(chatSideTick,300);CHATSIDE.mq.addEventListener?.('change',chatSideTick);
 
 
 if(store.get('set')==null&&isTouch)S.gfx=0;
