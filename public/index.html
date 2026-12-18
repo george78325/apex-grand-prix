@@ -4948,6 +4948,8 @@ function hOnNow(){return HM.ok&&HM.T===T&&!G.showcase&&!G.studio&&G.mode!=='ball
 if(!store.get('realTrk')){for(let i=0;i<12;i++){store.set('pb-'+i,null);store.set('ghost-'+i,null)}store.set('rcpb',{});store.set('realTrk',1)}
 // the big circuit name on the menu poster: smaller for the long real names, and allowed to wrap
 setInterval(()=>{const e=$('psN');if(!e)return;const L=e.textContent.length,fs=L>30?42:L>24?54:L>17?68:96;if(e._fs!==fs){e._fs=fs;e.style.fontSize=fs+'px';e.style.whiteSpace='normal';e.style.lineHeight='0.95';e.style.maxWidth='calc(100vw - 470px)';e.style.display='inline-block'}},400);
+// hills on/off is decided right before every frame is drawn, whatever the mode (Neon Ball has its own camera code)
+{const _rr=R.render.bind(R);R.render=function(sc,c){HU.hOn.value=hOnNow()?1:0;return _rr(sc,c)}}
 
 // ===== s34: phone layout =====
 // Phones (touch screen whose short side is 520px or less, e.g. iPhone in landscape) get a compact race screen:
