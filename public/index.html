@@ -629,6 +629,7 @@ body.touch.ball #nbBoost{bottom:auto;top:84px;right:12px}
 #mpOnline.folded .onl.off{display:none}
 #frFold{margin:0 0 8px}#frFold .mu.sm{margin:2px 0 8px}#frFold #frAllBtn{margin-top:0}
 .car .lookT{display:block;margin:-2px 0 8px;color:var(--cyan,#3ee0ff);font-weight:700;font-size:12.5px}
+#hubBody .rclt{margin:0 0 12px}
 
 #menu .pn{display:flex;flex-direction:column;width:min(520px,100%);padding:0;overflow:hidden;background:linear-gradient(90deg,rgba(9,9,13,.97) 72%,rgba(9,9,13,.84))}
 .mtop{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:22px 24px 14px}
@@ -3225,16 +3226,17 @@ async function lbSubmit(k,t,rec,tr){try{await lbInit();const me=meInfo(),car=(G.
  if(LB.mode==='srv'){const r=await fetch('/api/lb',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({k,id:myPid(),t:+t.toFixed(3),car,g},me))});return r.ok?await r.json():null}
  if(LB.mode==='db'){const ref=LB.db.doc('lb/'+LB.uid),snap=await ref.get(),d=snap.exists?Object.assign({},snap.data()):{};const tr0=Object.assign({},d.tr||{}),gs=Object.assign({},d.g||{}),wk=Object.assign({},d.wk||{});
   if(k==='rt')d.rt=Math.round(t);else if(k.startsWith('wk-')){if(wk.k!==k||!wk.t||t<wk.t){wk.k=k;wk.t=+t.toFixed(3);wk.car=car;d.wk=wk}else return null}
+  else if(k.startsWith('rc-')){const rc=Object.assign({},d.rc||{});if(rc[k]&&rc[k]<=t)return null;rc[k]=+t.toFixed(3);d.rc=rc} // full-race times
   else{const i=k.slice(3);if(tr0[i]&&tr0[i]<=t)return null;tr0[i]=+t.toFixed(3);d.tr=tr0;if(g&&g.length<9000){gs[i]=g;d.g=gs}}
   Object.assign(d,me,{car,at:Date.now()});await ref.set(d);return{ok:1}}}catch(e){console.warn('leaderboard',e);return null}}
 function lbSubmitRating(r){lbSubmit('rt',r,null)}
 async function lbFetch(k){await lbInit();const c=LB.cache[k];if(c&&Date.now()-c.at<20000)return c.v;let v=null;
  try{if(LB.mode==='srv'){const r=await fetch('/api/lb?k='+encodeURIComponent(k)+'&n=50&id='+myPid(),{cache:'no-store'});if(r.ok){const j=await r.json();v={top:j.top.map(e=>Object.assign(e,{me:e.id===myPid()})),total:j.total,me:j.me}}}
  else if(LB.mode==='db'){const snap=await LB.db.collection('lb').get(),rows=[];snap.docs.forEach(s=>{const d=s.data()||{};let t=null;
-   if(k==='rt')t=d.rt;else if(k.startsWith('wk-'))t=d.wk&&d.wk.k===k?d.wk.t:null;else t=d.tr&&d.tr[k.slice(3)];
+   if(k==='rt')t=d.rt;else if(k.startsWith('wk-'))t=d.wk&&d.wk.k===k?d.wk.t:null;else if(k.startsWith('rc-'))t=d.rc&&d.rc[k];else t=d.tr&&d.tr[k.slice(3)];
    if(typeof t==='number'&&isFinite(t))rows.push({id:s.id,nm:String(d.nm||'Driver').slice(0,24),ct:String(d.ct||'').slice(0,3),num:d.num|0,car:String(d.car||'').slice(0,24),t,g:!!(k.startsWith('tr-')&&d.g&&d.g[k.slice(3)]),me:s.id===LB.uid})});
   rows.sort((a,b)=>k==='rt'?b.t-a.t:a.t-b.t);const mi=rows.findIndex(r=>r.me);v={top:rows.slice(0,50),total:rows.length,me:mi>=0?Object.assign({rank:mi+1},rows[mi]):null}}}catch(e){console.warn('leaderboard',e)}
- if(!v){const p=progGet();const local=[];if(k==='rt')local.push({nm:meInfo().nm,ct:meInfo().ct,t:p.rating,me:true});else if(k.startsWith('wk-')){const w=p.weekly[k.slice(3)];if(w&&w.best)local.push(Object.assign(meInfo(),{t:w.best,me:true}))}else{const pb=store.get('pb-'+k.slice(3));if(pb)local.push(Object.assign(meInfo(),{t:pb,me:true}))}
+ if(!v){const p=progGet();const local=[];if(k==='rt')local.push({nm:meInfo().nm,ct:meInfo().ct,t:p.rating,me:true});else if(k.startsWith('wk-')){const w=p.weekly[k.slice(3)];if(w&&w.best)local.push(Object.assign(meInfo(),{t:w.best,me:true}))}else if(k.startsWith('rc-')){const b=(store.get('rcpb')||{})[k];if(b)local.push(Object.assign(meInfo(),{t:b,me:true}))}else{const pb=store.get('pb-'+k.slice(3));if(pb)local.push(Object.assign(meInfo(),{t:pb,me:true}))}
   v={top:local,total:local.length,me:local[0]?Object.assign({rank:1},local[0]):null,offline:true}}
  LB.cache[k]={at:Date.now(),v};return v}
 async function lbGhost(k,id){await lbInit();try{if(LB.mode==='srv'){const r=await fetch('/api/ghost?k='+encodeURIComponent(k)+'&id='+encodeURIComponent(id));if(r.ok){const j=await r.json();return ghostUnpack(j.g)}}
@@ -3245,6 +3247,7 @@ async function lbSync(){await lbInit();if(LB.mode!=='srv'||LB.syncing)return;
  let boot='';try{const r=await fetch('/api/lb/ping',{cache:'no-store'});if(!r.ok)return;boot=String((await r.json()).boot||'')}catch(e){return}
  const done=store.get('lbsync')||{};const day=todayKey();if(done.d===day&&done.m===LB.mode&&(done.b||'')===boot)return;LB.syncing=true;try{
  for(let i=0;i<NTRK;i++){const pb=store.get('pb-'+i);if(pb)await lbSubmit('tr-'+i,pb,store.get('ghost-'+i),i)}
+ const rb=store.get('rcpb')||{};for(const k in rb)if(/^rc-\d+-(3|5|10)$/.test(k))await lbSubmit(k,rb[k],null);
  const p=progGet();const wk='wk-'+weekKey(),w=p.weekly[weekKey()];if(w&&w.best)await lbSubmit(wk,w.best,store.get('ghost-wk-'+weekKey()));if(p.st.onl)await lbSubmit('rt',p.rating,null);
  store.set('lbsync',{d:day,m:LB.mode,b:boot})}finally{LB.syncing=false}}
 function lbRowHTML(e,i,k){const val=k==='rt'?rtPill(e.t,false,true):fmt(e.t);return`<tr class="${e.me?'me':''}"><td>${e.rank||i+1}</td><td>${esc(e.nm)}${e.ct?` <small class="mu">${esc(e.ct)}</small>`:''}${e.num?` <small class="mu">#${e.num|0}</small>`:''}${e.car&&k!=='rt'?`<br><small class="mu">${esc(e.car)}</small>`:''}</td><td><b>${val}</b></td><td>${e.g&&!e.me&&k.startsWith('tr-')?`<button class="ghb" data-gk="${esc(k)}" data-gid="${esc(e.id)}" data-gn="${esc(e.nm)}">Race ghost</button>`:''}</td></tr>`}
@@ -3253,8 +3256,9 @@ async function lbRender(el,key){const host=el||$('hubBody');key=key||'rt';host.d
  host.innerHTML=`<div id="lbBody"><p class="mu">Loading…</p></div>`;
  const v=await lbFetch(key),b=host.querySelector('#lbBody');if(!b||host.dataset.k!==key)return;
  const note=LB.mode==='srv'?'Everyone who plays on this website.':LB.mode==='db'?'Everyone signed in who opens this game in Claude.':'Online leaderboards are not available here, so this shows your own record.';
- const intro=key==='rt'?'<p class="mu">Online rating goes up when you beat other players in online races. '+note+' For lap times, use the 🏆 Leaderboard button on each destination.</p>':'<p class="mu">Best lap of every driver here. '+note+' Race anyone’s ghost to see where they are faster.</p>';
- b.innerHTML=intro+(v.top.length?`<table class="lbt"><thead><tr><th>#</th><th>Driver</th><th>${key==='rt'?'Rating':'Lap'}</th><th></th></tr></thead><tbody>${v.top.map((e,i)=>lbRowHTML(e,i,key)).join('')}${v.me&&!v.top.some(e=>e.me)?lbRowHTML(v.me,v.me.rank-1,key):''}</tbody></table>`:'<p>No times yet. Be the first.</p>')}
+ const rcL=key.startsWith('rc-')?key.split('-')[2]:0;
+ const intro=rcL?'<p class="mu">Fastest full '+rcL+'-lap race of every driver here, from lights out to the chequered flag (time penalties included). '+note+'</p>':key==='rt'?'<p class="mu">Online rating goes up when you beat other players in online races. '+note+' For lap times, use the 🏆 Leaderboard button on each destination.</p>':'<p class="mu">Best lap of every driver here. '+note+' Race anyone’s ghost to see where they are faster.</p>';
+ b.innerHTML=intro+(v.top.length?`<table class="lbt"><thead><tr><th>#</th><th>Driver</th><th>${key==='rt'?'Rating':rcL?'Race time':'Lap'}</th><th></th></tr></thead><tbody>${v.top.map((e,i)=>lbRowHTML(e,i,key)).join('')}${v.me&&!v.top.some(e=>e.me)?lbRowHTML(v.me,v.me.rank-1,key):''}</tbody></table>`:'<p>No times yet. Be the first.</p>')}
 async function lbMini(k,el){if(!el)return;el.innerHTML='<p class="mu">Loading leaderboard…</p>';const v=await lbFetch(k);if(!el.isConnected)return;
  el.innerHTML=v.top.length?`<table class="lbt sm"><tbody>${v.top.slice(0,5).map((e,i)=>lbRowHTML(e,i,k)).join('')}${v.me&&v.me.rank>5?lbRowHTML(v.me,v.me.rank-1,k):''}</tbody></table>`:'<p class="mu">No times this week yet.</p>'}
 async function raceGhost(k,id,nm){const g=await lbGhost(k,id);if(!g||g.length<30){$('hubBody').insertAdjacentHTML('afterbegin','<p class="note">That ghost could not be loaded. Try again in a moment.</p>');return}
@@ -3553,25 +3557,37 @@ function rtWire(){
  const _mo=mpOpen;mpOpen=async function(){rtCard();rtRankFetch();return _mo()};
  setInterval(()=>{if(!$('mp').classList.contains('hide'))rtCard()},3000)}
 
-/* ===================== DESTINATION ROWS: everyone's best laps ===================== */
+/* ===================== DESTINATION ROWS: everyone's best full-race times ===================== */
+// One board per destination per race length (3, 5 or 10 laps), so you only race against the same distance.
+const RC_LAPS=[3,5,10];const rcLaps=()=>RC_LAPS.includes(+S.laps)?+S.laps:5;const rcKey=(i,l)=>'rc-'+i+'-'+(l||rcLaps());
 const REC={at:0,v:null,busy:null};
-async function lbRecords(force){if(REC.busy)return REC.busy;if(!force&&REC.v&&Date.now()-REC.at<30000)return REC.v;
+async function lbRecords(force){if(REC.busy)return REC.busyLp===rcLaps()?REC.busy:REC.busy.then(()=>lbRecords(true)); // lap count changed while loading: load again
+ if(REC.lp!==rcLaps())force=true;if(!force&&REC.v&&Date.now()-REC.at<30000)return REC.v;const LP=rcLaps();REC.busyLp=LP;
  REC.busy=(async()=>{await lbInit();const out={};
-  try{if(LB.mode==='srv'){const rs=await Promise.all(TRACKS.slice(0,NTRK).map((t,i)=>fetch('/api/lb?k=tr-'+i+'&n=3&id='+myPid(),{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null)));
+  try{if(LB.mode==='srv'){const rs=await Promise.all(TRACKS.slice(0,NTRK).map((t,i)=>fetch('/api/lb?k='+rcKey(i,LP)+'&n=3&id='+myPid(),{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null)));
      rs.forEach((j,i)=>{if(j&&Array.isArray(j.top))out[i]={top:j.top.map(e=>({nm:String(e.nm||'Driver'),t:+e.t,me:e.id===myPid()})),me:j.me?{rank:j.me.rank,t:+j.me.t}:null,total:j.total|0}})}
-   else if(LB.mode==='db'){const snap=await LB.db.collection('lb').get();TRACKS.slice(0,NTRK).forEach((t,i)=>{const rows=[];snap.docs.forEach(s=>{const d=s.data()||{},v=d.tr&&d.tr[i];if(typeof v==='number'&&isFinite(v))rows.push({nm:String(d.nm||'Driver').slice(0,24),t:v,me:s.id===LB.uid})});
+   else if(LB.mode==='db'){const snap=await LB.db.collection('lb').get();TRACKS.slice(0,NTRK).forEach((t,i)=>{const rows=[];snap.docs.forEach(s=>{const d=s.data()||{},v=d.rc&&d.rc[rcKey(i,LP)];if(typeof v==='number'&&isFinite(v))rows.push({nm:String(d.nm||'Driver').slice(0,24),t:v,me:s.id===LB.uid})});
      rows.sort((a,b)=>a.t-b.t);const mi=rows.findIndex(r=>r.me);out[i]={top:rows.slice(0,3),me:mi>=0?{rank:mi+1,t:rows[mi].t}:null,total:rows.length}})}}catch(e){console.warn('records',e)}
-  REC.v=out;REC.at=Date.now();REC.busy=null;trkDecorate();return out})();return REC.busy}
-function trkDecorate(){const recs=REC.v||{};document.querySelectorAll('#trkSel button').forEach(b=>{const i=+b.dataset.v,r=recs[i],pb=store.get('pb-'+i);let lines=[];
+  REC.v=out;REC.lp=LP;REC.at=Date.now();REC.busy=null;trkDecorate();return out})();return REC.busy}
+function trkDecorate(){const recs=REC.v||{},LP=REC.lp||rcLaps();document.querySelectorAll('#trkSel button').forEach(b=>{const i=+b.dataset.v,r=recs[i],pb=(store.get('rcpb')||{})[rcKey(i,LP)];let lines=[];
   if(r&&r.top.length){lines=r.top.map((e,k)=>({k:k+1,nm:e.me?'You':e.nm,t:e.t,me:e.me}));
    const mine=r.me||(pb&&!lines.some(l=>l.me)?{rank:null,t:pb}:null);if(mine&&!lines.some(l=>l.me)){if(lines.length>=3)lines.pop();lines.push({k:mine.rank?'#'+mine.rank:'–',nm:'You',t:mine.t,me:true})}}
   else if(pb)lines=[{k:'',nm:'Your best',t:pb,me:true}];
   let e=b.querySelector('em');if(!e){e=document.createElement('em');b.appendChild(e)}
-  e.title='See every time at '+TRACKS[i].name;e.dataset.lb=i;
-  const html=lines.map(l=>`<span class="ln${l.me?' me':''}${l.k===1?' p1':''}"><i>${l.k}</i><s>${esc(l.nm)}</s><u>${fmt(l.t)}</u></span>`).join('')+(lines.length?'':'<span class="none">No times yet</span>')+`<b class="tlb">🏆 Leaderboard${r&&r.total?' · '+r.total:''}</b>`;
+  e.title='See every race time at '+TRACKS[i].name;e.dataset.lb=i;
+  const html=lines.map(l=>`<span class="ln${l.me?' me':''}${l.k===1?' p1':''}"><i>${l.k}</i><s>${esc(l.nm)}</s><u>${fmt(l.t)}</u></span>`).join('')+(lines.length?'':'<span class="none">No times yet</span>')+`<b class="tlb">🏆 ${LP}-lap race board${r&&r.total?' · '+r.total:''}</b>`;
   if(e.dataset.h!==html){e.dataset.h=html;e.innerHTML=html}})}
-function openTrackBoard(i){const h=$('hub');h.classList.remove('hide');h.classList.add('trkb');$('hubTitle').textContent='Lap times · '+TRACKS[i].name;lbRender($('hubBody'),'tr-'+i)}
-function recWire(){$('trkSel').addEventListener('click',e=>{const em=e.target.closest('em[data-lb]');if(em){e.stopImmediatePropagation();e.preventDefault();openTrackBoard(+em.dataset.lb)}},true);
+function openTrackBoard(i,lp){lp=lp||rcLaps();const h=$('hub');h.classList.remove('hide');h.classList.add('trkb');$('hubTitle').textContent='Race times · '+TRACKS[i].name;
+ const b=$('hubBody');b.innerHTML=`<div class="seg rclt">${RC_LAPS.map(l=>`<button data-rl="${l}" class="${l===lp?'on':''}">${l} laps</button>`).join('')}</div><div id="rcBoard"></div>`;
+ b.querySelectorAll('[data-rl]').forEach(x=>x.onclick=()=>openTrackBoard(i,+x.dataset.rl));lbRender($('rcBoard'),rcKey(i,lp))}
+// finished a full race on your own (Race or Grand Prix Career)? your total time goes on that destination's board for that race length
+function rcEligible(){return G.mode==='race'&&!G.mp&&!G.weekly&&!G.rush&&!G.practice&&S.track<NTRK&&RC_LAPS.includes(G.laps)&&!(XS&&XS.event)&&P&&P.fin&&!P.dnf}
+{const _sr=showResults;showResults=function(refresh){_sr(refresh);if(refresh||G.rcDone||!rcEligible())return;G.rcDone=true;
+  const t=+(P.fin+(P.pen||0)).toFixed(3),k=rcKey(S.track,G.laps),pb=store.get('rcpb')||{},old=pb[k];
+  if(!old||t<old){pb[k]=t;store.set('rcpb',pb);setTimeout(()=>toast(old?'NEW BEST RACE':'RACE TIME SET',fmt(t)+' · '+G.laps+'-lap board at '+TRACKS[S.track].name,2.6),1200)}
+  lbSubmit(k,t,null,S.track)};
+ const _ss=setupSession;setupSession=function(...a){G.rcDone=false;return _ss(...a)}}
+function recWire(){$('lapSel')&&$('lapSel').addEventListener('click',()=>setTimeout(()=>{REC.at=0;lbRecords(true)},60));$('trkSel').addEventListener('click',e=>{const em=e.target.closest('em[data-lb]');if(em){e.stopImmediatePropagation();e.preventDefault();openTrackBoard(+em.dataset.lb)}},true);
  const tick=()=>{if(!$('menu').classList.contains('hide'))lbRecords()};setTimeout(tick,1500);setInterval(tick,30000);
  const _ls=lbSubmit;lbSubmit=async function(...a){const r=await _ls(...a);REC.at=0;return r}}
 
@@ -4163,7 +4179,7 @@ function rushWire(){
 // The server keeps a waiting list per player; the game collects it when online, adds the friends and says who made them friends.
 const OWNFR={busy:false,at:0};
 async function ownerLinksTick(){if(OWNFR.busy||LB.mode!=='srv'||!LOB.r)return;OWNFR.busy=true;
- try{const r=await fetch('/api/friendlinks?pid='+myPid(),{cache:'no-store'});if(!r.ok)return;const j=await r.json(),ls=(j&&j.links)||[];if(j&&j.rename&&j.rename.nm)await ownerRename(String(j.rename.nm));if(!ls.length)return;
+ try{const r=await fetch('/api/friendlinks?pid='+myPid(),{cache:'no-store'});if(!r.ok)return;const j=await r.json(),ls=(j&&j.links)||[];if(j&&j.rename&&j.rename.nm)await ownerRename(String(j.rename.nm));if(j&&j.owner)ownerPerks();if(!ls.length)return;
   const got=[],names=[];for(const l of ls){if(!l||typeof l.pid!=='string'||l.pid===myPid())continue;const had=friendsGet().some(f=>f.pid===l.pid);frAddPid(l.pid,l.nm,l.ct);got.push(l.pid);if(!had)names.push(String(l.nm||'Driver').slice(0,16))}
   if(got.length)await fetch('/api/friendlinks',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pid:myPid(),got})});
   if(names.length){try{onlineRender();lobbyPub(true)}catch(e){}
@@ -4180,6 +4196,10 @@ function ownerLinksWire(){setInterval(ownerLinksTick,15000);setTimeout(ownerLink
 function partyTitle(){const el=$('mpPartyT');if(!el||!MP.room)return;let h=null;try{h=mpHostPeer()}catch(e){}
  const nm=h&&h.p&&h.p.nm?String(h.p.nm).slice(0,16):'';el.textContent=h&&(h.me||h.peer===MP.room.myId())?'🎉 Your party':nm?'🎉 '+nm+'’s party':'🎉 Party'}
 setInterval(partyTitle,1000);
+
+// the owner's own game (the player marked "This is me" on /admin) gets the Apex Phantom, no level needed
+function ownerPerks(){const g=garage();if(!g.owned.includes('ph')){g.owned.push('ph');store.set('garage',g);try{if(!$('shop').classList.contains('hide'))renderShop()}catch(e){}
+  toast('🎁 OWNER PERK','The Apex Phantom is now in your garage',3.2)}}
 
 // ===== s27: NEON BALL — car football in a neon stadium, 1v1 to 4v4 =====
 // Blue (team 0) defends the goal at x=-L and attacks +L; orange (team 1) the other way.

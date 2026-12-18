@@ -146,7 +146,7 @@ setInterval(async () => {
   if (!GH.ready) return; // never save to the gist before it has been read, so an empty board can't overwrite it
   GH.busy = true; try { await gistSave(b, pl); GH.fails = 0; GH.err = ''; } catch (e) { GH.fails++; GH.err = String(e.message || e); if (b) dirty = true; if (pl) playersDirty = true; console.log('Could not save to GitHub: ' + GH.err); } GH.busy = false;
 }, 20000);
-const KEY = /^(tr-\d{1,2}|wk-\d{4}-W\d{2}|dr-\d{8}|rt)$/; // dr-YYYYMMDD = Daily Rush
+const KEY = /^(tr-\d{1,2}|rc-\d{1,2}-(3|5|10)|wk-\d{4}-W\d{2}|dr-\d{8}|rt)$/; // dr-YYYYMMDD = Daily Rush · rc-TRACK-LAPS = full-race times
 const hits = new Map();
 setInterval(() => hits.clear(), 60000);
 const json = (res, code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(obj)); };
@@ -179,7 +179,7 @@ function api(req, res, pathname, q) {
     const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
     if ((nameHits.get(ip) || 0) > 60) return json(res, 429, { links: [] }); nameHits.set(ip, (nameHits.get(ip) || 0) + 1);
     const okPid = v => typeof v === 'string' && /^[a-z0-9]{6,24}$/.test(v);
-    if (req.method !== 'POST') { const pid = q.get('pid'); if (!okPid(pid)) return json(res, 400, { links: [] }); return json(res, 200, { links: links.pending[pid] || [], rename: (links.rename && links.rename[pid]) || null }); }
+    if (req.method !== 'POST') { const pid = q.get('pid'); if (!okPid(pid)) return json(res, 400, { links: [] }); return json(res, 200, { links: links.pending[pid] || [], rename: (links.rename && links.rename[pid]) || null, owner: !!links.owner && links.owner === pid }); } // owner: this game is the owner's (gets the Apex Phantom)
     let body = ''; req.on('data', c => { body += c; if (body.length > 4000) req.destroy(); });
     req.on('end', () => { let m; try { m = JSON.parse(body); } catch { return json(res, 400, { ok: false }); }
       if (!okPid(m.pid) || !Array.isArray(m.got)) return json(res, 400, { ok: false });
@@ -253,7 +253,7 @@ function api(req, res, pathname, q) {
       let m; try { m = JSON.parse(body); } catch { return json(res, 400, { err: 'json' }); }
       const k = m && m.k, t = +m.t, id = clean(m.id, 24);
       if (!KEY.test(k || '') || !/^[a-z0-9]{6,24}$/.test(id) || !isFinite(t)) return json(res, 400, { err: 'bad' });
-      if (k === 'rt' ? (t < 100 || t > 4000) : (t < 15 || t > 900)) return json(res, 400, { err: 'range' });
+      if (k === 'rt' ? (t < 100 || t > 4000) : k.startsWith('rc-') ? (t < 30 || t > 7200) : (t < 15 || t > 900)) return json(res, 400, { err: 'range' }); // a whole race can take up to 2 hours
       const g = typeof m.g === 'string' && m.g.length <= 16000 && /^[A-Za-z0-9_-]*$/.test(m.g) ? m.g : null;
       const b = boards.get(k) || new Map(); boards.set(k, b);
       const old = b.get(id), better = !old || (k === 'rt' ? true : t < old.t);
