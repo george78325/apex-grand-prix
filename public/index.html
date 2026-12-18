@@ -239,7 +239,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
    <button data-v="career"><i>05</i><b>Grand Prix Career</b><small>Seasons, qualifying, contracts</small></button>
    <button data-v="weekly"><i>06</i><b>Weekly</b><small>One car, one track</small></button>
   </div>
-  <div class="tabs" id="mTabs"><button data-t="trk" class="on">Destination</button><button data-t="race" id="tabRace">Race type</button></div>
+  <div class="tabs" id="mTabs"><button data-t="trk" class="on">Destination</button><button data-t="race" id="tabRace">Race settings</button></div>
   <div class="mbody">
    <div class="tpane act" data-p="trk">
     <div id="champBox" class="note hide"></div>
@@ -4712,6 +4712,11 @@ makeCar=function(team,ghost,num,compound,tcamY){const L=lookOf(team);if(!L)retur
 // the shop: a line saying what makes each car look different
 {const _rs=renderShop;renderShop=function(){_rs();document.querySelectorAll('#carList .car').forEach(el=>{const c=CARS.find(x=>x.id===el.dataset.pv);if(!c||!c.look||el.querySelector('.lookT'))return;
   const p=el.querySelector('p');if(p)p.insertAdjacentHTML('afterend',`<small class="lookT">✦ ${esc(c.look)}</small>`)})}}
+
+// ===== s32: driving assists start on Pro =====
+// Everyone starts on Pro (no braking or steering help). Existing players are moved to Pro once;
+// after that it's their choice again in ⚙ Settings → Options → Driving assists.
+if(!store.get('asPro')){S.assist=2;store.set('set',S);store.set('asPro',1)}
 
 
 if(store.get('set')==null&&isTouch)S.gfx=0;
