@@ -173,7 +173,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
  <div class="fadd"><input id="fcIn" maxlength="12" placeholder="Type your shared code, e.g. ZOOM42" autocomplete="off" aria-label="Friend code"><button id="fcGo">Add friend</button></div>
  <p id="fcStat" class="fcstat">Only people you’ve added as friends show up here.</p>
  <div id="mpOnline"><p class="mu">Looking for your friends…</p></div>
- <div id="frRecentWrap" class="hide"><h3>Recently played with</h3><p class="mu sm">Raced with someone you liked? Send them a friend request, and they can accept it next time they are online.</p><div id="frRecent"></div></div>
+
  <div id="mpJoinBox"><div class="mprow hide"><input id="mpCode" maxlength="6" placeholder="Room code" autocomplete="off"><button id="mpJoin">Join</button></div>
   <h3>Race with friends</h3><p class="mu sm">Start a party, then press <b>Invite</b> next to a friend above. Friends can also join your party from their own list.</p><button id="mpCreate" class="big pri">🎉 Start a party</button></div>
  <div id="mpLobby" class="hide"><div class="code"><span id="mpPartyT">🎉 Party</span><b id="mpCodeShow" class="hide"></b></div><p class="mu" id="mpSettings"></p>
@@ -3681,7 +3681,7 @@ function recentRender(){const el=$('frRecent');if(!el)return;const r=recentGet()
  const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'};
  const html=r.map(e=>{const fr=isFriend(e.pid),sent=out.some(o=>o.pid===e.pid);return`<div class="onl rec"><div><b>${esc(e.nm)}</b> <small class="mu">${esc(e.ct||'')}</small><small class="st off">Raced ${ago(e.at)}</small></div><span class="oa">${fr?'<button class="done" disabled>Friends ✓</button>':sent?'<button class="done" disabled>Request sent</button>':`<button data-fradd="${esc(e.pid)}">Add friend</button>`}</span></div>`}).join('');
  if(el.dataset.h!==html){el.dataset.h=html;el.innerHTML=html}}
-function recentWire(){$('frRecent').addEventListener('click',e=>{const b=e.target.closest('button[data-fradd]');if(b)frRequest(b.dataset.fradd)});
+function recentWire(){$('frRecent')&&$('frRecent').addEventListener('click',e=>{const b=e.target.closest('button[data-fradd]');if(b)frRequest(b.dataset.fradd)});
  setInterval(()=>{recentTrack();frRequestTick();if(!$('mp').classList.contains('hide'))recentRender()},1500);recentRender()}
 
 /* ===================== FRIENDS THAT STAY: backup and self-repair ===================== */
