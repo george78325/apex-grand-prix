@@ -4886,14 +4886,17 @@ function pyBuild(){const n=T.n,E=T.def.elev,py=new Float32Array(n);
  // where the track crosses itself (Suzuka): the later road goes over on a bridge, the earlier one dips under it
  const sep=Math.round(150/T.ds),pairs=[];for(let i=0;i<n;i+=2)for(let j=i+sep;j<n;j+=2){let d=j-i;if(n-d<sep)continue;if(Math.hypot(T.px[i]-T.px[j],T.pz[i]-T.pz[j])<HW)pairs.push([i,j])}
  if(pairs.length){const [i,j]=pairs[pairs.length>>1],m=(p[i]+p[j])/2,R=Math.round(220/T.ds),d1=m-p[i],d2=m-p[j];
-  const lo=m-4.5,up=m+5;for(let k=-R;k<=R;k++){const w=0.5+0.5*Math.cos(Math.PI*k/R);p[(i+k+n)%n]+=(lo-p[i])*w;p[(j+k+n)%n]+=(up-p[j])*w}
-  T.bridge={lo:i,up:j,span:Math.round(70/T.ds)}}else T.bridge=null
+  for(let k=-R;k<=R;k++){const w=0.5+0.5*Math.cos(Math.PI*k/R);p[(i+k+n)%n]+=d1*w;p[(j+k+n)%n]+=d2*w}
+  T.bridge={lo:i,up:j,span:Math.round(165/T.ds),R}}else T.bridge=null
  // where two parts of the circuit pass within 24 m (a hairpin's two sides), ease their heights together so the road isn't twisted
  const nearB=(a,b)=>{if(!T.bridge)return false;const B=T.bridge,R2=Math.round(260/T.ds),cd=(x,y)=>{let d=Math.abs(x-y);return Math.min(d,n-d)};return (cd(a,B.lo)<R2&&cd(b,B.up)<R2)||(cd(a,B.up)<R2&&cd(b,B.lo)<R2)};
  for(let it=0;it<4;it++){const corr=new Float32Array(n),cnt=new Float32Array(n),gap=Math.round(24/T.ds);
   for(let i=0;i<n;i+=2)for(let j=i+gap;j<n;j+=2){if(n-(j-i)<gap||nearB(i,j))continue;const d=Math.hypot(T.px[i]-T.px[j],T.pz[i]-T.pz[j]);if(d>24)continue;const m=(p[i]+p[j])/2,w=1-d/30;corr[i]+=(m-p[i])*w;cnt[i]+=w;corr[j]+=(m-p[j])*w;cnt[j]+=w}
   let any=false;for(let i=0;i<n;i++)if(cnt[i]){corr[i]/=cnt[i];any=true}if(!any)break;const cs=smooth(smooth(corr,14),14);for(let i=0;i<n;i++)p[i]+=cs[i]*2.2}
- p=smooth(p,6);T.py=p;
+ p=smooth(p,6);
+ // bridge: the later road climbs onto an embankment and bridge, the earlier one dips under it (10 m between the two road surfaces)
+ if(T.bridge){const B=T.bridge,R=B.R,m=(p[B.lo]+p[B.up])/2;p[B.lo]=p[B.up]=m;for(let k=-R;k<=R;k++){const w=0.5+0.5*Math.cos(Math.PI*k/R);if(k)p[(B.lo+k+n)%n]+=(m-p[(B.lo+k+n)%n])*w*w,p[(B.up+k+n)%n]+=(m-p[(B.up+k+n)%n])*w*w;p[(B.lo+k+n)%n]-=4.5*w;p[(B.up+k+n)%n]+=5.5*w}}
+ T.py=p;
  // on the bridge the cars can't go past the parapets
  if(T.bridge&&T.wl)for(let i=0;i<n;i++)if(BRi(i)){T.wl[0][i]=T.wl[1][i]=HW+2.5}}
 // is road sample i on the bridge deck?
@@ -4911,6 +4914,10 @@ function hmBuild(){const n=T.n,M=1250,b=T.b||(()=>{let a=1e9,c=-1e9,d=1e9,e=-1e9
  Object.assign(HM,{nx,nz,minx,minz,cell,dist,Hn,T})}
 function hmFinish(){const {nx,nz,minx,minz,cell,dist,Hn}=HM,N=nx*nz;let lo=1e9;for(let i=0;i<T.n;i++)lo=Math.min(lo,T.py[i]);const Hw=lo-1.6,wet=new Uint8Array(N);
  for(let g=0;g<N;g++){if(T.water&&inWater(minx+((g%nx)+0.5)*cell,minz+(((g/nx)|0)+0.5)*cell)&&dist[g]>WALL+20){wet[g]=1;Hn[g]=Hw}}
+ // round the bridge: ground away from the roads becomes a smooth slope between them (no steps or ledges)
+ if(T.bridge){const B=T.bridge,cx=T.px[B.lo],cz=T.pz[B.lo],Rr=320,gx0=Math.max(1,Math.floor((cx-Rr-minx)/cell)),gx1=Math.min(nx-2,Math.ceil((cx+Rr-minx)/cell)),gz0=Math.max(1,Math.floor((cz-Rr-minz)/cell)),gz1=Math.min(nz-2,Math.ceil((cz+Rr-minz)/cell)),free=[];
+  for(let gz=gz0;gz<=gz1;gz++)for(let gx=gx0;gx<=gx1;gx++){const g=gz*nx+gx;if(!wet[g]&&dist[g]>WALL+3&&Math.hypot(minx+(gx+.5)*cell-cx,minz+(gz+.5)*cell-cz)<Rr)free.push(g)}
+  for(let it=0;it<700;it++)for(const g of free){const v=(Hn[g-1]+Hn[g+1]+Hn[g-nx]+Hn[g+nx])/4;Hn[g]+=(v-Hn[g])*1.85}}
  // wide blur for the far-away hills
  const blur=(a,r)=>{const o=new Float32Array(N),t=new Float32Array(N);for(let p=0;p<3;p++){for(let gz=0;gz<nz;gz++){let s=0;const row=gz*nx;for(let k=-r;k<=r;k++)s+=a[row+clamp(k,0,nx-1)];for(let gx=0;gx<nx;gx++){t[row+gx]=s/(2*r+1);s+=a[row+Math.min(nx-1,gx+r+1)]-a[row+Math.max(0,gx-r)]}}
    for(let gx=0;gx<nx;gx++){let s=0;for(let k=-r;k<=r;k++)s+=t[clamp(k,0,nz-1)*nx+gx];for(let gz=0;gz<nz;gz++){o[gz*nx+gx]=s/(2*r+1);s+=t[Math.min(nz-1,gz+r+1)*nx+gx]-t[Math.max(0,gz-r)*nx+gx]}}a=o.slice()}return a};
@@ -4958,28 +4965,53 @@ setInterval(()=>{const e=$('psN');if(!e)return;const L=e.textContent.length,fs=L
 // hills on/off is decided right before every frame is drawn, whatever the mode (Neon Ball has its own camera code)
 {const _rr=R.render.bind(R);R.render=function(sc,c){HU.hOn.value=hOnNow()?1:0;return _rr(sc,c)}}
 
-// ---- the bridge deck (Suzuka's crossover): its own fixed heights, the hills shader leaves it alone (aNoH = 1) ----
+// ---- Suzuka's crossover: an embankment with concrete retaining walls, and a bridge where it passes over the lower road ----
+// Every part has its own fixed heights; the hills shader leaves those vertices alone (aNoH = 1).
+// The bottom edge of each retaining wall has aNoH = 0, so it is pushed down into the ground wherever the ground is.
+function bridgeTex(){if(bridgeTex.t)return bridgeTex.t;const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.fillStyle='#a4a4a1';x.fillRect(0,0,128,128);
+ for(let k=0;k<1400;k++){const v=135+Math.random()*45|0;x.fillStyle=`rgba(${v},${v},${v-2},.35)`;x.fillRect(Math.random()*128,Math.random()*128,1+Math.random()*2,1+Math.random()*2)}
+ const g=x.createLinearGradient(0,0,0,128);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(55,55,52,.2)');x.fillStyle=g;x.fillRect(0,0,128,128); // rain streaks darker at the bottom
+ x.fillStyle='rgba(72,72,70,.55)';x.fillRect(0,0,2,128);x.fillRect(0,0,128,1);  // panel joints
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return bridgeTex.t=t}
 function bridgeBuild(){const B=T.bridge;if(!B)return;const n=T.n,ids=[];for(let k=-B.span-1;k<=B.span+1;k++)ids.push((B.up+k+n)%n);
- const g=new THREE.Group();T.group.add(g);
- const strip=(a,b,ya,yb,mat,flip)=>{const P=[],U=[],I=[];let acc=0;ids.forEach((i,k)=>{if(k)acc+=T.ds;const y=T.py[i];P.push(T.px[i]+T.nx[i]*a,y+ya,T.pz[i]+T.nz[i]*a,T.px[i]+T.nx[i]*b,y+yb,T.pz[i]+T.nz[i]*b);U.push(0,acc/12,1,acc/12);
-   if(k){const q=(k-1)*2;flip?I.push(q,q+2,q+1,q+1,q+2,q+3):I.push(q,q+1,q+2,q+1,q+3,q+2)}});
-  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));geo.setIndex(I);geo.computeVertexNormals();if(flip==='up'||flip==='down'){const ny=geo.attributes.normal.getY(0);if((flip==='up')!==(ny>0)){for(let t=0;t<I.length;t+=3){const x=I[t+1];I[t+1]=I[t+2];I[t+2]=x}geo.setIndex(I);geo.computeVertexNormals()}}
-  geo.setAttribute('aNoH',new THREE.Float32BufferAttribute(new Float32Array(P.length/3).fill(1),1));const m=new THREE.Mesh(geo,mat);m.castShadow=true;m.receiveShadow=true;g.add(m);return m};
+ const g=new THREE.Group();T.group.add(g);const L=B.lo,Wlo=Math.max(WLs(L,0),WLs(L,1))+4;
+ const open=i=>Math.abs((T.px[i]-T.px[L])*T.nx[L]+(T.pz[i]-T.pz[L])*T.nz[L])<Wlo; // this part of the deck is over the lower road
+ // one strip along the deck: f(i) gives two edge points [lateral offset, height, fixed?] for road sample i
+ const strip=(f,mat,face,uvs)=>{const P=[],U=[],A=[],I=[];let acc=0,q=0;ids.forEach((i,k)=>{if(k)acc+=T.ds;const e=f(i);if(!e){q=-1;return}
+   for(const [o,y,fx] of e){P.push(T.px[i]+T.nx[i]*o,(fx?T.py[i]:0)+y,T.pz[i]+T.nz[i]*o);A.push(fx?1:0)}U.push(0,acc/(uvs||8),1,acc/(uvs||8));const v=P.length/3-2;if(q>=0&&k&&v>=2)I.push(v-2,v-1,v,v-1,v+1,v);q=v});
+  if(!I.length)return;const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));geo.setAttribute('aNoH',new THREE.Float32BufferAttribute(A,1));geo.setIndex(I);geo.computeVertexNormals();
+  // turn the faces the way asked (up / down / out to one side), so the lighting is right
+  const nm=geo.attributes.normal,nx=nm.getX(0),ny=nm.getY(0),nz=nm.getZ(0),i0=ids[1],want=face==='up'?ny>0:face==='down'?ny<0:(nx*T.nx[i0]+nz*T.nz[i0])*face>0;
+  if(!want){for(let t=0;t<I.length;t+=3){const x=I[t+1];I[t+1]=I[t+2];I[t+2]=x}geo.setIndex(I);geo.computeVertexNormals()}
+  const m=new THREE.Mesh(geo,mat);m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;g.add(m);return m};
  let road=null;T.group.traverse(o=>{if(!road&&o.isMesh&&o.material&&o.material.map===texAsph)road=o.material});
- const asph=road||new THREE.MeshStandardMaterial({color:0x3a3c40,roughness:.9}),con=new THREE.MeshStandardMaterial({color:0xc9c6bd,roughness:.85,side:THREE.DoubleSide}),under=new THREE.MeshStandardMaterial({color:0x8e8a82,roughness:1,side:THREE.DoubleSide}),line=new THREE.MeshBasicMaterial({color:0xf2f2f2});
- const W=HW+KERB;strip(-W,W,0.03,0.03,asph,'up');strip(-HW+0.15,-HW+0.4,0.045,0.045,line,'up');strip(HW-0.4,HW-0.15,0.045,0.045,line,'up');
- for(const s of[1,-1]){const a=s*(W+0.2),b=s*(W+0.65);strip(a,a,0,1.05,con,s<0);strip(b,b,-1.5,1.05,con,s>0);strip(a,b,1.05,1.05,con,s<0)} // parapets with the deck edge below
- strip(-(W+0.65),W+0.65,-1.5,-1.5,under,'down'); // underside
- // piers either side of the lower road
- const L=T.bridge.lo,R0=HW+5;for(const s of[1,-1]){let best=-1,bd=1e9;for(const i of ids){const d=(T.px[i]-T.px[L])*T.tx[L]+(T.pz[i]-T.pz[L])*T.tz[L],e=Math.abs(Math.abs(d)-R0-2)+(Math.sign(d)===s?0:1e6);if(e<bd){bd=e;best=i}}
-  if(best<0)continue;const top=T.py[best]-1.5,bot=hAtRaw(T.px[best],T.pz[best])-0.6,h=Math.max(1,top-bot),geo=new THREE.BoxGeometry(2*W+0.6,h,1.6);geo.translate(0,bot+h/2,0);
-  geo.setAttribute('aNoH',new THREE.Float32BufferAttribute(new Float32Array(geo.attributes.position.count).fill(1),1));const pm=new THREE.Mesh(geo,under);pm.position.set(T.px[best],0,T.pz[best]);pm.rotation.y=Math.atan2(T.tx[best],T.tz[best]);pm.castShadow=true;g.add(pm)}}
+ const tx=bridgeTex(),C=h=>linC(h),
+  asph=road||new THREE.MeshStandardMaterial({color:C(0x3a3c40),roughness:.9}),
+  par=new THREE.MeshStandardMaterial({map:tx,color:C(0xdcdcd8),roughness:.92}),          // parapets: light weathered concrete
+  ret=new THREE.MeshStandardMaterial({map:tx,color:C(0xc2c2be),roughness:.95}),          // retaining walls: a bit darker
+  und=new THREE.MeshStandardMaterial({map:tx,color:C(0x8c8c88),roughness:1}),            // underside, in shadow
+  line=new THREE.MeshBasicMaterial({color:0xf2f2f2});
+ const W=HW+KERB,Po=W+0.65,top=1.05,ground=[-1.2,0];
+ strip(i=>[[-W,0.03,1],[W,0.03,1]],asph,'up',12);strip(i=>[[-HW+0.15,0.045,1],[-HW+0.4,0.045,1]],line,'up');strip(i=>[[HW-0.4,0.045,1],[HW-0.15,0.045,1]],line,'up');
+ strip(i=>[[-W,0.03,1],[-W-0.2,0.03,1]],asph,'up',12);strip(i=>[[W,0.03,1],[W+0.2,0.03,1]],asph,'up',12);
+ for(const sd of[1,-1]){const a=sd*(W+0.2),b=sd*Po;
+  strip(i=>[[a,0,1],[a,top,1]],par,-sd,4);strip(i=>[[a,top,1],[b,top,1]],par,'up',4);  // inside face and the top of the parapet
+  strip(i=>open(i)?[[b,top,1],[b,-1.5,1]]:[[b,top,1],[b,ground[0],0]],ret,sd,4)}       // outside face: to the bridge's underside, or right down into the ground
+ strip(i=>open(i)?[[-Po,-1.5,1],[Po,-1.5,1]]:null,und,'down',6);                        // underside of the bridge
+ // abutments: the end faces where the embankment meets the opening, from the deck down into the ground
+ const abut=(i,dir)=>{const o=[-Po,Po],P=[],A=[],U=[];for(const y of[[-1.5,1],[ground[0],0]])for(const x of o){P.push(T.px[i]+T.nx[i]*x,(y[1]?T.py[i]:0)+y[0],T.pz[i]+T.nz[i]*x);A.push(y[1]);U.push(x/4,y[1]?(T.py[i]-1.5)/4:0)}
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));geo.setAttribute('aNoH',new THREE.Float32BufferAttribute(A,1));
+  geo.setIndex(dir>0?[0,2,1,1,2,3]:[0,1,2,1,3,2]);geo.computeVertexNormals();const m=new THREE.Mesh(geo,ret);m.frustumCulled=false;m.castShadow=true;m.receiveShadow=true;g.add(m)};
+ for(let k=1;k<ids.length;k++){const a=open(ids[k-1]),b=open(ids[k]);if(a!==b)abut(a?ids[k]:ids[k-1],a?1:-1)}}
 function hAtRaw(x,z){const was=HU.hOn.value;HU.hOn.value=1;const h=hAt(x,z);HU.hOn.value=was;return h}
 // cars on the bridge deck ride at deck height (the hills shader would put them on the ground under it)
 function bridgeLift(c){if(!HU.hOn.value||!T.bridge||!c||c.idx==null)return 0;const i=((c.idx|0)%T.n+T.n)%T.n;return BRi(i)?Math.max(0,T.py[i]-hAt(c.x,c.z)):0}
 {const _dc=drawCars;drawCars=function(dt){_dc(dt);if(!T.bridge||!HU.hOn.value)return;for(const c of G.cars){if(!c.m)continue;const l=bridgeLift(c);if(l)c.m.g.position.y+=l}}}
-{const _cm2=camera;camera=function(dt){_cm2(dt);if(!T.bridge||!HU.hOn.value)return;const f=(G.spec&&G.specC)||P,l=bridgeLift(f);if(!l)return;const p=cam.position;if(Math.hypot(p.x-f.x,p.z-f.z)>70)return;
+{const _cm2=camera;camera=function(dt){_cm2(dt);if(!T.bridge||!HU.hOn.value)return;const f=(G.spec&&G.specC)||P,l=bridgeLift(f);if(!l){bridgeCamUnder(f);return}const p=cam.position;if(Math.hypot(p.x-f.x,p.z-f.z)>70)return;
   const v=new THREE.Vector3();cam.getWorldDirection(v);const t=20;p.y+=l;cam.lookAt(p.x+v.x*t,p.y+v.y*t,p.z+v.z*t)}}
+function bridgeCamUnder(f){if(!f||f.idx==null)return;const B=T.bridge,n=T.n;let d=Math.abs((f.idx|0)-B.lo);d=Math.min(d,n-d);if(d>40)return;
+ const p=cam.position;let best=-1,bd=1e9;for(let k=-B.span;k<=B.span;k++){const i=(B.up+k+n)%n,e=Math.hypot(p.x-T.px[i],p.z-T.pz[i]);if(e<bd){bd=e;best=i}}
+ if(bd>HW+KERB+3)return;const lim=T.py[best]-2.3;if(p.y>lim){const v=new THREE.Vector3();cam.getWorldDirection(v);p.y=lim;cam.lookAt(f.x,Math.min(lim-0.3,hAt(f.x,f.z)+1),f.z)}}
 
 // ===== s34: phone layout =====
 // Phones (touch screen whose short side is 520px or less, e.g. iPhone in landscape) get a compact race screen:
