@@ -638,21 +638,28 @@ body.phone #tower{transform:scale(.58);transform-origin:top left}
 body.phone #tower .r:nth-child(n+5):not(.me){display:none}
 body.phone #timing{transform:scale(.58);transform-origin:top right}
 body.phone #dmg,body.phone #map{display:none!important}
-body.phone #offHint{transform:translate(-50%,-50%) scale(.5)!important}
+body.phone #offHint{top:30%!important;transform:translate(-50%,-50%) scale(.42)!important}
+body.phone #dashRow{flex-wrap:nowrap!important}
 body.phone #touch button{border-radius:14px}
-body.phone #tL{left:8px;bottom:8px;width:96px;height:112px;font-size:26px}
-body.phone #tR{left:112px;bottom:8px;width:96px;height:112px;font-size:26px}
-body.phone #tG{right:8px;bottom:8px;width:108px;height:128px;font-size:20px}
-body.phone #tB{right:124px;bottom:8px;width:96px;height:112px;font-size:17px}
-body.phone #tA,body.phone #tE,body.phone #tO,body.phone #tX,body.phone #tJ{width:56px!important;height:34px!important;font-size:11px!important;border-radius:10px!important;bottom:144px!important;top:auto!important;left:auto!important}
-body.phone #tA{right:8px!important}body.phone #tO{right:70px!important}body.phone #tE{right:132px!important}body.phone #tX{right:194px!important}body.phone #tJ{right:70px!important;bottom:144px!important}
+body.phone #tL{left:8px;bottom:8px;width:calc(96px*var(--ph,1));height:calc(112px*var(--ph,1));font-size:26px}
+body.phone #tR{left:calc(16px + 96px*var(--ph,1));bottom:8px;width:calc(96px*var(--ph,1));height:calc(112px*var(--ph,1));font-size:26px}
+body.phone #tG{right:8px;bottom:8px;width:calc(108px*var(--ph,1));height:calc(128px*var(--ph,1));font-size:20px}
+body.phone #tB{right:calc(16px + 108px*var(--ph,1));bottom:8px;width:calc(96px*var(--ph,1));height:calc(112px*var(--ph,1));font-size:17px}
+body.phone #tA,body.phone #tE,body.phone #tO,body.phone #tX,body.phone #tJ{width:56px!important;height:34px!important;font-size:11px!important;border-radius:10px!important;bottom:calc(16px + 128px*var(--ph,1))!important;top:auto!important;left:auto!important}
+body.phone #tA{right:8px!important}body.phone #tO{right:70px!important}body.phone #tE{right:132px!important}body.phone #tX{right:194px!important}body.phone #tJ{right:70px!important}
 body.phone.ball #tE{right:8px!important}body.phone.ball #tJ{right:70px!important;width:70px!important}
-body.phone .toast,body.phone #toast{transform:scale(.8);transform-origin:top center}
+body.phone .toast,body.phone #toast{transform:scale(.5);transform-origin:top center}
 #rotHint{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(6,6,10,.92);color:#fff;font:900 20px/1.2 "Titillium Web",sans-serif;text-align:center;padding:24px}
 #rotHint b{font-size:56px}
 body.phone #pitT{right:auto!important;left:50%!important;bottom:auto!important;top:96px!important;transform:translateX(-50%) scale(.8)!important;transform-origin:top center}
 body.phone #pitO{transform:scale(.7);transform-origin:top right;top:104px!important}
 body.phone #radio{transform:scale(.75);transform-origin:top left}
+body.phone #tvTitle{left:16px!important;bottom:14px!important;transform:scale(.45);transform-origin:bottom left}
+body.phone .tvbug{top:8px!important;transform:scale(.7);transform-origin:top left}
+body.phone #tvSkip{bottom:10px!important;transform:scale(.8);transform-origin:bottom right}
+body.phone #tvWait{transform:translate(-50%,-50%) scale(.6)!important}
+body.phone #tvL3{transform:scale(.6);transform-origin:bottom left}
+body.phone #msg{font-size:20px!important;top:17%!important}body.phone #msg small{font-size:11px!important}
 
 #menu .pn{display:flex;flex-direction:column;width:min(520px,100%);padding:0;overflow:hidden;background:linear-gradient(90deg,rgba(9,9,13,.97) 72%,rgba(9,9,13,.84))}
 .mtop{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:22px 24px 14px}
@@ -2285,7 +2292,7 @@ function hud(dt){
  {const t=P.ty,tc=t.temp<0.82?'COLD':t.temp>1.18?'HOT':'OK';$('tyL').textContent=t.c;$('tyL').style.borderColor=TYRE_HEX[t.c];$('tyW').textContent=Math.round(t.wear*100)+'% worn';const te=$('tyT');te.textContent=tc;te.className=tc.toLowerCase()}
  $('vscB').classList.toggle('hide',!(G.vsc>0));
  if(radioT>0){radioT-=dt;if(radioT<=0)$('radio').classList.remove('show')}
- const pt=$('pitT');if((P.box||(P.inCx&&!P.served))&&!P.pit&&(!P.ai||P.autoPit)&&!P.served){if(!G.nextTyre)G.nextTyre=chooseTyre(P,Math.max(1,G.laps-(P.done+1)));pt.classList.remove('hide');pt.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.k===G.nextTyre))}else pt.classList.add('hide');
+ const pt=$('pitT');if((P.box||(P.inCx&&!P.served))&&!P.pit&&(!P.ai||P.autoPit)&&!P.served){if(!G.nextTyre)G.nextTyre=chooseTyre(P,Math.max(1,G.laps-(P.done+1)));pt.classList.toggle('hide',G.tyrePick===P);pt.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.k===G.nextTyre))}else pt.classList.add('hide');
  const po=$('pitO'),dcP=T.pitSide?relD(P.idx):0;let pm='';
  if(P.pit)pm=`<b>PIT STOP</b>${Math.max(0,P.pit.t).toFixed(1)}s`;
  else if(P.autoPit)pm=`<b>PIT LANE · AUTOPILOT</b>`+(P.served?'Heading for the pit exit':`${Math.round(Math.max(0,PIT.BOXES[teamIdx(P)]-dcP))} m to the ${P.team.name} box · ${Math.round(P.v*3.6)} km/h`);
@@ -5029,6 +5036,21 @@ setInterval(phoneTick,800);
 // no text-selection or "Paste" pop-ups from holding the touch buttons
 ['touchstart','touchend'].forEach(t=>document.addEventListener(t,e=>{const el=e.target;if(el&&el.closest&&el.closest('#touch')&&e.cancelable)e.preventDefault()},{passive:false}));
 document.addEventListener('contextmenu',e=>{if(!(e.target&&/^(INPUT|TEXTAREA)$/.test(e.target.tagName)))e.preventDefault()});
+
+// ===== s35: phone race screen fits short screens; the tyre menu closes once you pick =====
+// --ph: 1 on a normal phone, smaller when the browser leaves little height (Safari's tab bar in landscape). The touch buttons use it.
+function phoneVars(){const ph=Math.max(.6,Math.min(1,innerHeight/420));document.documentElement.style.setProperty('--ph',ph.toFixed(3));return ph}
+// speedometer: one row (not two), and never taller than about a fifth of the screen
+{const _hl=hudLayout;hudLayout=function(){_hl();if(!isPhone())return;phoneVars();const d=$('dash'),hb=$('hudBtns');if(!d)return;
+ d.style.cssText='';const w=d.offsetWidth||1,h=d.offsetHeight||1,W=innerWidth,H=innerHeight;
+ const rc=ids=>ids.map(id=>$(id)).filter(e=>e&&e.offsetParent&&getComputedStyle(e).display!=='none').map(e=>e.getBoundingClientRect());
+ const L=rc(['tL','tR']),R=rc(['tB','tG']),lE=L.length?Math.max(...L.map(b=>b.right)):0,rE=R.length?Math.min(...R.map(b=>b.left)):W;
+ const s=Math.max(.3,Math.min((rE-lE-12)/w,H*.19/h,.8));
+ d.style.cssText=`top:auto;bottom:6px;left:${Math.round((lE+rE)/2)}px;transform:translateX(-50%) scale(${s.toFixed(3)});transform-origin:bottom center`;
+ if(hb)hb.style.cssText='top:6px;bottom:auto;right:auto;left:50%;transform:translateX(-50%) scale(.72);transform-origin:top center'}}
+// tyre menu: picking a tyre closes it (pressing BOX again cancels; pressing it once more brings the menu back)
+{const _pk=pickTyre;pickTyre=function(k){_pk(k);if(P&&G.nextTyre===k&&G.state==='race'&&(P.box||P.inCx||P.autoPit)){G.tyrePick=P;$('pitT').classList.add('hide')}}}
+{const _tb=toggleBox;toggleBox=function(){G.tyrePick=null;_tb()}}
 
 
 if(store.get('set')==null&&isTouch)S.gfx=0;
