@@ -4853,14 +4853,22 @@ float hTerrain(vec2 p){if(hOn<0.5)return 0.;vec2 g=clamp((p-hBox.xy)*hBox.zw*hRe
  return mix(mix(hDec(i),hDec(i+vec2(1.,0.)),f.x),mix(hDec(i+vec2(0.,1.)),hDec(i+vec2(1.,1.)),f.x),f.y);}
 vec4 hLift(vec4 w){w.y+=hTerrain(w.xz);return w;}
 `;
+// safety net: if this computer's graphics card can't build the hills shaders, the game turns hills off and reloads once,
+// so you get a working (flat) game instead of a blank screen. The error is kept so it can be shown and fixed.
+const NOHILLS=store.get('noHills')===1;
+{const _ce=console.error.bind(console);console.error=function(...a){try{const t=a.map(String).join(' ');if(/THREE\.WebGL(Program|Shader)/.test(t)&&/error/i.test(t)){store.set('glErr',t.slice(0,600));if(!NOHILLS&&!window.__hillsFallback){window.__hillsFallback=1;store.set('noHills',1);setTimeout(()=>location.reload(),50)}}}catch(e){}return _ce(...a)}}
+// if the graphics card crashes (context lost), drop to Low graphics and reload once
+addEventListener('load',()=>{const c=R&&R.domElement;if(!c)return;c.addEventListener('webglcontextlost',e=>{e.preventDefault();if(store.get('ctxLost'))return;store.set('ctxLost',1);const st=store.get('set')||{};st.gfx=0;store.set('set',st);setTimeout(()=>location.reload(),300)})});
+if(!NOHILLS){
 // every built-in material: positions, shadows and sprites go through the height map
 THREE.ShaderChunk.common=HDECL+THREE.ShaderChunk.common;
 THREE.ShaderChunk.project_vertex=THREE.ShaderChunk.project_vertex.replace('mvPosition = modelViewMatrix * mvPosition;','#ifdef USE_NOH\n{vec4 wP_=modelMatrix*mvPosition;if(aNoH<0.5)wP_.y+=hTerrain(wP_.xz);mvPosition=viewMatrix*wP_;}\n#else\nmvPosition = viewMatrix * hLift( modelMatrix * mvPosition );\n#endif');
 THREE.ShaderChunk.worldpos_vertex=THREE.ShaderChunk.worldpos_vertex.replace('worldPosition = modelMatrix * worldPosition;','worldPosition = modelMatrix * worldPosition;\n#ifdef USE_NOH\nif(aNoH<0.5)worldPosition.y+=hTerrain(worldPosition.xz);\n#else\nworldPosition=hLift(worldPosition);\n#endif');
 THREE.ShaderLib.sprite.vertexShader=THREE.ShaderLib.sprite.vertexShader.replace('vec4 mvPosition = modelViewMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );','vec4 mvPosition = viewMatrix * hLift( modelMatrix * vec4( 0.0, 0.0, 0.0, 1.0 ) );');
 {const RX=/modelViewMatrix\s*\*\s*vec4\s*\(\s*position\s*,\s*1\.?0?\s*\)/g;
- THREE.Material.prototype.onBeforeCompile=function(sh){Object.assign(sh.uniforms,HU);if(!this.isShaderMaterial&&sh.vertexShader.indexOf('aNoH;')<0)sh.vertexShader='#define USE_NOH\nattribute float aNoH;\n'+sh.vertexShader;
+ THREE.Material.prototype.onBeforeCompile=function(sh){Object.assign(sh.uniforms,HU);if(this.userData&&this.userData.noh&&!this.isShaderMaterial&&sh.vertexShader.indexOf('aNoH;')<0)sh.vertexShader='#define USE_NOH\nattribute float aNoH;\n'+sh.vertexShader; // only the bridge's own materials get the extra input
   if(this.isShaderMaterial&&sh.vertexShader.indexOf('hTerrain')<0&&RX.test(sh.vertexShader)){RX.lastIndex=0;sh.vertexShader=HDECL+sh.vertexShader.replace(RX,'(viewMatrix*hLift(modelMatrix*vec4(position,1.)))')}RX.lastIndex=0}}
+}
 // things lifted up a hill can be culled by mistake: widen every culling check by the height range
 {const _is=THREE.Frustum.prototype.intersectsSphere,sp=new THREE.Sphere();THREE.Frustum.prototype.intersectsSphere=function(s){if(!HU.hOn.value)return _is.call(this,s);sp.copy(s);sp.radius+=HM.range||0;return _is.call(this,sp)}}
 // height at a point (same numbers as the shader)
@@ -4933,7 +4941,7 @@ function hmFinish(){const {nx,nz,minx,minz,cell,dist,Hn}=HM,N=nx*nz;let lo=1e9;f
   const v=clamp(Math.round((h+100)*256),0,65535);data[g*4]=v>>8;data[g*4+1]=v&255;data[g*4+3]=255;H[g]=v/256-100;hi=Math.max(hi,H[g]);lw=Math.min(lw,H[g])}
  if(HM.tex)HM.tex.dispose();const tx=new THREE.DataTexture(data,nx,nz,THREE.RGBAFormat,THREE.UnsignedByteType);tx.minFilter=tx.magFilter=THREE.NearestFilter;tx.generateMipmaps=false;tx.flipY=false;tx.needsUpdate=true;
  Object.assign(HM,{H,tex:tx,ok:true,range:Math.max(Math.abs(hi),Math.abs(lw))+5,Hn:null});HU.hMap.value=tx;HU.hBox.value.set(minx,minz,1/(nx*cell),1/(nz*cell));HU.hRes.value.set(nx,nz)}
-function hOnNow(){return HM.ok&&HM.T===T&&!G.showcase&&!G.studio&&G.mode!=='ball'&&!(typeof NB!=='undefined'&&NB.on)&&!G.rush}
+function hOnNow(){return !NOHILLS&&HM.ok&&HM.T===T&&!G.showcase&&!G.studio&&G.mode!=='ball'&&!(typeof NB!=='undefined'&&NB.on)&&!G.rush}
 // build: road width first, then the track, then walls + heights before the scenery goes in
 {const _bt=buildTrack;buildTrack=function(ti){const def=TRACKS[ti]||{};HW=def.hw||9;WALL=HW+16;HM.ok=false;HU.hOn.value=0;_bt(ti)};
  const _btm=buildTrackMesh;buildTrackMesh=function(){T.wl=null;T.xc=null;const real=!!T.def.elev;
@@ -4980,7 +4988,7 @@ function bridgeTex(){if(bridgeTex.t)return bridgeTex.t;const c=document.createEl
  const g=x.createLinearGradient(0,0,0,128);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(55,55,52,.2)');x.fillStyle=g;x.fillRect(0,0,128,128); // rain streaks darker at the bottom
  x.fillStyle='rgba(72,72,70,.55)';x.fillRect(0,0,2,128);x.fillRect(0,0,128,1);  // panel joints
  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return bridgeTex.t=t}
-function bridgeBuild(){const B=T.bridge;if(!B)return;const n=T.n,ids=[];for(let k=-B.span-1;k<=B.span+1;k++)ids.push((B.up+k+n)%n);
+function bridgeBuild(){const B=T.bridge;if(!B||NOHILLS)return;const n=T.n,ids=[];for(let k=-B.span-1;k<=B.span+1;k++)ids.push((B.up+k+n)%n);
  const g=new THREE.Group();T.group.add(g);const L=B.lo,Wlo=Math.max(WLs(L,0),WLs(L,1))+4;
  const open=i=>Math.abs((T.px[i]-T.px[L])*T.nx[L]+(T.pz[i]-T.pz[L])*T.nz[L])<Wlo; // this part of the deck is over the lower road
  // one strip along the deck: f(i) gives two edge points [lateral offset, height, fixed?] for road sample i
@@ -4990,14 +4998,16 @@ function bridgeBuild(){const B=T.bridge;if(!B)return;const n=T.n,ids=[];for(let 
   // turn the faces the way asked (up / down / out to one side), so the lighting is right
   const nm=geo.attributes.normal,nx=nm.getX(0),ny=nm.getY(0),nz=nm.getZ(0),i0=ids[1],want=face==='up'?ny>0:face==='down'?ny<0:(nx*T.nx[i0]+nz*T.nz[i0])*face>0;
   if(!want){for(let t=0;t<I.length;t+=3){const x=I[t+1];I[t+1]=I[t+2];I[t+2]=x}geo.setIndex(I);geo.computeVertexNormals()}
-  const m=new THREE.Mesh(geo,mat);m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;g.add(m);return m};
+  const m=new THREE.Mesh(geo,mat);m.receiveShadow=true;m.frustumCulled=false;g.add(m);return m};
  let road=null;T.group.traverse(o=>{if(!road&&o.isMesh&&o.material&&o.material.map===texAsph)road=o.material});
  const tx=bridgeTex(),C=h=>linC(h),
-  asph=road||new THREE.MeshStandardMaterial({color:C(0x3a3c40),roughness:.9}),
+  asph=road?road.clone():new THREE.MeshStandardMaterial({color:C(0x3a3c40),roughness:.9}),
   par=new THREE.MeshStandardMaterial({map:tx,color:C(0xdcdcd8),roughness:.92}),          // parapets: light weathered concrete
   ret=new THREE.MeshStandardMaterial({map:tx,color:C(0xc2c2be),roughness:.95}),          // retaining walls: a bit darker
   und=new THREE.MeshStandardMaterial({map:tx,color:C(0x8c8c88),roughness:1}),            // underside, in shadow
   line=new THREE.MeshBasicMaterial({color:0xf2f2f2});
+ const nohM=m=>{m.userData.noh=true;m.customProgramCacheKey=()=>'noh';return m};
+ [asph,par,ret,und,line].forEach(nohM);
  const W=HW+KERB,Po=W+0.65,top=1.05,ground=[-1.2,0];
  strip(i=>[[-W,0.03,1],[W,0.03,1]],asph,'up',12);strip(i=>[[-HW+0.15,0.045,1],[-HW+0.4,0.045,1]],line,'up');strip(i=>[[HW-0.4,0.045,1],[HW-0.15,0.045,1]],line,'up');
  strip(i=>[[-W,0.03,1],[-W-0.2,0.03,1]],asph,'up',12);strip(i=>[[W,0.03,1],[W+0.2,0.03,1]],asph,'up',12);
@@ -5008,7 +5018,7 @@ function bridgeBuild(){const B=T.bridge;if(!B)return;const n=T.n,ids=[];for(let 
  // abutments: the end faces where the embankment meets the opening, from the deck down into the ground
  const abut=(i,dir)=>{const o=[-Po,Po],P=[],A=[],U=[];for(const y of[[-1.5,1],[ground[0],0]])for(const x of o){P.push(T.px[i]+T.nx[i]*x,(y[1]?T.py[i]:0)+y[0],T.pz[i]+T.nz[i]*x);A.push(y[1]);U.push(x/4,y[1]?(T.py[i]-1.5)/4:0)}
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));geo.setAttribute('aNoH',new THREE.Float32BufferAttribute(A,1));
-  geo.setIndex(dir>0?[0,2,1,1,2,3]:[0,1,2,1,3,2]);geo.computeVertexNormals();const m=new THREE.Mesh(geo,ret);m.frustumCulled=false;m.castShadow=true;m.receiveShadow=true;g.add(m)};
+  geo.setIndex(dir>0?[0,2,1,1,2,3]:[0,1,2,1,3,2]);geo.computeVertexNormals();const m=new THREE.Mesh(geo,ret);m.frustumCulled=false;m.receiveShadow=true;g.add(m)};
  for(let k=1;k<ids.length;k++){const a=open(ids[k-1]),b=open(ids[k]);if(a!==b)abut(a?ids[k]:ids[k-1],a?1:-1)}}
 function hAtRaw(x,z){const was=HU.hOn.value;HU.hOn.value=1;const h=hAt(x,z);HU.hOn.value=was;return h}
 // cars on the bridge deck ride at deck height (the hills shader would put them on the ground under it)
@@ -5019,6 +5029,10 @@ function bridgeLift(c){if(!HU.hOn.value||!T.bridge||!c||c.idx==null)return 0;con
 function bridgeCamUnder(f){if(!f||f.idx==null)return;const B=T.bridge,n=T.n;let d=Math.abs((f.idx|0)-B.lo);d=Math.min(d,n-d);if(d>40)return;
  const p=cam.position;let best=-1,bd=1e9;for(let k=-B.span;k<=B.span;k++){const i=(B.up+k+n)%n,e=Math.hypot(p.x-T.px[i],p.z-T.pz[i]);if(e<bd){bd=e;best=i}}
  if(bd>HW+KERB+3)return;const lim=T.py[best]-2.3;if(p.y>lim){const v=new THREE.Vector3();cam.getWorldDirection(v);p.y=lim;cam.lookAt(f.x,Math.min(lim-0.3,hAt(f.x,f.z)+1),f.z)}}
+
+// simple-graphics note (only shown if the hills had to be turned off on this computer)
+if(NOHILLS)addEventListener('load',()=>{const d=document.createElement('div');d.id='hillsNote';d.style.cssText='position:fixed;left:8px;bottom:6px;z-index:60;font:600 11px/1.3 system-ui,sans-serif;color:#cfd3da;background:rgba(10,10,14,.75);padding:5px 9px;border-radius:8px;max-width:46vw;pointer-events:auto;cursor:pointer';
+ d.textContent='Hills are off on this computer (its graphics card had a problem). Tap to try hills again.';d.title=store.get('glErr')||'';d.onclick=()=>{store.set('noHills',0);location.reload()};document.body.appendChild(d);setTimeout(()=>d.remove(),15000)});
 
 // ===== s34: phone layout =====
 // Phones (touch screen whose short side is 520px or less, e.g. iPhone in landscape) get a compact race screen:
