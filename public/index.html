@@ -2581,12 +2581,12 @@ function showResults(refresh){
  if(G.mode==='race'){const st=finalOrder(),lead=st[0],pos=st.indexOf(P)+1,champ=G.champ?champAward(st):null,pts=champ?new Map(champ[1]):null;
   $('resT').textContent=P.dnf?'Retired':pos===1?'Victory!':pos<=3?'Podium — P'+pos:'Finished P'+pos;
   $('resS').textContent=(champ?'Round '+champ[0].round+' of '+NR+' · ':'')+TRACKS[S.track].name+' · '+G.laps+' laps · '+['Rookie','Pro','Legend'][S.diff]+' · '+WXN[S.weather]+' · +'+earned.toLocaleString()+' credits';
-  const tm=(c,i)=>c.dnf?'Retired':i===0?(c.fin?fmt(c.fin+c.pen):'Running'):(c.fin&&lead.fin)?'+'+((c.fin+c.pen)-(lead.fin+lead.pen)).toFixed(3):(G.mp&&!c.fin?'Running':(gapStr(c,lead)||'—'));
+  const tm=(c,i)=>c.dnf?'Retired':i===0?(c.fin?fmt(c.fin+c.pen):'Running'):(c.fin&&lead.fin)?'+'+((c.fin+c.pen)-(lead.fin+lead.pen)).toFixed(3):(G.mp&&!c.fin?'Running':(estGap(c,lead)||gapStr(c,lead)||'—'));
   let html='<span class="rk">CLASSIFICATION'+(G.mp&&st.some(c=>!c.fin&&!c.dnf)?'</span><span class="live">● LIVE — still racing</span>':'</span>')+'<div class="podium">'+[1,0,2].filter(i=>st[i]).map(i=>{const c=st[i];return `<div class="pod p${i+1} ${c===P?'me':''}" style="--c:${c.hex}"><span>${esc(fullName(c))}</span><small>${esc(c.team.full||c.team.name)}</small><em>${tm(c,i)}</em><i>${i+1}</i></div>`}).join('')+'</div>';
   html+='<table><thead><tr><th>Pos</th><th>Driver</th><th>Time</th><th>Best lap</th>'+(pts?'<th>Pts</th>':'')+'</tr></thead><tbody>'+st.map((c,i)=>{
    const t=tm(c,i);
-   const notes=[c.pen?`+${c.pen}s penalty${c.rulePen?' (tyre rule)':''}`:'',c.stops?`${c.stops} stop${c.stops>1?'s':''}`:'',[...c.used].join(' → ')].filter(Boolean).join(' · ');
-   return `<tr class="${c===P?'me':''}" style="--d:${(refresh?0:900)+i*55}ms"><td><b class="ps">${c.dnf?'DNF':i+1}</b></td><td><i style="background:${c.hex}"></i>${esc(fullName(c))} <small class="mu">${esc(drvTag(c))}</small><br><small class="mu">${esc(c.team.full||c.team.name)}</small></td><td>${t}<br><small class="mu">${notes}</small></td><td class="${G.fastest&&G.fastest.c===c?'fl':''}">${fmt(c.best)}</td>${pts?`<td><b>${pts.get(c)||0}</b></td>`:''}</tr>`}).join('')+'</tbody></table>';
+   const notes=[c.pen?`+${c.pen}s penalty${c.rulePen?' (tyre rule)':c.tl>3?' (track limits)':''}`:'',c.stops?`${c.stops} stop${c.stops>1?'s':''}`:'',[...c.used].join(' → ')].filter(Boolean).join(' · ');
+   return `<tr class="${c===P?'me':''}" style="--d:${(refresh?0:900)+i*55}ms"><td><b class="ps">${c.dnf?'DNF':i+1}</b></td><td><i style="background:${c.hex}"></i>${esc(fullName(c))} <small class="mu">${esc(drvTag(c))}</small><br><small class="mu">${esc(c.team.full||c.team.name)}</small></td><td>${t}<br><small class="mu">${notes}</small></td><td class="${G.fastest&&G.fastest.c===c?'fl':''}">${c.best?fmt(c.best):c===P&&!P.dnf?'<small class="mu">All laps deleted</small>':fmt(c.best)}</td>${pts?`<td><b>${pts.get(c)||0}</b></td>`:''}</tr>`}).join('')+'</tbody></table>';
   if(champ){const ch=champ[0],ds=Object.entries(ch.pts).sort((a,b)=>b[1]-a[1]),ts=Object.entries(ch.tpts).sort((a,b)=>b[1]-a[1]);
    html+=`<h3 class="sub">${ch.round>=NR?'Final championship standings':'Championship standings'}</h3><div class="two"><table><thead><tr><th>#</th><th>Driver</th><th>Pts</th></tr></thead><tbody>${ds.map(([n,p],i)=>`<tr class="${n==='You'?'me':''}"><td>${i+1}</td><td>${n}</td><td>${p}</td></tr>`).join('')}</tbody></table><table><thead><tr><th>#</th><th>Team</th><th>Pts</th></tr></thead><tbody>${ts.map(([n,p],i)=>`<tr><td>${i+1}</td><td>${n}</td><td>${p}</td></tr>`).join('')}</tbody></table></div>`;
    if(ch.round>=NR){const me=ds.findIndex(d=>d[0]==='You')+1;$('resT').textContent=me===1?'World Champion!':'Season complete — P'+me+' overall'}}
@@ -5065,6 +5065,18 @@ function phoneVars(){const ph=Math.max(.6,Math.min(1,innerHeight/420));document.
 // tyre menu: picking a tyre closes it (pressing BOX again cancels; pressing it once more brings the menu back)
 {const _pk=pickTyre;pickTyre=function(k){_pk(k);if(P&&G.nextTyre===k&&G.state==='race'&&(P.box||P.inCx||P.autoPit)){G.tyrePick=P;$('pitT').classList.add('hide')}}}
 {const _tb=toggleBox;toggleBox=function(){G.tyrePick=null;_tb()}}
+
+// ===== s36: race results count time penalties for everyone, including cars that haven't crossed the line yet =====
+// A car still running when you finish gets an estimated total: the reference finisher's time + its gap at the last timing point + its own penalties.
+function resRef(){let r=null;for(const c of G.cars)if(c.fin&&!c.dnf&&(!r||c.fin<r.fin))r=c;return r}
+function estTotal(c,ref){if(c.dnf)return Infinity;if(c.fin)return c.fin+c.pen;if(!ref)return 1e7-c.pf;
+ const lap=Math.floor((ref.pf-c.pf)/T.n);if(lap>=1)return 1e7-c.pf;          // a lap down: stays behind, in road order
+ const k=c.sk,g=(k>=0&&ref.st[k]!=null&&c.st[k]!=null)?c.st[k]-ref.st[k]:null;
+ return g==null?1e7-c.pf:ref.fin+g+c.pen}
+{const _fo=finalOrder;finalOrder=function(){if(G.mp)return _fo();const ref=resRef();if(!ref)return _fo();
+ return G.cars.slice().sort((a,b)=>{if(a.dnf!==b.dnf)return a.dnf?1:-1;return estTotal(a,ref)-estTotal(b,ref)})}}
+// the gap shown for a car still on track, measured from the winner, penalties included
+function estGap(c,lead){if(G.mp||c.fin||c.dnf)return '';const ref=resRef();if(!ref)return '';const t=estTotal(c,ref),l=estTotal(lead,ref);if(t>=1e6||l>=1e6)return '';return '+'+(t-l).toFixed(1)}
 
 
 if(store.get('set')==null&&isTouch)S.gfx=0;
