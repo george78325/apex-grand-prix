@@ -2514,7 +2514,7 @@ function studioOn(on){if(on&&!studio)studio=buildStudio();if(!studio)return;if(o
  else{scene.environment=stuSave.env;scene.fog=stuSave.fog;scene.background.copy(stuSave.bg);hemi.intensity=stuSave.hemi;cam.clearViewOffset();$('stuHint').classList.add('hide')}}
 function studioCam(dt){const x=STU.x,z=STU.z,y=STU.y;SC.idle+=dt;if(SC.idle>3.5&&!SC.drag)SC.yaw+=dt*0.16;
  const cp=Math.cos(SC.pitch);cam.position.set(x+Math.sin(SC.yaw)*cp*SC.R,y+0.55+Math.sin(SC.pitch)*SC.R,z+Math.cos(SC.yaw)*cp*SC.R);cam.lookAt(x,y+0.55,z);
- cam.fov=40;const W=innerWidth,H=innerHeight,pw=W>700?Math.min(520,W):0;if(pw)cam.setViewOffset(W,H,-pw/2,0,W,H);else cam.setViewOffset(W,H,0,H*0.27,W,H);if(!pw)cam.fov=52;cam.updateProjectionMatrix();
+ cam.fov=40*stuFovK();const W=innerWidth,H=innerHeight,pw=W>700?stuPanelW():0;if(pw)cam.setViewOffset(W,H,-pw/2,0,W,H);else cam.setViewOffset(W,H,0,H*0.27,W,H);if(!pw)cam.fov=52;cam.updateProjectionMatrix();
  sun.position.set(x+6,y+14,z+8);sun.target.position.set(x,y,z);sun.intensity=2.3;R.toneMappingExposure=1.0}
 // drag to spin round the car, scroll or pinch to zoom
 R.domElement.addEventListener('pointerdown',e=>{if(!G.studio)return;SC.pts.set(e.pointerId,[e.clientX,e.clientY]);SC.drag=[e.clientX,e.clientY];SC.idle=0;if(SC.pts.size===2){const [a,b]=[...SC.pts.values()];SC.pinch=Math.hypot(a[0]-b[0],a[1]-b[1])}try{R.domElement.setPointerCapture(e.pointerId)}catch(_){}});
@@ -4277,8 +4277,9 @@ function partyTitle(){const el=$('mpPartyT');if(!el||!MP.room)return;let h=null;
 setInterval(partyTitle,1000);
 
 // the owner's own game (the player marked "This is me" on /admin) gets the Apex Phantom, no level needed
-function ownerPerks(){const g=garage();if(!g.owned.includes('ph')){g.owned.push('ph');store.set('garage',g);try{if(!$('shop').classList.contains('hide'))renderShop()}catch(e){}
-  toast('🎁 OWNER PERK','The Apex Phantom is now in your garage',3.2)}}
+// the owner gets every car (including ones added later)
+function ownerPerks(){const g=garage(),miss=CARS.map(c=>c.id).filter(id=>!g.owned.includes(id));if(!miss.length)return;g.owned.push(...miss);store.set('garage',g);try{if(!$('shop').classList.contains('hide'))renderShop()}catch(e){}
+  toast('🎁 OWNER PERK',miss.length>1?'Every car is now in your garage':(CARS.find(c=>c.id===miss[0])||{}).name+' is now in your garage',3.2)}
 
 // ===== s27: NEON BALL — car football in a neon stadium, 1v1 to 4v4 =====
 // Blue (team 0) defends the goal at x=-L and attacks +L; orange (team 1) the other way.
@@ -5198,6 +5199,56 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #cosDrop .bt{display:flex;gap:8px;justify-content:center}#cosDrop button{min-height:42px;padding:0 18px;border-radius:11px;border:0;font-weight:800;background:#2a2c35;color:#fff}#cosDrop button[data-eq]{background:var(--rc);color:#111}
 @keyframes cdIn{from{transform:scale(.6) rotate(-4deg);opacity:0}to{transform:none;opacity:1}}
 @keyframes cdGlow{from{box-shadow:0 0 30px rgba(255,176,32,.5)}to{box-shadow:0 0 70px rgba(255,176,32,.95)}}
+</style>`);
+
+// ===== s38: roomier garage — more on screen at once, bigger tabs, filters, keyboard friendly =====
+// the 3D car stays centred in the space next to the panel, however wide the panel is
+function stuPanelW(){const pn=document.querySelector('#shop .pn'),sh=$('shop');return pn&&sh&&!sh.classList.contains('hide')?pn.offsetWidth:Math.min(520,innerWidth)}
+// zoom the studio camera out a little when the panel takes more of the screen, so the whole car fits
+function stuFovK(){const W=innerWidth,pw=W>700?stuPanelW():0;return Math.max(1,Math.min(1.4,0.62*W/Math.max(200,W-pw)))}
+// car filter: All / Owned / To buy
+let carFilter='all';
+{const _rs=renderShop;renderShop=function(){_rs();const list=$('carList');if(!list)return;const g=garage(),own=CARS.filter(c=>g.owned.includes(c.id)).length;
+ let bar=$('carFilt');if(!bar){list.insertAdjacentHTML('beforebegin','<div id="carFilt" class="cfil" role="tablist" aria-label="Show cars"></div>');bar=$('carFilt');
+  bar.onclick=e=>{const b=e.target.closest('button[data-f]');if(!b)return;carFilter=b.dataset.f;renderShop()}}
+ bar.innerHTML=[['all','All',CARS.length],['own','Owned',own],['buy','To buy',CARS.length-own]].map(([k,n,c])=>`<button data-f="${k}" role="tab" aria-selected="${carFilter===k}" class="${carFilter===k?'on':''}">${n} <span>${c}</span></button>`).join('');
+ list.querySelectorAll('.car').forEach(el=>{const o=g.owned.includes(el.dataset.pv);el.classList.toggle('hide',carFilter==='own'&&!o||carFilter==='buy'&&o);el.tabIndex=0;el.setAttribute('role','button');
+  const c=CARS.find(x=>x.id===el.dataset.pv);if(c)el.setAttribute('aria-label',c.name+(o?', owned':', '+c.price.toLocaleString()+' credits'))})}}
+// keyboard: Enter on a car card previews it
+document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const c=e.target&&e.target.closest&&e.target.closest('#carList .car');if(c&&e.target===c){e.preventDefault();c.click()}});
+document.head.insertAdjacentHTML('beforeend',`<style>
+@media(min-width:701px){#shop .pn{width:clamp(520px,58vw,920px)!important;padding:20px 22px 0!important}}
+#shop .pn{display:flex;flex-direction:column}
+#shop .shead{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#shop .tn{display:block;margin-top:8px}
+#shop .gtabs{position:sticky;top:-20px;z-index:4;margin:12px 0 10px!important;box-shadow:0 6px 16px rgba(0,0,0,.45)}
+#shop .gtabs button{min-height:46px!important;font-size:15px!important;color:#c3c7d0!important}
+#shop .gtabs button.on{color:#fff!important}
+/* cars: a grid of compact cards */
+.cfil{display:flex;gap:6px;margin:2px 0 10px;flex-wrap:wrap}
+.cfil button{min-height:36px;padding:0 14px;border-radius:99px;border:1px solid #2c2f3a;background:#15161c;color:#c3c7d0;font-weight:800;font-size:13.5px}
+.cfil button span{opacity:.65;margin-left:3px}.cfil button.on{background:#262833;border-color:var(--cyan);color:#fff}
+#carList{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+#carList .car{margin:0!important;display:flex;flex-direction:column;padding:11px 12px!important}
+#carList .car.hide{display:none}
+#carList .car .ch b{font-size:16px}
+#carList .car p{font-size:13px!important;margin:6px 0 4px!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.6em}
+#carList .car .lookT{font-size:12px!important;margin:0 0 6px!important;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+#carList .stats{grid-template-columns:1fr 1fr!important;gap:4px 10px!important;margin-top:auto}
+#carList .st{grid-template-columns:62px 1fr!important;font-size:11.5px!important;gap:6px!important}
+#carList .car .act{min-height:40px!important;font-size:14px!important;margin-top:9px!important}
+#carList .car:focus-visible,#shop button:focus-visible,#shop input:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+/* upgrades: two columns, car stats on top */
+#upgPane:not(.hide){display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:8px;align-content:start}
+#upgPane>p{grid-column:1/-1;order:-2;margin:0 0 2px}
+#upgPane>.stats{grid-column:1/-1;order:-1;padding:10px 12px;border-radius:12px;background:#16171e;border:2px solid #22242c;margin-bottom:4px}
+#upgPane .upg{margin:0!important}
+#cosPane .cosG{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+/* back button always reachable */
+#shop #shopBack{position:sticky;bottom:0;margin:14px -22px 0;width:calc(100% + 44px);border-radius:0;min-height:54px;background:#1c1e27;border-top:1px solid #2c2f3a;z-index:4}
+@media(max-height:520px){#shop .pn{padding-top:10px!important}#shop h2{font-size:24px!important}#shop #credits{font-size:13px}#shop .tn{margin-top:4px;font-size:0}#shop .tn input{min-height:30px;padding:4px 10px;font-size:13px;margin:0}
+ #shop .gtabs{top:-10px;margin:6px 0 6px!important;padding:3px}#shop .gp[data-g=cars]>h3,#upgPane>p{display:none}#stuHint{display:none!important}#shop .gtabs button{min-height:34px!important;font-size:13px!important}#shop #shopBack{min-height:40px}.cfil button{min-height:30px}}
+@media(max-width:700px){#shop #shopBack{margin:12px -14px 0;width:calc(100% + 28px)}#carList{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}}
 </style>`);
 
 
