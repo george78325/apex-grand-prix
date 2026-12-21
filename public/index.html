@@ -2882,7 +2882,7 @@ const ACH=[
  ['tour','🌍','World tour','Race at every destination',(s,p)=>TRACKS.every((t,i)=>p.dest[i])],
  ['career','🎖','Career champion','Win the title in career mode',(s,p)=>p.st.cTitles>=1],
  ['online','🌐','Online winner','Win an online race',(s,p)=>p.st.onlW>=1],
- ['weekly','🥇','Weekly gold','Win gold in a weekly event',(s,p)=>Object.values(p.weekly||{}).some(w=>w.medal>=3)],
+ 
  ['rush7','🔥','On fire','Pass the Daily Rush 7 days in a row',(s,p)=>((store.get('daily')||{}).streak||0)>=7],
  ['rival','⚔','Rivalry settled','Beat your rival five times',(s,p)=>p.rival&&(p.riv[p.rival]||{}).beat>=5],
  ['collector','🚗','Collector','Own every car in the shop',()=>CARS.every(c=>garage().owned.includes(c.id))],
@@ -5258,6 +5258,7 @@ MODEINFO.ranked=['Ranked','Climb your rating against rated AI','Race 14 AI drive
  // Ranked is a normal race with ratings switched on
  ms.addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b||e.target.closest('.minfo'))return;
   if(b.dataset.v==='ranked'){e.stopImmediatePropagation();S.mode='race';S.ranked=true;store.set('set',S);renderMenu();try{menuTrackSync()}catch(_){}}else S.ranked=false},true)}}
+if(S.mode==='weekly'){S.mode='race';store.set('set',S)}
 const rankedOn=()=>S.mode==='race'&&!!S.ranked&&!G.mp;
 // rating → how good the AI drives. 700 ≈ Rookie, 1000 ≈ Pro, 1300 ≈ Legend, and it keeps getting harder above that
 function rtSkill(r){const t=(r-1000)/300;return{skill:clamp(0.945+0.042*t,0.85,1),gm:clamp(1.05+0.05*t,0.93,1.25)}}
