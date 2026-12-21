@@ -237,7 +237,6 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
    <button data-v="rush"><i>03</i><b>Daily Rush</b><small>New track every day</small></button>
    <button data-v="tt"><i>04</i><b>Practice track</b><small>Learn it, beat your ghost</small></button>
    <button data-v="career"><i>05</i><b>Grand Prix Career</b><small>Seasons, qualifying, contracts</small></button>
-   <button data-v="weekly"><i>06</i><b>Weekly</b><small>One car, one track</small></button>
   </div>
   <div class="tabs" id="mTabs"><button data-t="trk" class="on">Destination</button><button data-t="race" id="tabRace">Race settings</button></div>
   <div class="mbody">
@@ -5255,7 +5254,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 // Every AI driver gets a rating near yours. A higher rating makes them genuinely faster (better lines and more grip),
 // so beating higher-rated drivers is harder and is worth more.
 MODEINFO.ranked=['Ranked','Climb your rating against rated AI','Race 14 AI drivers who each have a rating close to yours. Your rating goes up or down exactly like an online race: beating higher-rated drivers earns more, losing to lower-rated ones costs more. Higher-rated AI drivers are faster.',['Counts towards your rating and the rating leaderboard','AI ratings are shown on the grid and in the results','Pick any track and number of laps']];
-{const ms=$('modeSel');if(ms&&!ms.querySelector('[data-v=ranked]')){ms.insertAdjacentHTML('beforeend','<button data-v="ranked"><i>07</i><b>Ranked</b><small>Climb your rating vs AI</small></button>');try{modeInfoWire()}catch(e){}
+{const ms=$('modeSel');if(ms&&!ms.querySelector('[data-v=ranked]')){ms.insertAdjacentHTML('beforeend','<button data-v="ranked"><i>06</i><b>Ranked</b><small>Climb your rating vs AI</small></button>');try{modeInfoWire()}catch(e){}
  // Ranked is a normal race with ratings switched on
  ms.addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b||e.target.closest('.minfo'))return;
   if(b.dataset.v==='ranked'){e.stopImmediatePropagation();S.mode='race';S.ranked=true;store.set('set',S);renderMenu();try{menuTrackSync()}catch(_){}}else S.ranked=false},true)}}
