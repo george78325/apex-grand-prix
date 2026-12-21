@@ -2307,7 +2307,7 @@ function hud(dt){
  const st=standings(),lead=st[0];
  if(G.mode==='race'){
   const lapN=clamp(lead.done+1,1,G.laps);
-  $('tower').innerHTML=`<div class="hd"><span>LAP</span><span>${lapN} / ${G.laps}</span></div>`+st.map((c,i)=>`<div class="r${c===P?' me':''}${c.dnf?' out':''}"><b>${c.dnf?'—':i+1}</b><i style="background:${c.hex}"></i><span>${esc(c.code)}${c.ovtOn?' <u>OT</u>':''}${c.pen?` <s>+${c.pen}s</s>`:''}</span><em class="${G.fastest&&G.fastest.c===c?'fl':''}">${c.fin?'🏁 ':''}${gapStr(c,lead)}</em><q style="border-color:${TYRE_HEX[c.ty.c]}">${c.ty.c}</q></div>`).filter((x,i)=>i<10||st[i]===P).join('');
+  $('tower').innerHTML=`<div class="hd"><span>LAP</span><span>${lapN} / ${G.laps}</span></div>`+st.map((c,i)=>`<div class="r${c===P?' me':''}${c.dnf?' out':''}"><b>${c.dnf?'—':i+1}</b><i style="background:${c.hex}"></i><span>${esc(c.code)}${c.rt&&G.ranked&&!G.mp?'<i class="aiRt">'+c.rt+'</i>':''}${c.ovtOn?' <u>OT</u>':''}${c.pen?` <s>+${c.pen}s</s>`:''}</span><em class="${G.fastest&&G.fastest.c===c?'fl':''}">${c.fin?'🏁 ':''}${gapStr(c,lead)}</em><q style="border-color:${TYRE_HEX[c.ty.c]}">${c.ty.c}</q></div>`).filter((x,i)=>i<10||st[i]===P).join('');
  }else $('tower').innerHTML=`<div class="hd"><span>TIME TRIAL</span><span>${Math.max(1,P.done+1)}</span></div><div class="r"><b></b><i></i><span>Laps</span><em>${G.lapList.length}</em></div>`;
  const pos=st.indexOf(P)+1,cur=P.done>=0||G.mode==='race'?G.time-P.lapStart:null,pb=store.get('pb-'+S.track);
  $('timing').innerHTML=(G.mode==='race'?`<div><span class="pos">${P.dnf?'DNF':'P'+pos}</span><span style="align-self:center">of ${G.cars.length}</span></div>`:'')+
@@ -2586,7 +2586,7 @@ function showResults(refresh){
   html+='<table><thead><tr><th>Pos</th><th>Driver</th><th>Time</th><th>Best lap</th>'+(pts?'<th>Pts</th>':'')+'</tr></thead><tbody>'+st.map((c,i)=>{
    const t=tm(c,i);
    const notes=[c.pen?`+${c.pen}s penalty${c.rulePen?' (tyre rule)':c.tl>5?' (track limits)':''}`:'',c.stops?`${c.stops} stop${c.stops>1?'s':''}`:'',[...c.used].join(' → ')].filter(Boolean).join(' · ');
-   return `<tr class="${c===P?'me':''}" style="--d:${(refresh?0:900)+i*55}ms"><td><b class="ps">${c.dnf?'DNF':i+1}</b></td><td><i style="background:${c.hex}"></i>${esc(fullName(c))} <small class="mu">${esc(drvTag(c))}</small><br><small class="mu">${esc(c.team.full||c.team.name)}</small></td><td>${t}<br><small class="mu">${notes}</small></td><td class="${G.fastest&&G.fastest.c===c?'fl':''}">${c.best?fmt(c.best):c===P&&!P.dnf?'<small class="mu">All laps deleted</small>':fmt(c.best)}</td>${pts?`<td><b>${pts.get(c)||0}</b></td>`:''}</tr>`}).join('')+'</tbody></table>';
+   return `<tr class="${c===P?'me':''}" style="--d:${(refresh?0:900)+i*55}ms"><td><b class="ps">${c.dnf?'DNF':i+1}</b></td><td><i style="background:${c.hex}"></i>${esc(fullName(c))} <small class="mu">${esc(drvTag(c))}</small><br><small class="mu">${esc(c.team.full||c.team.name)}${c.rt&&G.ranked?' · rating <i class="aiRt">'+c.rt+'</i>':''}</small></td><td>${t}<br><small class="mu">${notes}</small></td><td class="${G.fastest&&G.fastest.c===c?'fl':''}">${c.best?fmt(c.best):c===P&&!P.dnf?'<small class="mu">All laps deleted</small>':fmt(c.best)}</td>${pts?`<td><b>${pts.get(c)||0}</b></td>`:''}</tr>`}).join('')+'</tbody></table>';
   if(champ){const ch=champ[0],ds=Object.entries(ch.pts).sort((a,b)=>b[1]-a[1]),ts=Object.entries(ch.tpts).sort((a,b)=>b[1]-a[1]);
    html+=`<h3 class="sub">${ch.round>=NR?'Final championship standings':'Championship standings'}</h3><div class="two"><table><thead><tr><th>#</th><th>Driver</th><th>Pts</th></tr></thead><tbody>${ds.map(([n,p],i)=>`<tr class="${n==='You'?'me':''}"><td>${i+1}</td><td>${n}</td><td>${p}</td></tr>`).join('')}</tbody></table><table><thead><tr><th>#</th><th>Team</th><th>Pts</th></tr></thead><tbody>${ts.map(([n,p],i)=>`<tr><td>${i+1}</td><td>${n}</td><td>${p}</td></tr>`).join('')}</tbody></table></div>`;
    if(ch.round>=NR){const me=ds.findIndex(d=>d[0]==='You')+1;$('resT').textContent=me===1?'World Champion!':'Season complete — P'+me+' overall'}}
@@ -2961,7 +2961,7 @@ function rewardsHTML(o){if(!o)return'';const pct=x=>Math.round(clamp(x,0,1)*100)
  const ach=o.ach.map(id=>{const a=ACH.find(x=>x[0]===id);return`<span class="rwach">${a[1]} ${esc(a[2])}<small>+1,500 cr</small></span>`}).join('');
  const ch=o.chal.map(c=>`<div class="rwch">✔ ${esc(c.txt)}<b>+${c.cr.toLocaleString()} cr</b></div>`).join('');
  const rv=o.rival?`<div class="rwriv">⚔ Rival ${esc(fullName({name:o.rival.name}))}: ${o.rival.ahead?'<b>you beat them</b>':'they beat you'} · head to head ${o.rival.rec.beat}–${o.rival.rec.lost}</div>`:o.newRival?`<div class="rwriv">⚔ New rival: <b>${esc(fullName({name:o.newRival}))}</b>. Beat them to settle it.</div>`:'';
- const rt=G.rtRes?`<div class="rwrt" style="--tc:${rtTier(G.rtRes.to)[2]}"><span>Online rating</span><b>${Math.round(G.rtRes.from)} → ${Math.round(G.rtRes.to)}</b><em class="${G.rtRes.d>=0?'up':'dn'}">${G.rtRes.d>=0?'▲ +':'▼ '}${G.rtRes.d}</em>${rtTier(G.rtRes.to)[1]!==rtTier(G.rtRes.from)[1]?`<strong>${G.rtRes.d>0?'Promoted to':'Dropped to'} ${rtTier(G.rtRes.to)[1]}!</strong>`:''}</div>`:'';
+ const rt=G.rtRes?`<div class="rwrt" style="--tc:${rtTier(G.rtRes.to)[2]}"><span>${G.rtRes.ai?'Rating · ranked race':'Online rating'}</span><b>${Math.round(G.rtRes.from)} → ${Math.round(G.rtRes.to)}</b><em class="${G.rtRes.d>=0?'up':'dn'}">${G.rtRes.d>=0?'▲ +':'▼ '}${G.rtRes.d}</em>${rtTier(G.rtRes.to)[1]!==rtTier(G.rtRes.from)[1]?`<strong>${G.rtRes.d>0?'Promoted to':'Dropped to'} ${rtTier(G.rtRes.to)[1]}!</strong>`:''}</div>`:'';
  return`<div class="rew">${rt}<div class="rwhead"><b>+${o.xp} XP</b><span>Level ${o.lvl}</span></div><div class="xpbar"><i data-w="${o.ups.length?100:pct(o.xpNow/xpNeed(o.lvl))}" style="width:${pct(o.xp0/xpNeed(o.lvl0))}%"></i></div>
   ${ups}${lines?`<div class="rwls">${lines}</div>`:''}${ch}${ach?`<div class="rwachs">${ach}</div>`:''}${rv}</div>`}
 function placeRewards(o){const t=$('resTbl');if(!o||t.querySelector('.rew'))return;const pod=t.querySelector('.podium'),med=t.querySelector('.medals');const h=rewardsHTML(o);if(pod)pod.insertAdjacentHTML('afterend',h);else if(med)med.insertAdjacentHTML('afterend',h);else t.insertAdjacentHTML('afterbegin',h);animateRewards()}
@@ -5250,6 +5250,34 @@ document.head.insertAdjacentHTML('beforeend',`<style>
  #shop .gtabs{top:-10px;margin:6px 0 6px!important;padding:3px}#shop .gp[data-g=cars]>h3,#upgPane>p{display:none}#stuHint{display:none!important}#shop .gtabs button{min-height:34px!important;font-size:13px!important}#shop #shopBack{min-height:40px}.cfil button{min-height:30px}}
 @media(max-width:700px){#shop #shopBack{margin:12px -14px 0;width:calc(100% + 28px)}#carList{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}}
 </style>`);
+
+// ===== s39: Ranked vs AI — race 14 rated AI drivers; your rating moves exactly like online (Elo) =====
+// Every AI driver gets a rating near yours. A higher rating makes them genuinely faster (better lines and more grip),
+// so beating higher-rated drivers is harder and is worth more.
+MODEINFO.ranked=['Ranked','Climb your rating against rated AI','Race 14 AI drivers who each have a rating close to yours. Your rating goes up or down exactly like an online race: beating higher-rated drivers earns more, losing to lower-rated ones costs more. Higher-rated AI drivers are faster.',['Counts towards your rating and the rating leaderboard','AI ratings are shown on the grid and in the results','Pick any track and number of laps']];
+{const ms=$('modeSel');if(ms&&!ms.querySelector('[data-v=ranked]')){ms.insertAdjacentHTML('beforeend','<button data-v="ranked"><i>07</i><b>Ranked</b><small>Climb your rating vs AI</small></button>');try{modeInfoWire()}catch(e){}
+ // Ranked is a normal race with ratings switched on
+ ms.addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b||e.target.closest('.minfo'))return;
+  if(b.dataset.v==='ranked'){e.stopImmediatePropagation();S.mode='race';S.ranked=true;store.set('set',S);renderMenu();try{menuTrackSync()}catch(_){}}else S.ranked=false},true)}}
+const rankedOn=()=>S.mode==='race'&&!!S.ranked&&!G.mp;
+// rating → how good the AI drives. 700 ≈ Rookie, 1000 ≈ Pro, 1300 ≈ Legend, and it keeps getting harder above that
+function rtSkill(r){const t=(r-1000)/300;return{skill:clamp(0.945+0.042*t,0.85,1),gm:clamp(1.05+0.05*t,0.93,1.25)}}
+{const _rm=renderMenu;renderMenu=function(){_rm();const rb=document.querySelector('#modeSel [data-v=ranked]'),race=document.querySelector('#modeSel [data-v=race]');if(!rb)return;
+ const on=S.mode==='race'&&!!S.ranked;rb.classList.toggle('on',on);if(on&&race)race.classList.remove('on');
+ if(on){const me=Math.round(progGet().rating||1000);$('mSum').innerHTML=['Ranked',TRACKS[S.track].name,S.laps+' laps','Your rating '+me,'14 rated AI'].map(x=>'<span>'+esc(x)+'</span>').join('');$('go').textContent='RANKED · LIGHTS OUT';
+  const k=$('psK');if(k)k.textContent='RANKED RACE'}}}
+// set up the rated field
+{const _ss=setupSession;setupSession=function(mode,grid,mp){const r=_ss(mode,grid,mp);try{if(mode==='race'&&rankedOn()&&!mp&&G.cars.length){
+  const me=Math.round(progGet().rating||1000),ai=G.cars.filter(c=>c!==P),n=ai.length;
+  // spread from about 300 below to 300 above your rating, in a random order
+  const offs=ai.map((_,i)=>-300+600*i/Math.max(1,n-1)+(Math.random()-0.5)*60);for(let i=offs.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[offs[i],offs[j]]=[offs[j],offs[i]]}
+  ai.forEach((c,i)=>{c.rt=Math.max(300,Math.round(me+offs[i]));const k=rtSkill(c.rt);c.skill=k.skill;c.gm=k.gm});G.ranked={me}}else if(mode==='race')G.ranked=null}catch(e){console.warn('ranked',e)}return r}}
+// after the race: same Elo maths as online, against every AI driver (penalties count)
+function rankedRating(){const p=progGet(),me=p.rating||1000,st=finalOrder(),mi=st.indexOf(P);let d=0,n=0;
+ st.forEach((c,i)=>{if(c===P||!c.rt)return;const exp=1/(1+Math.pow(10,(c.rt-me)/400)),sc=P.dnf?0:c.dnf?1:i>mi?1:0;d+=sc-exp;n++});
+ if(!n)return 0;const delta=Math.round(32*d/Math.sqrt(n));p.rating=Math.max(100,me+delta);progSet(p);G.rtRes={from:me,to:p.rating,d:delta,ai:true};if(typeof lbSubmitRating==='function')lbSubmitRating(p.rating);return delta}
+{const _sr=showResults;showResults=function(refresh){try{if(!refresh&&G.mode==='race'&&G.ranked&&P&&!G.mp&&G.ranked.done!==P){G.ranked.done=P;G.rtRes=null;rankedRating()}}catch(e){console.warn('ranked',e)}const r=_sr(refresh);try{if(G.ranked&&G.mode==='race'&&!G.mp){const e=$('resS');if(e)e.textContent=e.textContent.replace(/ · (Rookie|Pro|Legend) · /,' · Ranked · ')}}catch(e){}return r}}
+document.head.insertAdjacentHTML('beforeend','<style>.aiRt{font-style:normal;font-size:10.5px;font-weight:800;color:#8fd3ff;margin-left:5px;opacity:.85}#resTbl .aiRt{font-size:12px}</style>');
 
 
 if(store.get('set')==null&&isTouch)S.gfx=0;
