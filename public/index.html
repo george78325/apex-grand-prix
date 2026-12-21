@@ -2006,9 +2006,9 @@ function trackUpd(c){
  c.lat=rx*T.nx[bi]+rz*T.nz[bi];const a=Math.abs(c.lat);
  c.surf=a<HW+0.6?0:a<HW+KERB+0.4?1:(T.grav[c.lat>0?0:1][bi]?3:2);
  if(c.surf===1&&!T.kerb[bi])c.surf=a<HW+1.2?0:2;
- const wide=c.surf>=2&&a>HW+2,me=c===P&&!c.ai;
+ const me=c===P&&!c.ai;c.wideT=(c.surf>=2&&a>HW+KERB+1.6)?(c.wideT||0)+(G.sdt||1/60):0;const wide=c.wideT>0.4;
  if(wide&&!c.offTL&&c.done>=0){c.offTL=true;if(me)c.valid=false;
-  if(G.mode==='race'&&!c.fin){c.tl++;if(c.tl>3){c.pen+=5;if(me)toast('5 SECOND PENALTY','Track limits',1.8)}else if(me)toast('TRACK LIMITS',c.tl===3?'Final warning — black and white flag':'Warning '+c.tl+' of 3',1.4)}
+  if(G.mode==='race'&&!c.fin){c.tl++;if(c.tl>5){c.pen+=5;if(me)toast('5 SECOND PENALTY','Track limits',1.8)}else if(me)toast('TRACK LIMITS',c.tl===5?'Final warning — black and white flag':'Warning '+c.tl+' of 5',1.4)}
   else if(me&&G.mode==='tt')toast('LAP DELETED','Track limits')}
  if(!wide&&a<HW+1)c.offTL=false;
  const nb=(tl,dir)=>{const over=(c.lat-tl)*dir;if(over<=0)return;c.x-=T.nx[bi]*over*dir;c.z-=T.nz[bi]*over*dir;c.lat=tl;
@@ -2199,7 +2199,7 @@ function setGhostLook(c,on){if(!c.m||c.m.ghostOn===on)return;c.m.ghostOn=on;c.m.
  if(!on&&c.m.bands&&c.ty)c.m.bands.forEach(b=>b.material=matBand[c.ty.c])}
 
 /* ---------- step ---------- */
-function step(dt){
+function step(dt){G.sdt=dt;
  if(G.state==='lights'&&G.intro){G.intro.t+=dt;if(P)readInput(dt);if(G.intro.t>=G.intro.dur)introEnd();return}
  if(G.state==='lights'){G.lightsT+=dt;const on=Math.min(5,Math.floor((G.lightsT-0.6)/0.85)+1);G.litN=G.lightsT>=G.outAt?0:Math.max(0,on);
   if(P)readInput(dt);
@@ -2585,7 +2585,7 @@ function showResults(refresh){
   let html='<span class="rk">CLASSIFICATION'+(G.mp&&st.some(c=>!c.fin&&!c.dnf)?'</span><span class="live">● LIVE — still racing</span>':'</span>')+'<div class="podium">'+[1,0,2].filter(i=>st[i]).map(i=>{const c=st[i];return `<div class="pod p${i+1} ${c===P?'me':''}" style="--c:${c.hex}"><span>${esc(fullName(c))}</span><small>${esc(c.team.full||c.team.name)}</small><em>${tm(c,i)}</em><i>${i+1}</i></div>`}).join('')+'</div>';
   html+='<table><thead><tr><th>Pos</th><th>Driver</th><th>Time</th><th>Best lap</th>'+(pts?'<th>Pts</th>':'')+'</tr></thead><tbody>'+st.map((c,i)=>{
    const t=tm(c,i);
-   const notes=[c.pen?`+${c.pen}s penalty${c.rulePen?' (tyre rule)':c.tl>3?' (track limits)':''}`:'',c.stops?`${c.stops} stop${c.stops>1?'s':''}`:'',[...c.used].join(' → ')].filter(Boolean).join(' · ');
+   const notes=[c.pen?`+${c.pen}s penalty${c.rulePen?' (tyre rule)':c.tl>5?' (track limits)':''}`:'',c.stops?`${c.stops} stop${c.stops>1?'s':''}`:'',[...c.used].join(' → ')].filter(Boolean).join(' · ');
    return `<tr class="${c===P?'me':''}" style="--d:${(refresh?0:900)+i*55}ms"><td><b class="ps">${c.dnf?'DNF':i+1}</b></td><td><i style="background:${c.hex}"></i>${esc(fullName(c))} <small class="mu">${esc(drvTag(c))}</small><br><small class="mu">${esc(c.team.full||c.team.name)}</small></td><td>${t}<br><small class="mu">${notes}</small></td><td class="${G.fastest&&G.fastest.c===c?'fl':''}">${c.best?fmt(c.best):c===P&&!P.dnf?'<small class="mu">All laps deleted</small>':fmt(c.best)}</td>${pts?`<td><b>${pts.get(c)||0}</b></td>`:''}</tr>`}).join('')+'</tbody></table>';
   if(champ){const ch=champ[0],ds=Object.entries(ch.pts).sort((a,b)=>b[1]-a[1]),ts=Object.entries(ch.tpts).sort((a,b)=>b[1]-a[1]);
    html+=`<h3 class="sub">${ch.round>=NR?'Final championship standings':'Championship standings'}</h3><div class="two"><table><thead><tr><th>#</th><th>Driver</th><th>Pts</th></tr></thead><tbody>${ds.map(([n,p],i)=>`<tr class="${n==='You'?'me':''}"><td>${i+1}</td><td>${n}</td><td>${p}</td></tr>`).join('')}</tbody></table><table><thead><tr><th>#</th><th>Team</th><th>Pts</th></tr></thead><tbody>${ts.map(([n,p],i)=>`<tr><td>${i+1}</td><td>${n}</td><td>${p}</td></tr>`).join('')}</tbody></table></div>`;
@@ -3713,7 +3713,7 @@ const MODEINFO={
  tag:['Neon Arena','Tag in a glowing stadium','One car is “it” and glows red. Touch another car to pass it on. Every time you get tagged you respawn somewhere random and become “it”. When the timer runs out, the driver tagged the fewest times wins.',['Choose 2, 3, 5 or 8 minutes','Play against bots, or your friends online (pick Game: Neon Tag in a party)','Boost pads, pillars to dodge round, and a radar showing who is it']],
  tt:['Practice track','Just you and the clock','No other cars, so you can learn each circuit at your own pace. Drive as many laps as you like and set your fastest time. A see-through ghost of your best lap drives with you so you can see where you are losing time.',['Your best lap goes on that destination’s leaderboard','Race other players’ ghosts from the leaderboards','Always dry, so times are fair']],
  career:['Grand Prix Career','From the back to the title','Sign for one of the slowest teams and race full seasons. Every round is a race weekend: practice and qualifying decide where you start, then points from the race add up over the season. Beat your teammate and build your reputation, and faster teams will send you offers.',['Full weekends with Q1–Q3 (or one-lap qualifying, or race only)','Championship points, contracts and team offers','Your progress saves automatically']],
- ball:['Neon Ball','Car football in a neon stadium','Push the giant glowing ball into the other team\'s goal. Play 1v1, 2v2, 3v3 or 4v4: bots fill any empty spots, and online the party host picks the team size. Hit the ball at speed to blast it, and use ball cam (B) to keep it in view. Shift boosts, Space jumps to reach a ball in the air, and every kickoff drops the ball from the sky.',['Blue vs orange, most goals wins (tie = sudden-death overtime)','Bots play as striker, defender and support','Online with friends in a party: everyone sees the same ball']],
+ ball:['Neon Ball','Car football in a neon stadium','Push the giant glowing ball into the other team\'s goal. Play 1v1, 2v2, 3v3 or 4v4: bots fill any empty spots, and online the party host picks the team size. Hit the ball at speed to blast it, and use ball cam (B) to keep it in view. Shift boosts, Space jumps to reach a ball in the air (press it again in the air to double jump), and every kickoff drops the ball from the sky.',['Blue vs orange, most goals wins (tie = sudden-death overtime)','Bots play as striker, defender and support','Online with friends in a party: everyone sees the same ball']],
  rush:['Daily Rush','One new track a day, the same for everyone','Every day at midnight a brand-new random track appears, and everyone gets the same one. Finish one lap inside the time limit to pass, go faster for silver and gold, and set the best lap on today\'s leaderboard. Pass on days in a row to build a streak.',['Same track for everyone today: compare at school','Credits for passing, more for silver and gold, plus a streak bonus','Unlimited tries: every lap is another go']],
  event:['Events','Races with a twist','Special races with their own rules: Reverse grid (fastest cars start at the back), Elimination (the last three are knocked out every lap), Wet race (rain from the start) and One-lap sprint.',['Each event tracks your best result','Bonus XP for winning','Win them all for a badge']],
  weekly:['Weekly event','Same challenge for everyone','Every week there is one destination, one time of day and one car, the same for all players. Set your best lap to win bronze, silver or gold and climb the weekly leaderboard.',['Everyone drives the same car, so it is all about skill','Medals pay up to 7,000 credits','A new challenge every Monday']]};
@@ -4399,8 +4399,10 @@ function nbDrive(c,dt){const I=c.in,fx=Math.sin(c.h),fz=Math.cos(c.h);let vf=c.v
  const nfx=Math.sin(c.h),nfz=Math.cos(c.h);c.vx=nfx*vf+nfz*vl;c.vz=nfz*vf-nfx*vl;c.x+=c.vx*dt;c.z+=c.vz*dt;
  c.vf=vf;c.v=sp;c.steer+=(st*0.42-c.steer)*Math.min(1,dt*12);c.spin=(c.spin||0)+vf*dt/0.353;c.boost=boost;
  // jump: a small hop (about 1.6 m) so you can reach a ball in the air
- if(c.nbJump){c.nbJump=false;if(!(c.nbY>0)&&!(c.nbJcd>0)){c.nbVy=8.5;c.nbY=0.001;c.nbJcd=0.9;if(c===P)try{au.click()}catch(e){}}}
- if(c.nbY>0){c.nbVy-=22*dt;c.nbY+=c.nbVy*dt;if(c.nbY<=0){c.nbY=0;c.nbVy=0}}if(c.nbJcd>0)c.nbJcd-=dt;
+ if(c.nbJump){c.nbJump=false;if(!(c.nbY>0)&&!(c.nbJcd>0)){c.nbVy=8.5;c.nbY=0.001;c.nbJcd=0.9;c.nbJ2=true;if(c===P)try{au.click()}catch(e){}}
+  // double jump: press again while in the air (once per jump) for a second boost upwards
+  else if(c.nbY>0.25&&c.nbJ2){c.nbJ2=false;c.nbVy=Math.max(c.nbVy,0)+7.5;if(c===P)try{au.click()}catch(e){}}}
+ if(c.nbY>0){c.nbVy-=22*dt;c.nbY+=c.nbVy*dt;if(c.nbY<=0){c.nbY=0;c.nbVy=0;c.nbJ2=false}}if(c.nbJcd>0)c.nbJcd-=dt;
  try{gearCalc(c)}catch(e){}}
 function nbSnd(v){try{if(P&&Math.hypot(NB.b.x-P.x,NB.b.z-P.z)<70)au.hit(Math.min(14,v))}catch(e){}}
 // car size in Neon Ball: the model is drawn 1.4x bigger and the hitbox is tall, so the ball gets pushed, not flicked over the car
@@ -4567,7 +4569,7 @@ function nbRoles(team){const now=G.time,R=(NB.roles||(NB.roles={}))[team]||(NB.r
  const bots=mates.filter(c=>c!==st&&c.ai);let kp=R.keeper&&bots.includes(R.keeper)?R.keeper:null;
  if(!kp&&mates.length>=2)kp=bots.slice().sort((a,c)=>Math.abs(a.x-own)-Math.abs(c.x-own))[0]||null;R.keeper=kp;if(kp)R.job.set(kp,1);
  const rest=mates.filter(c=>c!==st&&c!==kp).sort((a,c)=>Math.abs(a.x-own)-Math.abs(c.x-own));rest.forEach((c,i)=>R.job.set(c,i===0?2:3));return R}
-function nbAIJump(c,b,sk){if(c.nbY>0||c.nbJcd>0||NB.count>0)return;const bx=b.x-c.x,bz=b.z-c.z,hd=Math.hypot(bx,bz)||1,fa=(bx*Math.sin(c.h)+bz*Math.cos(c.h))/hd;
+function nbAIJump(c,b,sk){if(c.nbY>0&&c.nbJ2&&c.nbVy<1.5&&NB.count<=0){const hd=Math.hypot(b.x-c.x,b.z-c.z);if(b.y>c.nbY+3&&b.y<c.nbY+6.5&&hd<6&&Math.random()<sk*0.5)c.nbJump=true;return}if(c.nbY>0||c.nbJcd>0||NB.count>0)return;const bx=b.x-c.x,bz=b.z-c.z,hd=Math.hypot(bx,bz)||1,fa=(bx*Math.sin(c.h)+bz*Math.cos(c.h))/hd;
  if(b.y>4.6&&b.y<8.5&&hd<5+c.v*0.22&&fa>0.6&&Math.random()<sk)c.nbJump=true}
 // ---------- what you see ----------
 function nbVis(dt){const b=NB.b;NB.mesh.position.set(b.x,b.y,b.z);const hv=Math.hypot(b.vx,b.vz);
