@@ -5393,6 +5393,27 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 body.phone #muChip{right:8px;bottom:8px;transform:scale(.85);transform-origin:bottom right}
 </style>`);
 
+// ===== s42: a car heading for the pits never gets stuck =====
+// A car that wants to pit (your autopilot or an AI) that moves less than 4 m in 3 seconds is stuck — spun into gravel, pressed
+// against a barrier, behind a fence. Speed alone can't tell: a car rocking against a wall keeps bouncing over any speed limit.
+// It is put back: on the track if it hasn't reached the pit entry yet, otherwise on the pit lane line just before its box or a bit further on.
+function pitRescue(c,dt){if(!(c.box||c.pitMode||c.autoPit)||c.pit||c.air||c.dnf||c.fin||c.remote||G.state!=='race'||!T.pitSide){c.prW=null;return}
+ const dc=relD(c.idx),t=teamIdx(c),bd=PIT.BOXES[t];
+ // waiting behind a team-mate who is in the box is fine
+ if(!c.served&&G.boxBusy[t]&&G.boxBusy[t]!==c&&Math.abs(dc-(bd-10))<8){c.prW=null;return}
+ const W=c.prW;if(!W||W.t>3.5){c.prW={x:c.x,z:c.z,t:0};if(!W)return;
+  if(Math.hypot(c.x-W.x,c.z-W.z)>=4)return}else{W.t+=dt;return}
+ const n=T.n;let k,off;
+ if(dc<PIT.E0-5){k=(c.idx+2)%n;off=T.off[k]}                       // not at the pit entry yet: back on the track, it carries on into the pits
+ else{let want=c.served?Math.max(dc+6,PIT.X1+8):Math.min(Math.max(dc+6,PIT.E0+10),bd-2);let best=1e9;k=c.idx;
+  for(let s=-Math.round(300/T.ds);s<=Math.round(500/T.ds);s++){const j=((c.idx+s)%n+n)%n,e=Math.abs(relD(j)-want);if(e<best){best=e;k=j}}
+  const lt=c.served&&want>PIT.X1?null:pitTarget(c,relD(k));off=lt!=null?lt:T.off[k]}
+ ghostStart(c);c.x=T.px[k]+T.nx[k]*off;c.z=T.pz[k]+T.nz[k]*off;c.h=Math.atan2(T.tx[k],T.tz[k]);c.vx=Math.sin(c.h)*5;c.vz=Math.cos(c.h)*5;c.v=5;c.steer=0;c.lane=c.laneT=0;c.idx=k;
+ c.sideLane=inLaneZone(relD(k))&&!!lt_(off);c.stuckT=0;c.stk=0;c.prW=null;
+ if(c===P)toast('CAR RECOVERED','It got stuck, so it was put back '+(dc<PIT.E0-5?'on the track':'on the pit lane'),2)}
+const lt_=off=>Math.abs(off)>HW+2;
+{const _ai=ai;ai=function(c,dt){_ai(c,dt);try{pitRescue(c,dt)}catch(e){console.warn('pit rescue',e)}}}
+
 
 if(store.get('set')==null&&isTouch)S.gfx=0;
 addEventListener('resize',resize);resize();
