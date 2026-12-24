@@ -65,8 +65,10 @@ function namesSeed() { // give each name to whoever was first seen with it
 const NAMES = path.join(__dirname, 'data', 'names.json');
 // --- friends the owner makes from /admin: waiting here until each player's game picks them up ---
 const LINKS = path.join(__dirname, 'data', 'links.json');
-let links = { owner: null, pending: {}, rename: {} }; // pending: pid -> [{ pid, nm, ct, at }]; rename: pid -> { nm, at }
-try { const j = JSON.parse(fs.readFileSync(LINKS, 'utf8')); if (j && j.pending) links = Object.assign({ rename: {} }, j); } catch {}
+let links = { owner: null, pending: {}, rename: {}, merged: {} }; // merged: old pid -> the account it was merged into // pending: pid -> [{ pid, nm, ct, at }]; rename: pid -> { nm, at }
+try { const j = JSON.parse(fs.readFileSync(LINKS, 'utf8')); if (j && j.pending) links = Object.assign({ rename: {}, merged: {} }, j); } catch {}
+function purgeMerged() { const mg = links.merged || {}; for (const id in mg) { players.delete(id); for (const [k, b] of boards) if (b.delete(id)) { dirtyKeys.add(k); dirty = true; } for (const [k, e] of names) if (e.pid === id) names.delete(k); } }
+purgeMerged();
 // friends either way round, or already waiting to be made friends by the owner
 function areFriends(a, b) { const A = players.get(a) || {}, B = players.get(b) || {};
   return (A.fr || []).includes(b) || (B.fr || []).includes(a) || (links.pending[a] || []).some(x => x.pid === b) || (links.pending[b] || []).some(x => x.pid === a); }
@@ -76,6 +78,7 @@ try { const j = JSON.parse(fs.readFileSync(NAMES, 'utf8')); for (const k in j) n
 
 function playerSeen(ws, p) {
   if (ws.room !== 'apexgp-lobby-main' || !p || typeof p.pid !== 'string' || !/^[a-z0-9]{6,24}$/.test(p.pid)) return;
+  if (links.merged && links.merged[p.pid]) return; // retired account: its game switches over to the new one on its next check-in
   const now = Date.now(); if (ws.pid && ws.pid !== p.pid) playerGone(ws);
   let e = players.get(p.pid);
   if (!e) { if (players.size >= 20000) return; e = { pid: p.pid, first: now, last: now, sessions: 0, secs: 0, names: [] }; players.set(p.pid, e); }
@@ -116,7 +119,8 @@ async function gistLoad() {
     for (const id in main[k]) mergeIn(k, id, Object.assign({}, main[k][id], gs[id] ? { g: gs[id] } : {})); trim(k); }
   if (files[GIST_PLAYERS]) try { const pj = JSON.parse(await text(files[GIST_PLAYERS])); for (const id in pj) mergePlayer(pj[id]); } catch {}
   if (files[GIST_NAMES]) try { const nj = JSON.parse(await text(files[GIST_NAMES])); for (const k in nj) { names.set(k, nj[k]); /* the saved owner wins over anyone seen while loading */ } } catch {}
-  if (files[GIST_LINKS]) try { const lj = JSON.parse(await text(files[GIST_LINKS])); if (lj && lj.pending) { links.owner = links.owner || lj.owner; links.rename = Object.assign({}, lj.rename || {}, links.rename || {}); for (const id in lj.pending) for (const x of lj.pending[id]) { const l = links.pending[id] || (links.pending[id] = []); if (!l.some(y => y.pid === x.pid)) l.push(x); } } } catch {}
+  if (files[GIST_LINKS]) try { const lj = JSON.parse(await text(files[GIST_LINKS])); if (lj && lj.pending) { links.owner = links.owner || lj.owner; links.rename = Object.assign({}, lj.rename || {}, links.rename || {}); links.merged = Object.assign({}, lj.merged || {}, links.merged || {}); for (const id in lj.pending) for (const x of lj.pending[id]) { const l = links.pending[id] || (links.pending[id] = []); if (!l.some(y => y.pid === x.pid)) l.push(x); } } } catch {}
+  purgeMerged();
   namesSeed();
   playersDirty = true;
   GH.ready = true; console.log('Players: ' + players.size + '. Leaderboards loaded from GitHub gist ' + GH.id + ' (' + [...boards.values()].reduce((n, m) => n + m.size, 0) + ' entries)');
@@ -180,7 +184,9 @@ function api(req, res, pathname, q) {
     const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
     if ((nameHits.get(ip) || 0) > 60) return json(res, 429, { links: [] }); nameHits.set(ip, (nameHits.get(ip) || 0) + 1);
     const okPid = v => typeof v === 'string' && /^[a-z0-9]{6,24}$/.test(v);
-    if (req.method !== 'POST') { const pid = q.get('pid'); if (!okPid(pid)) return json(res, 400, { links: [] }); return json(res, 200, { links: links.pending[pid] || [], rename: (links.rename && links.rename[pid]) || null, owner: !!links.owner && links.owner === pid }); } // owner: this game is the owner's (gets the Apex Phantom)
+    if (req.method !== 'POST') { const pid = q.get('pid'); if (!okPid(pid)) return json(res, 400, { links: [] }); const mg = links.merged || {}, me = mg[pid] ? { to: mg[pid], nm: (players.get(mg[pid]) || {}).nm || 'Driver' } : null;
+      const merged = {}; for (const a in mg) merged[a] = { to: mg[a], nm: (players.get(mg[a]) || {}).nm || 'Driver', ct: (players.get(mg[a]) || {}).ct || '' };
+      return json(res, 200, { links: me ? [] : (links.pending[pid] || []), rename: me ? null : ((links.rename && links.rename[pid]) || null), owner: !!links.owner && (links.owner === pid || (me && me.to === links.owner)), me, merged }); } // owner: this game is the owner's (gets the Apex Phantom)
     let body = ''; req.on('data', c => { body += c; if (body.length > 4000) req.destroy(); });
     req.on('end', () => { let m; try { m = JSON.parse(body); } catch { return json(res, 400, { ok: false }); }
       if (!okPid(m.pid) || !Array.isArray(m.got)) return json(res, 400, { ok: false });
@@ -188,7 +194,7 @@ function api(req, res, pathname, q) {
       const l = links.pending[m.pid]; if (l) { links.pending[m.pid] = l.filter(x => !m.got.includes(x.pid)); if (!links.pending[m.pid].length) delete links.pending[m.pid]; playersDirty = true; }
       json(res, 200, { ok: true }); }); return;
   }
-  if (pathname === '/api/admin/friends' || pathname === '/api/admin/owner' || pathname === '/api/admin/rename') { // owner only: make friends / say which player is you
+  if (pathname === '/api/admin/friends' || pathname === '/api/admin/owner' || pathname === '/api/admin/rename' || pathname === '/api/admin/merge') { // owner only: make friends / say which player is you
     if (!ADMIN) return json(res, 503, { err: 'Set ADMIN_PASSWORD first.' });
     const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim(), ok = adminOk(req, ip);
     if (ok === 'wait') return json(res, 429, { err: 'Too many wrong passwords. Try again in 10 minutes.' });
@@ -205,6 +211,28 @@ function api(req, res, pathname, q) {
         for (const [k, b] of boards) { const x = b.get(m.pid); if (x) { x.nm = nm; dirtyKeys.add(k); dirty = true; } } // leaderboards show the new name straight away
         for (const id in links.pending) for (const x of links.pending[id]) if (x.pid === m.pid) x.nm = nm;
         links.rename[m.pid] = { nm, at: Date.now() }; playersDirty = true; return json(res, 200, { ok: true, nm });
+      }
+      if (pathname === '/api/admin/merge') { // move an old account of the owner's into the owner's account, then retire it
+        const from = m.from, to = links.owner; flushLive();
+        if (!to) return json(res, 400, { err: 'Tick “This is me” on your own row first.' });
+        if (!known(from) || from === to) return json(res, 400, { err: 'Pick another player to merge into your account.' });
+        let times = 0, fr = 0;
+        for (const [k, b] of boards) { const e = b.get(from); if (!e) continue; const o = b.get(to), oe = players.get(to) || {};
+          if (!o || (k !== 'rt' && e.t < o.t)) { /* rating board = current rating, so the account you play on now keeps its own */ b.set(to, Object.assign({}, e, { id: to, nm: (o && o.nm) || oe.nm || e.nm, ct: (o && o.ct) || oe.ct || e.ct, num: o ? o.num : e.num })); times++; }
+          b.delete(from); dirtyKeys.add(k); dirty = true; }
+        const P = players.get(from) || {}, O = players.get(to) || (players.set(to, { pid: to, names: [], sessions: 0, secs: 0 }), players.get(to));
+        O.secs = (O.secs || 0) + (P.secs || 0); O.sessions = (O.sessions || 0) + (P.sessions || 0); if (P.first) O.first = Math.min(O.first || Infinity, P.first);
+        for (const n of [P.nm, ...(P.names || [])]) if (n && n !== O.nm && !O.names.includes(n)) O.names.push(n); O.names = O.names.slice(0, 5);
+        // the old account's friends become friends with the owner's account
+        const theirs = new Set(P.fr || []); for (const e of players.values()) if ((e.fr || []).includes(from)) theirs.add(e.pid);
+        for (const x of links.pending[from] || []) theirs.add(x.pid); for (const id in links.pending) if (links.pending[id].some(x => x.pid === from)) theirs.add(id);
+        theirs.delete(to); theirs.delete(from);
+        for (const f of theirs) if (players.has(f) && !areFriends(to, f)) { linkAdd(to, f); linkAdd(f, to); fr++; }
+        delete links.pending[from]; for (const id in links.pending) { links.pending[id] = links.pending[id].filter(x => x.pid !== from); if (!links.pending[id].length) delete links.pending[id]; }
+        for (const [k, e] of names) if (e.pid === from) names.delete(k); // the old name is free again
+        if (links.rename) delete links.rename[from];
+        players.delete(from); links.merged = links.merged || {}; links.merged[from] = to; playersDirty = true;
+        return json(res, 200, { ok: true, times, friends: fr, from: P.nm || 'Player', to: O.nm || 'you' });
       }
       if (pathname === '/api/admin/owner') { if (m.pid !== null && !known(m.pid)) return json(res, 400, { err: 'Unknown player' }); links.owner = m.pid; playersDirty = true; return json(res, 200, { ok: true, owner: links.owner }); }
       const ids = [...new Set(Array.isArray(m.pids) ? m.pids : [])].filter(known).slice(0, 12);
@@ -254,6 +282,7 @@ function api(req, res, pathname, q) {
       let m; try { m = JSON.parse(body); } catch { return json(res, 400, { err: 'json' }); }
       const k = m && m.k, t = +m.t, id = clean(m.id, 24);
       if (!KEY.test(k || '') || !/^[a-z0-9]{6,24}$/.test(id) || !isFinite(t)) return json(res, 400, { err: 'bad' });
+      if (links.merged && links.merged[id]) return json(res, 200, { ok: 1, merged: true });
       if (k === 'rt' ? (t < 100 || t > 4000) : k.startsWith('rc-') ? (t < 30 || t > 7200) : (t < 15 || t > 900)) return json(res, 400, { err: 'range' }); // a whole race can take up to 2 hours
       const g = typeof m.g === 'string' && m.g.length <= 16000 && /^[A-Za-z0-9_-]*$/.test(m.g) ? m.g : null;
       const b = boards.get(k) || new Map(); boards.set(k, b);

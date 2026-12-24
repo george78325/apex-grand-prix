@@ -4260,7 +4260,7 @@ function rushWire(){
 // The server keeps a waiting list per player; the game collects it when online, adds the friends and says who made them friends.
 const OWNFR={busy:false,at:0};
 async function ownerLinksTick(){if(OWNFR.busy||LB.mode!=='srv'||!LOB.r)return;OWNFR.busy=true;
- try{const r=await fetch('/api/friendlinks?pid='+myPid(),{cache:'no-store'});if(!r.ok)return;const j=await r.json(),ls=(j&&j.links)||[];if(j&&j.rename&&j.rename.nm)await ownerRename(String(j.rename.nm));if(j&&j.owner)ownerPerks();if(!ls.length)return;
+ try{const r=await fetch('/api/friendlinks?pid='+myPid(),{cache:'no-store'});if(!r.ok)return;const j=await r.json(),ls=(j&&j.links)||[];if(j&&(j.me||j.merged))ownerMerged(j);if(j&&j.rename&&j.rename.nm)await ownerRename(String(j.rename.nm));if(j&&j.owner)ownerPerks();if(!ls.length)return;
   const got=[],names=[];for(const l of ls){if(!l||typeof l.pid!=='string'||l.pid===myPid())continue;const had=friendsGet().some(f=>f.pid===l.pid);frAddPid(l.pid,l.nm,l.ct);got.push(l.pid);if(!had)names.push(String(l.nm||'Driver').slice(0,16))}
   if(got.length)await fetch('/api/friendlinks',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pid:myPid(),got})});
   if(names.length){try{onlineRender();lobbyPub(true)}catch(e){}
@@ -4271,6 +4271,15 @@ async function ownerRename(nm){nm=nm.slice(0,16);const pf=profile();if(pf){pf.na
  try{nameMine(nm);applyProfile();renderDriver();if($('mpName'))$('mpName').value=nm;lobbyPub(true)}catch(e){}
  await fetch('/api/friendlinks',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pid:myPid(),got:[],renamed:nm})});
  try{await nameAsk(nm,false)}catch(e){}toast('NEW NAME','The game owner changed your name to '+nm,3.5)}
+// the owner merged accounts on the /admin page: friends pointing at an old account now point at the one it went into,
+// and a game still signed in as the old account becomes the new one (it keeps this device's garage and credits)
+function ownerMerged(j){const mg=j.merged||{};let fr=friendsGet(),ch=false;
+ fr=fr.map(f=>{const m=mg[f.pid];if(!m)return f;ch=true;return Object.assign({},f,{pid:m.to,nm:String(m.nm||f.nm).slice(0,16),ct:m.ct||f.ct})});
+ const seen=new Set();fr=fr.filter(f=>f.pid!==myPid()&&!seen.has(f.pid)&&seen.add(f.pid));if(ch){friendsSet(fr);try{onlineRender()}catch(e){}}
+ if(j.me&&typeof j.me.to==='string'&&/^[a-z0-9]{6,24}$/.test(j.me.to)&&j.me.to!==myPid()){store.set('pid',j.me.to);const nm=String(j.me.nm||'Driver').slice(0,16);
+  const pf=profile();if(pf){pf.name=nm;store.set('profile',pf)}store.set('mpname',nm);
+  try{nameMine(nm);applyProfile();renderDriver();if($('mpName'))$('mpName').value=nm;lobbyPub(true)}catch(e){}
+  toast('ACCOUNT MERGED','This game is now '+nm+"'s account",3.5)}}
 function ownerLinksWire(){setInterval(ownerLinksTick,15000);setTimeout(ownerLinksTick,4000)}
 
 // party title on the Online screen: whose party you are in (the person who started it is the host)
