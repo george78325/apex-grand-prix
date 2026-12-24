@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Apex Grand Prix · Free 3D Racing Game in Your Browser</title>
-<meta name="description" content="Apex Grand Prix (Apex GP) is a free 3D open-wheel racing game you play in your browser. Race 14 AI rivals or your friends online on 10 real-world circuit layouts with hills, play Neon Ball car football, climb the ranked ladder, build a career and collect rare cosmetics. No download needed.">
+<meta name="description" content="Free 3D racing game in your browser. Race AI or friends online on 10 real circuits, play Neon Ball car football and climb the ranked ladder. No download.">
 <meta name="keywords" content="Apex Grand Prix, Apex GP, racing game, browser racing game, free racing game, 3D racing, online multiplayer racing, formula racing game, play online">
 <meta name="author" content="George Wang">
 <meta name="robots" content="index,follow,max-image-preview:large">
@@ -44,7 +44,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 </style>
 </head>
 <body>
-<noscript><div style="max-width:640px;margin:40px auto;padding:20px;font-family:sans-serif;color:#fff;background:#0b0a12"><h1>Apex Grand Prix</h1><p>A free 3D racing game you play in your browser: race AI rivals or friends online across nine destinations, with a career mode, daily challenges and leaderboards. Created by George Wang. Please turn on JavaScript to play.</p></div></noscript>
+<noscript><div style="max-width:640px;margin:40px auto;padding:20px;font-family:sans-serif;color:#fff;background:#0b0a12"><h2>Apex Grand Prix</h2><p>A free 3D racing game you play in your browser: race AI rivals or friends online on ten real circuits, with a career mode, daily challenges and leaderboards. Created by George Wang. Please turn on JavaScript to play.</p></div></noscript>
 <canvas id="gl"></canvas>
 <canvas id="lens" aria-hidden="true"></canvas><div id="cineT" class="cb"></div><div id="cineB" class="cb"></div>
 
@@ -81,8 +81,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <style>
 #menu{position:fixed;inset:0;z-index:20;display:flex;pointer-events:none}
 #menu .pn{pointer-events:auto;width:min(460px,100%);height:100%;overflow-y:auto;background:linear-gradient(90deg,rgba(10,10,14,.96) 70%,rgba(10,10,14,.75));padding:28px 26px 30px;border-right:4px solid var(--red)}
-#menu h1{font:italic 900 52px/1 "Titillium Web",sans-serif;margin:0}
-#menu h1 span{color:var(--red)}
+#menu .mlogo{font:italic 900 52px/1 "Titillium Web",sans-serif;margin:0}
+#menu .mlogo span{color:var(--red)}
 #menu .tag{color:var(--muted);margin:6px 0 20px}
 #menu h3{font-size:14px;font-weight:600;color:var(--muted);margin:18px 0 8px}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
@@ -106,7 +106,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #pb{margin-top:10px;font-weight:600}
 .note{margin-top:10px;padding:10px 12px;border-radius:8px;background:#1b1c24;color:#d6d8de;font-size:14px;line-height:1.5}
 .note button{display:block;margin-top:8px;min-height:40px;padding:0 14px;border-radius:8px;border:2px solid #2a2c36;background:#262833;font-weight:700}
-@media(max-width:700px){#menu .pn{background:rgba(10,10,14,.92);border-right:0;padding:20px 16px}#menu h1{font-size:40px}}
+@media(max-width:700px){#menu .pn{background:rgba(10,10,14,.92);border-right:0;padding:20px 16px}#menu .mlogo{font-size:40px}}
 </style>
 <style>
 .mycar{display:flex;align-items:center;gap:12px;background:#1b1c24;border-radius:10px;padding:10px 12px}
@@ -228,7 +228,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 </div></div>
 <div id="menu">
  <div class="pn">
-  <div class="mtop"><h1>APEX <span>GP</span></h1><div id="myCar" class="mycar" role="button" tabindex="0" title="Garage &amp; shop"></div></div>
+  <div class="mtop"><div class="mlogo">APEX <span>GP</span></div><div id="myCar" class="mycar" role="button" tabindex="0" title="Garage &amp; shop"></div></div>
   <div id="drvChip" class="drvchip" role="button" tabindex="0" title="Edit your driver"></div>
   <div id="hubBar" class="hubbar"></div>
   <div class="modes" id="modeSel">
@@ -395,7 +395,7 @@ body.photo #hud,body.photo #touch,body.photo #tv{display:none!important}
 #menu .modes button{padding:9px 11px 8px}
 #menu .modes button b{font-size:17px}
 @media(max-height:860px){
- #menu .mtop{padding:12px 24px 8px}#menu .mtop h1{font-size:34px!important}
+ #menu .mtop{padding:12px 24px 8px}#menu .mtop .mlogo{font-size:34px!important}
  #menu .mycar{padding:5px 9px}#menu .mycar b{font-size:14px}
  #menu .drvchip{padding:5px 10px;margin-bottom:8px}#menu .hubbar{margin-bottom:8px}
  #menu .modes button small{display:none}#menu .modes button{padding:7px 10px 6px}
@@ -405,8 +405,8 @@ body.photo #hud,body.photo #touch,body.photo #tv{display:none!important}
 /* ===== NEON THEME ===== */
 :root{--red:#ff2bd6;--cyan:#00e5ff;--green:#39ff88;--purple:#9b5cff;--glowM:0 0 18px rgba(255,43,214,.55);--glowC:0 0 18px rgba(0,229,255,.5)}
 #menu .pn,#shop .pn,#mp .pn{border-right:2px solid var(--cyan);box-shadow:6px 0 30px rgba(0,229,255,.25)}
-#menu h1,.mtop h1{text-shadow:0 0 14px rgba(255,255,255,.25)}
-#menu h1 span,.sp-title span{color:var(--cyan)!important;text-shadow:0 0 10px var(--cyan),0 0 28px rgba(0,229,255,.6)}
+#menu .mlogo,.mtop .mlogo{text-shadow:0 0 14px rgba(255,255,255,.25)}
+#menu .mlogo span,.sp-title span{color:var(--cyan)!important;text-shadow:0 0 10px var(--cyan),0 0 28px rgba(0,229,255,.6)}
 #go,#playBtn,.btns button.pri,#pfSave,#mp .pri,.phbtns .pri,#rp .rb button.pri{background:linear-gradient(90deg,#ff2bd6,#8a3bff)!important;box-shadow:0 0 22px rgba(255,43,214,.55),inset 0 0 0 1px rgba(255,255,255,.25);text-shadow:0 0 10px rgba(255,255,255,.6)}
 .modes button{border-color:#2a2440;background:linear-gradient(160deg,#17142a,#0f0e18)}
 .modes button.on{border-color:var(--red);background:linear-gradient(160deg,#3a0f3c,#150c22);box-shadow:var(--glowM),inset 0 0 18px rgba(255,43,214,.18)}
@@ -662,7 +662,7 @@ body.phone #msg{font-size:20px!important;top:17%!important}body.phone #msg small
 
 #menu .pn{display:flex;flex-direction:column;width:min(520px,100%);padding:0;overflow:hidden;background:linear-gradient(90deg,rgba(9,9,13,.97) 72%,rgba(9,9,13,.84))}
 .mtop{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:22px 24px 14px}
-.mtop h1{font-size:44px!important}
+.mtop .mlogo{font-size:44px!important}
 .mtop .mycar{cursor:pointer;padding:7px 10px;gap:9px;max-width:230px;border:2px solid transparent;transition:border-color .15s}
 .mtop .mycar:hover,.mtop .mycar:focus-visible{border-color:var(--red)}
 .mtop .mycar b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mtop .mycar small{font-size:12px;white-space:nowrap}
@@ -703,7 +703,7 @@ body.phone #msg{font-size:20px!important;top:17%!important}body.phone #msg small
 #poster.flip{animation:pIn .5s ease-out}
 @keyframes pIn{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:none}}
 @media(max-width:1000px){#poster{display:none}}
-@media(max-width:700px){.mtop{padding:16px 14px 10px}.mtop h1{font-size:34px!important}.modes{padding:0 14px;gap:6px}.modes button{padding:10px 9px}.modes button b{font-size:clamp(11.5px,3.3vw,16px);letter-spacing:-.01em;white-space:nowrap}.modes button small{display:none}.mtop .mycar small{display:none}.tabs{padding:10px 14px 0}.tabs button{font-size:14px}.mbody{padding:12px 14px}.mfoot{padding:12px 14px 14px}.mtop .mycar{max-width:160px}}
+@media(max-width:700px){.mtop{padding:16px 14px 10px}.mtop .mlogo{font-size:34px!important}.modes{padding:0 14px;gap:6px}.modes button{padding:10px 9px}.modes button b{font-size:clamp(11.5px,3.3vw,16px);letter-spacing:-.01em;white-space:nowrap}.modes button small{display:none}.mtop .mycar small{display:none}.tabs{padding:10px 14px 0}.tabs button{font-size:14px}.mbody{padding:12px 14px}.mfoot{padding:12px 14px 14px}.mtop .mycar{max-width:160px}}
 </style>
 <style>
 #hud{position:fixed;inset:0;z-index:10;pointer-events:none}
@@ -910,7 +910,7 @@ body.intro #lights,body.intro #msg{display:none}
 <div id="photo" class="hide"><div class="phbar"><b>PHOTO MODE</b><small>Drag to orbit · scroll or pinch to zoom · WASD to move · Q/E down/up · H hides this · P saves</small></div><div id="phCtl"></div>
  <div class="phbtns"><button id="phFocus">Auto focus</button><button id="phHide">Hide</button><button id="phExit">Exit</button><button id="phSave" class="pri">Save photo</button></div></div>
 <div id="welcome" class="ov hide"><div class="card">
- <h1 class="wch">Welcome to APEX <span>GP</span></h1>
+ <div class="wch">Welcome to APEX <span>GP</span></div>
  <p class="wcsub">A Formula-style racing game you play right in your browser. Pick a destination, line up on the grid with 14 rivals and race wheel to wheel through rain, sunsets and night races.</p>
  <div class="wcg">
   <div><b>🏷 Neon Arena</b><small>Tag in a glowing stadium. Whoever is “it” glows red. Touch another car to pass it on. Fewest tags wins, against bots or your friends.</small></div>
