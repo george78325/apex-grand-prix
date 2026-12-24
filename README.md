@@ -47,7 +47,7 @@ can show the game, but online races need the server running.
 
 ## Owner page: everyone who has played
 
-Open `/admin` on your site (for example `https://apex-grand-prix-4h7s.onrender.com/admin`) to see
+Open `/admin` on your site (for example `https://neon-overtake.onrender.com/admin`) to see
 every player, who is online now and what they are doing, when each player first played, when they
 were last online, how many visits and how long they have played.
 
