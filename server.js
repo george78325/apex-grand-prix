@@ -1,4 +1,5 @@
-// Apex Grand Prix: serves the game and runs the multiplayer rooms.
+// Neon Overtake (formerly Apex Grand Prix): serves the game and runs the multiplayer rooms.
+// Room names, gist file names and save keys keep their old 'apexgp' ids so existing data keeps working.
 // Start with `npm install` then `npm start`. Hosts such as Render set PORT for you.
 const http = require('http');
 const fs = require('fs');
@@ -44,7 +45,7 @@ try { const j = JSON.parse(fs.readFileSync(PLAYERS, 'utf8')); for (const id in j
 // "George W", "george_w" and "GEORGE W" all count as the same name. A name nobody has used for 60 days becomes free again.
 const names = new Map(); // key -> { pid, nm, at }
 const nameKey = n => String(n || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
-const RESERVED = new Set(['driver', 'player', 'you', 'host', 'admin', 'owner', 'bot', 'apexgrandprix', 'apexgp', 'moderator', 'georgewang']);
+const RESERVED = new Set(['driver', 'player', 'you', 'host', 'admin', 'owner', 'bot', 'apexgrandprix', 'apexgp', 'neonovertake', 'moderator', 'georgewang']);
 const NAME_TTL = 60 * 86400000;
 function nameOwner(key) { const e = names.get(key); if (!e) return null;
   const pl = players.get(e.pid); if (Date.now() - Math.max(e.at || 0, pl && pl.last || 0) > NAME_TTL && !(pl && pl.live)) { names.delete(key); return null; } return e; }
@@ -346,4 +347,4 @@ wss.on('connection', ws => {
 // drop connections that stopped answering
 setInterval(() => { for (const ws of wss.clients) { if (!ws.alive) { ws.terminate(); continue; } ws.alive = false; ws.ping(); } }, 15000);
 
-server.listen(PORT, () => console.log(`Apex Grand Prix running on http://localhost:${PORT}`));
+server.listen(PORT, () => console.log(`Neon Overtake running on http://localhost:${PORT}`));

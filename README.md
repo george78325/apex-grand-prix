@@ -1,4 +1,6 @@
-# Apex Grand Prix: your own website with online multiplayer
+# Neon Overtake: your own website with online multiplayer
+
+(The game used to be called Apex Grand Prix. Saves, rooms and leaderboards still use the old `apexgp` ids on purpose, so nobody lost their progress.)
 
 This folder is the whole website: the game (`public/index.html`) and a small
 multiplayer server (`server.js`). One person creates a room, friends type
