@@ -1672,6 +1672,8 @@ function makeCar(team,ghost,num,compound,tcamY){const __r=1;
  const add=(geo,m,par,x,y,z,sh)=>{const o=new THREE.Mesh(geo,m);o.position.set(x||0,y||0,z||0);if(sh&&!ghost)o.castShadow=true;(par||g).add(o);return o};
  add(bg,bodyM,g,0,0,0,1);add(CG.cb,cb,g,0,0,0,1);add(CG.bk,bk);add(CG.mn,main);add(CG.halo,gm||matHalo,g,0,0,0,1);
  const helmet=add(CG.helmet,team.me&&!ghost?playerHelmetMat():acc,g,0,0.74,0.24,1);helmet.userData.visor=add(CG.visor,bk);
+ if(!ghost){const MG=window.__mirrorGlass||(window.__mirrorGlass={}),mg=MG.m||(MG.m=new THREE.MeshStandardMaterial({color:0x2a3444,metalness:1,roughness:0.05,envMapIntensity:1.6})),gg=MG.g||(MG.g=new THREE.PlaneGeometry(0.128,0.046));
+  [1,-1].forEach(s=>{const o=add(gg,mg,g,s*0.43,0.715,0.7015);o.rotation.y=Math.PI})}
  const fw=[],fwF=[];
  [1,-1].forEach((s,si)=>{const h=new THREE.Group();h.position.set(s*0.45,0.08,2.6);g.add(h);
   add(CG.fwMain[si],cb,h,-s*0.45,-0.08,-2.6,1);add(CG.fwEnd[si],cb,h,-s*0.45,-0.08,-2.6);if(!ghost){add(CG.fwEdge[si],edgeM,h,-s*0.45,-0.08,-2.6);const dq=add(CG.decFWT,secM,h,s*0.05,0.036,0.2)}
@@ -2327,6 +2329,11 @@ const CAMS=['Chase','TV','Cockpit','T-cam'];
 function cycleCam(){G.camMode=(G.camMode+1)%4;G.camPos=null;toast(CAMS[G.camMode].toUpperCase(),'',0.7)}
 const v3=new THREE.Vector3(),look=new THREE.Vector3();
 var CHASE={d:7.2,h:3.0,la:16,ly:1.0}; // higher chase camera that looks further ahead
+function tcamTop(c){const m=c.m,g=m&&m.g;if(!g)return 1;if(g.userData.tcamTop!=null)return g.userData.tcamTop;
+ g.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(g.matrixWorld).invert(),M=new THREE.Matrix4(),v=new THREE.Vector3();let top=0;
+ g.traverse(o=>{if(!o.isMesh||!o.geometry||o===m.helmet||o.parent===m.helmet)return;const pa=o.geometry.attributes&&o.geometry.attributes.position;if(!pa)return;M.multiplyMatrices(inv,o.matrixWorld);
+  for(let i=0;i<pa.count;i++){v.fromBufferAttribute(pa,i).applyMatrix4(M);if(v.x>-0.3&&v.x<0.3&&v.z>-0.45&&v.z<0.15&&v.y>top)top=v.y}});
+ return g.userData.tcamTop=Math.min(top,1.6)}
 function camera(dt){
  if(G.studio&&G.showcase){studioCam(dt);return}
  if(G.showcase){showcaseCam(dt);return}
@@ -2351,7 +2358,7 @@ function camera(dt){
   if(mode===0||mode===1){const dist=mode?12:CHASE.d,hgt=mode?4:CHASE.h,la=mode?4:CHASE.la;v3.set(c.x-cy*dist,hgt,c.z-cc*dist);look.set(c.x+sh*la,mode?0.9:CHASE.ly,c.z+ch*la)}
   else if(mode===4){v3.set(c.x-sh*22,16,c.z-ch*22);look.set(c.x+sh*6,0,c.z+ch*6);fov=45}
   else if(mode===2){v3.set(c.x+sh*0.1,0.88,c.z+ch*0.1);look.set(c.x+sh*20,0.66,c.z+ch*20);fov=76+c.v*0.05;if(c===P)wheelDisplay(c)}
-  else{v3.set(c.x-sh*0.35,1.26,c.z-ch*0.35);look.set(c.x+sh*20,0.7,c.z+ch*20);fov=64+c.v*0.08}
+  else{const ty=Math.max(1.26,tcamTop(c)+0.16);v3.set(c.x-sh*0.35,ty,c.z-ch*0.35);look.set(c.x+sh*20,ty-0.56,c.z+ch*20);fov=64+c.v*0.08}
   if(!G.camPos||(mode>=2&&mode<4))G.camPos=v3.clone();else G.camPos.lerp(v3,1-Math.exp(-dt*10));
   cam.position.copy(G.camPos);
   if(G.shake>0){G.shake=Math.max(0,G.shake-dt*2);cam.position.x+=(Math.random()-.5)*G.shake*0.4;cam.position.y+=(Math.random()-.5)*G.shake*0.3}
