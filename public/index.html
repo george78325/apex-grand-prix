@@ -14,6 +14,10 @@ for(var k in d)if(typeof d[k]==='string'){if(k.indexOf(O)===0)localStorage.setIt
 <meta name="author" content="George Wang">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta name="theme-color" content="#0b0a12">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Neon Overtake"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="canonical" href="https://neon-overtake.onrender.com/">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0a12'/%3E%3Cpath d='M14 50 V12 H24 L40 34 V12 H50 V50 H40 L24 28 V50Z' fill='%2300e5ff'/%3E%3Crect x='12' y='54' width='40' height='4' rx='2' fill='%23ff2bd6'/%3E%3C/svg%3E">
 <meta property="og:type" content="website">
@@ -78,7 +82,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
  <div class="sp-kick">2026 SEASON · 15 CARS · TEN REAL CIRCUITS</div>
  <h1 class="sp-title">NEON<span>OVERTAKE</span></h1>
  <p class="sp-tag">From Monaco to Suzuka, Spa to Interlagos: ten real circuits with real hills. Build a career, chase daily challenges and climb the leaderboards.</p>
- <button id="playBtn">PLAY GAME</button>
+ <button id="playBtn">PLAY GAME</button><button id="instBtn" class="inst hide" title="Install Neon Overtake as an app">⬇ Install app</button>
  <div class="sp-hint">or press Enter</div>
 </div><div class="sp-dest"><small>NOW SHOWING</small><span id="spDest"></span></div></div>
 <div id="load"><div style="text-align:center"><b>NEON <span>OVERTAKE</span></b><div id="loadTxt" style="color:var(--muted);margin-top:10px">Loading the 3D engine…</div></div></div>
@@ -4292,9 +4296,12 @@ function partyTitle(){const el=$('mpPartyT');if(!el||!MP.room)return;let h=null;
 setInterval(partyTitle,1000);
 
 // the owner's own game (the player marked "This is me" on /admin) gets the Neon Phantom, no level needed
-// the owner gets every car (including ones added later)
-function ownerPerks(){const g=garage(),miss=CARS.map(c=>c.id).filter(id=>!g.owned.includes(id));if(!miss.length)return;g.owned.push(...miss);store.set('garage',g);try{if(!$('shop').classList.contains('hide'))renderShop()}catch(e){}
-  toast('🎁 OWNER PERK',miss.length>1?'Every car is now in your garage':(CARS.find(c=>c.id===miss[0])||{}).name+' is now in your garage',3.2)}
+// the owner gets every car (including ones added later), each with every upgrade at the top level
+function ownerPerks(){const g=garage(),miss=CARS.map(c=>c.id).filter(id=>!g.owned.includes(id));let maxed=0;
+ if(miss.length)g.owned.push(...miss);g.upg=g.upg||{};
+ for(const c of CARS){const u=Object.assign({},g.upg[c.id]||{});let up=false;for(const [k] of UPG)if((u[k]|0)<UPMAX){u[k]=UPMAX;up=true}if(up){g.upg[c.id]=u;maxed++}}
+ if(!miss.length&&!maxed)return;store.set('garage',g);try{garageApply(true)}catch(e){}try{if(!$('shop').classList.contains('hide')){renderShop();renderUpg()}}catch(e){}
+ toast('🎁 OWNER PERK',miss.length>1?'Every car is now in your garage, fully upgraded':miss.length?(CARS.find(c=>c.id===miss[0])||{}).name+' is now in your garage, fully upgraded':'Every car is now fully upgraded',3.2)}
 
 // ===== s27: NEON BALL — car football in a neon stadium, 1v1 to 4v4 =====
 // Blue (team 0) defends the goal at x=-L and attacks +L; orange (team 1) the other way.
@@ -5442,5 +5449,17 @@ requestAnimationFrame(loop);
 }
 </script>
 <style>#menu .mtop .mlogo{font-size:27px!important;white-space:nowrap}#load b{font-size:38px}.wch{font-size:36px}.tvbug span{font-size:14px}@media(max-width:700px){#menu .mtop .mlogo{font-size:22px!important}}@media(max-height:860px){#menu .mtop .mlogo{font-size:24px!important}}</style>
+<style>.inst{margin-left:12px;min-height:68px;padding:0 24px;border:1px solid rgba(255,255,255,.4);border-radius:12px;background:rgba(10,10,20,.55);color:#fff;font:700 19px/1 "Titillium Web",sans-serif;vertical-align:top;cursor:pointer;backdrop-filter:blur(6px)}.inst:hover{border-color:#00e5ff;color:#00e5ff}@media(max-width:700px){.inst{margin:12px 0 0;min-height:52px;display:block}}</style>
+<script>(function(){var b=document.getElementById('instBtn'),ev=null;if(!b)return;
+var app=matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone;
+if(app||window.top!==window)return;
+var ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+addEventListener('beforeinstallprompt',function(e){e.preventDefault();ev=e;b.classList.remove('hide')});
+if(ios)b.classList.remove('hide');
+b.addEventListener('click',function(e){e.stopPropagation();if(ev){ev.prompt();ev.userChoice.then(function(r){if(r.outcome==='accepted')b.classList.add('hide')});ev=null}
+ else if(ios){try{toast('INSTALL ON IPHONE','Tap the Share button, then “Add to Home Screen”',6)}catch(x){alert('Tap the Share button, then “Add to Home Screen”')}}});
+addEventListener('appinstalled',function(){b.classList.add('hide')});
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){})});
+})()</script>
 </body>
 </html>

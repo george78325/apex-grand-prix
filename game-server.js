@@ -7,7 +7,7 @@ const { WebSocketServer } = require('ws');
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC = path.join(__dirname, 'public');
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.json': 'application/json' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
 
 
 // --- leaderboards: best laps per destination, the weekly event and online rating ---
@@ -210,7 +210,7 @@ function api(req, res, pathname, q) {
       const l = links.pending[m.pid]; if (l) { links.pending[m.pid] = l.filter(x => !m.got.includes(x.pid)); if (!links.pending[m.pid].length) delete links.pending[m.pid]; playersDirty = true; }
       json(res, 200, { ok: true }); }); return;
   }
-  if (pathname === '/api/admin/friends' || pathname === '/api/admin/owner' || pathname === '/api/admin/rename' || pathname === '/api/admin/merge') { // owner only: make friends / say which player is you
+  if (pathname === '/api/admin/friends' || pathname === '/api/admin/owner' || pathname === '/api/admin/rename') { // owner only: make friends / say which player is you
     if (!ADMIN) return json(res, 503, { err: 'Set ADMIN_PASSWORD first.' });
     const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim(), ok = adminOk(req, ip);
     if (ok === 'wait') return json(res, 429, { err: 'Too many wrong passwords. Try again in 10 minutes.' });
@@ -227,28 +227,6 @@ function api(req, res, pathname, q) {
         for (const [k, b] of boards) { const x = b.get(m.pid); if (x) { x.nm = nm; dirtyKeys.add(k); dirty = true; } } // leaderboards show the new name straight away
         for (const id in links.pending) for (const x of links.pending[id]) if (x.pid === m.pid) x.nm = nm;
         links.rename[m.pid] = { nm, at: Date.now() }; playersDirty = true; return json(res, 200, { ok: true, nm });
-      }
-      if (pathname === '/api/admin/merge') { // move an old account of the owner's into the owner's account, then retire it
-        const from = m.from, to = links.owner; flushLive();
-        if (!to) return json(res, 400, { err: 'Tick “This is me” on your own row first.' });
-        if (!known(from) || from === to) return json(res, 400, { err: 'Pick another player to merge into your account.' });
-        let times = 0, fr = 0;
-        for (const [k, b] of boards) { const e = b.get(from); if (!e) continue; const o = b.get(to), oe = players.get(to) || {};
-          if (!o || (k !== 'rt' && e.t < o.t)) { /* rating board = current rating, so the account you play on now keeps its own */ b.set(to, Object.assign({}, e, { id: to, nm: (o && o.nm) || oe.nm || e.nm, ct: (o && o.ct) || oe.ct || e.ct, num: o ? o.num : e.num })); times++; }
-          b.delete(from); dirtyKeys.add(k); dirty = true; }
-        const P = players.get(from) || {}, O = players.get(to) || (players.set(to, { pid: to, names: [], sessions: 0, secs: 0 }), players.get(to));
-        O.secs = (O.secs || 0) + (P.secs || 0); O.sessions = (O.sessions || 0) + (P.sessions || 0); if (P.first) O.first = Math.min(O.first || Infinity, P.first);
-        for (const n of [P.nm, ...(P.names || [])]) if (n && n !== O.nm && !O.names.includes(n)) O.names.push(n); O.names = O.names.slice(0, 5);
-        // the old account's friends become friends with the owner's account
-        const theirs = new Set(P.fr || []); for (const e of players.values()) if ((e.fr || []).includes(from)) theirs.add(e.pid);
-        for (const x of links.pending[from] || []) theirs.add(x.pid); for (const id in links.pending) if (links.pending[id].some(x => x.pid === from)) theirs.add(id);
-        theirs.delete(to); theirs.delete(from);
-        for (const f of theirs) if (players.has(f) && !areFriends(to, f)) { linkAdd(to, f); linkAdd(f, to); fr++; }
-        delete links.pending[from]; for (const id in links.pending) { links.pending[id] = links.pending[id].filter(x => x.pid !== from); if (!links.pending[id].length) delete links.pending[id]; }
-        for (const [k, e] of names) if (e.pid === from) names.delete(k); // the old name is free again
-        if (links.rename) delete links.rename[from];
-        players.delete(from); links.merged = links.merged || {}; links.merged[from] = to; playersDirty = true;
-        return json(res, 200, { ok: true, times, friends: fr, from: P.nm || 'Player', to: O.nm || 'you' });
       }
       if (pathname === '/api/admin/owner') { if (m.pid !== null && !known(m.pid)) return json(res, 400, { err: 'Unknown player' }); links.owner = m.pid; playersDirty = true; return json(res, 200, { ok: true, owner: links.owner }); }
       const ids = [...new Set(Array.isArray(m.pids) ? m.pids : [])].filter(known).slice(0, 12);
