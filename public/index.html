@@ -2213,7 +2213,7 @@ function step(dt){G.sdt=dt;
  for(const c of G.cars){if(c.remote){remoteUpd(c,dt);continue}if(c.air){airUpd(c,dt);continue}if(c.ghostT)ghostUpd(c,dt);if(c.pit){pitServe(c,dt);continue}if(c.ai)ai(c,dt);else{readInput(dt);assistInput(c,dt)}physics(c,dt)}
  collide();
  for(const c of G.cars)if(!c.pit&&!c.remote&&!(c.air&&c.air.rest))trackUpd(c);
- if(P&&!P.ai&&!P.autoPit&&!P.fin&&!P.dnf&&T.pitSide&&P.box){const d=relD(P.idx);if(d>PIT.E0-170&&d<PIT.E1){P.autoPit=true;P.ai=true;P.skill=1;P.box=true;P.pitMode=true;P.served=false;P.lane=P.laneT=0;P.sm=false;P.boost=false;G.camPos=null;G.pitCam=null;document.body.classList.add('cine');
+ if(P&&!P.ai&&!P.autoPit&&!P.fin&&!P.dnf&&T.pitSide&&(P.box||P.inCx)){const d=relD(P.idx);if(d>(P.box?PIT.E0-170:PIT.E0)&&d<PIT.E1){P.autoPit=true;P.ai=true;P.skill=0.9;P.box=true;P.pitMode=true;P.served=false;P.lane=P.laneT=0;P.sm=false;P.boost=false;G.camPos=null;G.pitCam=null;document.body.classList.add('cine');
    if(!G.nextTyre)G.nextTyre=chooseTyre(P,Math.max(1,G.laps-(P.done+1)));toast('PIT ENTRY','The car drives itself to your box — pick tyres with 1–5',2)}}
  if(P&&P.autoPit&&!P.pit){const d=relD(P.idx);if((P.served&&d>PIT.X1-30&&d<PIT.X1+200)||(!P.pitMode)){P.autoPit=false;P.ai=!!P.fin;P.pitMode=false;document.body.classList.remove('cine');G.camPos=null;P.in.steer=0;if(!P.fin)toast('YOUR CONTROL','',1)}}
  if(P&&!P.ai&&!P.pit&&!P.served&&P.inLane){const t=teamIdx(P),dc=relD(P.idx);if(Math.abs(dc-PIT.BOXES[t])<4&&Math.abs(P.lat*T.pitSide-PIT.BOX)<2.4&&P.v<14){if(G.boxBusy[t]&&G.boxBusy[t]!==P){if(msgT<=0)toast('BOX OCCUPIED','Wait for your teammate',0.8)}else startService(P)}}
