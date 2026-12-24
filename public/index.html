@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script>(function(){try{var m=location.hash.match(/^#migrate=(.+)$/);if(!m)return;history.replaceState(null,'',location.pathname+location.search);
+if(localStorage.getItem('apexgp-profile'))return;var d=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1])))));
+for(var k in d)if(k.indexOf('apexgp')===0&&typeof d[k]==='string')localStorage.setItem(k,d[k]);localStorage.setItem('apexgp-movedIn','1')}catch(e){}})()</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Neon Overtake · Free 3D Racing Game in Your Browser</title>
