@@ -100,7 +100,7 @@ td.pick{width:34px}td.pick input{width:17px;height:17px;accent-color:var(--pk);c
 <script>
 const $=id=>document.getElementById(id);
 let KEY='',DATA=null,sortK='last',sortD=-1,timer=null;const SEL=new Set();
-try{KEY=sessionStorage.getItem('apexOwner')||''}catch(e){}
+try{KEY=sessionStorage.getItem('neonOwner')||''}catch(e){}
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dur=s=>{s=Math.max(0,Math.round(s));if(s<60)return s+'s';const m=Math.floor(s/60);if(m<60)return m+' min';const h=Math.floor(m/60);return h+'h '+(m%60)+'m'};
 function ago(t,now){if(!t)return '—';const s=(now-t)/1000;if(s<60)return 'just now';if(s<3600)return Math.floor(s/60)+' min ago';if(s<86400)return Math.floor(s/3600)+' h ago';const d=Math.floor(s/86400);return d===1?'yesterday':d+' days ago'}
@@ -152,8 +152,8 @@ $('allBody').addEventListener('click',e=>{const t=e.target;
     post('/api/admin/merge',{from:t.dataset.merge}).then(j=>{$('note').style.color='';$('note').textContent='Done: '+j.from+' was merged into '+j.to+' ('+j.times+' leaderboard time'+(j.times===1?'':'s')+' moved, '+j.friends+' friend'+(j.friends===1?'':'s')+' added).';load()}).catch(e=>{$('note').style.color='#ff6b8a';$('note').textContent=e.message});return}
   if(t.dataset.add&&DATA&&DATA.owner)makeFriends([DATA.owner,t.dataset.add])});
 $('mk').onclick=()=>makeFriends([...SEL]);$('clr').onclick=()=>{SEL.clear();render()};
-function logout(msg){KEY='';try{sessionStorage.removeItem('apexOwner')}catch(e){}clearInterval(timer);timer=null;$('app').classList.add('hide');$('login').classList.remove('hide');$('err').textContent=msg||'';$('pw').value='';$('pw').focus()}
-$('login').onsubmit=e=>{e.preventDefault();KEY=$('pw').value;try{sessionStorage.setItem('apexOwner',KEY)}catch(x){}$('err').textContent='';load();if(!timer)timer=setInterval(()=>{if(KEY)load()},10000)};
+function logout(msg){KEY='';try{sessionStorage.removeItem('neonOwner')}catch(e){}clearInterval(timer);timer=null;$('app').classList.add('hide');$('login').classList.remove('hide');$('err').textContent=msg||'';$('pw').value='';$('pw').focus()}
+$('login').onsubmit=e=>{e.preventDefault();KEY=$('pw').value;try{sessionStorage.setItem('neonOwner',KEY)}catch(x){}$('err').textContent='';load();if(!timer)timer=setInterval(()=>{if(KEY)load()},10000)};
 $('out').onclick=()=>logout('');$('refresh').onclick=load;$('q').oninput=()=>DATA&&render();
 $('hdr').onclick=e=>{const k=e.target.dataset&&e.target.dataset.k;if(!k)return;if(sortK===k)sortD=-sortD;else{sortK=k;sortD=(k==='nm'||k==='ct')?1:-1}render()};
 if(KEY){load();timer=setInterval(()=>{if(KEY)load()},10000)}else $('pw').focus();

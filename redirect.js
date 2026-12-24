@@ -10,7 +10,7 @@ const page = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta n
 <title>Neon Overtake has moved</title><meta name="robots" content="noindex"><link rel="canonical" href="${TARGET}/">
 <style>body{margin:0;height:100vh;display:grid;place-items:center;background:#0b0a12;color:#fff;font:600 18px system-ui,sans-serif;text-align:center}b{color:#00e5ff;font:italic 900 34px system-ui}</style></head>
 <body><div><b>NEON OVERTAKE</b><p>We've moved! Taking you there with your progress&hellip;</p><p><a style="color:#ff2bd6" href="${TARGET}/">Click here if nothing happens</a></p></div>
-<script>(function(){var T=${JSON.stringify(TARGET)};try{var d={},n=0;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf('apexgp')===0){d[k]=localStorage.getItem(k);n++}}
+<script>(function(){var T=${JSON.stringify(TARGET)};try{var d={},n=0;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&(k.indexOf('apex'+'gp')===0||k.indexOf('neonov')===0)){d[k]=localStorage.getItem(k);n++}}
 var j=JSON.stringify(d);if(j.length>1500000){for(var k2 in d)if(/ghost|rec|replay/i.test(k2))delete d[k2];j=JSON.stringify(d)}
 var h=n?'#migrate='+encodeURIComponent(btoa(unescape(encodeURIComponent(j)))):'';location.replace(T+'/'+h)}catch(e){location.replace(T+'/')}})()</script></body></html>`;
 http.createServer((req, res) => {

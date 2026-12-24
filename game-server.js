@@ -1,5 +1,4 @@
-// Neon Overtake (formerly Apex Grand Prix): serves the game and runs the multiplayer rooms.
-// Room names, gist file names and save keys keep their old 'apexgp' ids so existing data keeps working.
+// Neon Overtake: serves the game and runs the multiplayer rooms.
 // Start with `npm install` then `npm start`. Hosts such as Render set PORT for you.
 const http = require('http');
 const fs = require('fs');
@@ -45,7 +44,8 @@ try { const j = JSON.parse(fs.readFileSync(PLAYERS, 'utf8')); for (const id in j
 // "George W", "george_w" and "GEORGE W" all count as the same name. A name nobody has used for 60 days becomes free again.
 const names = new Map(); // key -> { pid, nm, at }
 const nameKey = n => String(n || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
-const RESERVED = new Set(['driver', 'player', 'you', 'host', 'admin', 'owner', 'bot', 'apexgrandprix', 'apexgp', 'neonovertake', 'moderator', 'georgewang']);
+const LOBBY = 'neon-lobby-main'; // everyone online meets here
+const RESERVED = new Set(['driver', 'player', 'you', 'host', 'admin', 'owner', 'bot', 'neonovertake', 'moderator', 'georgewang']);
 const NAME_TTL = 60 * 86400000;
 function nameOwner(key) { const e = names.get(key); if (!e) return null;
   const pl = players.get(e.pid); if (Date.now() - Math.max(e.at || 0, pl && pl.last || 0) > NAME_TTL && !(pl && pl.live)) { names.delete(key); return null; } return e; }
@@ -77,7 +77,7 @@ function linkAdd(to, fr) { const e = players.get(fr) || {}; const l = links.pend
 try { const j = JSON.parse(fs.readFileSync(NAMES, 'utf8')); for (const k in j) names.set(k, j[k]); } catch {}
 
 function playerSeen(ws, p) {
-  if (ws.room !== 'apexgp-lobby-main' || !p || typeof p.pid !== 'string' || !/^[a-z0-9]{6,24}$/.test(p.pid)) return;
+  if (ws.room !== LOBBY || !p || typeof p.pid !== 'string' || !/^[a-z0-9]{6,24}$/.test(p.pid)) return;
   if (links.merged && links.merged[p.pid]) return; // retired account: its game switches over to the new one on its next check-in
   const now = Date.now(); if (ws.pid && ws.pid !== p.pid) playerGone(ws);
   let e = players.get(p.pid);
@@ -91,29 +91,34 @@ function playerSeen(ws, p) {
 }
 namesSeed();
 function playerGone(ws) { const e = ws.pid && players.get(ws.pid); if (e) { const now = Date.now(); e.secs = (e.secs || 0) + Math.round((now - (ws.since || now)) / 1000); e.last = now; playersDirty = true; ws.pid = null; if (!onlineSockets(e.pid).length) e.live = false; } ws.pid = null; }
-function onlineSockets(pid, except) { const r = rooms.get('apexgp-lobby-main'); return r ? [...r].filter(o => o !== except && o.pid === pid && o.readyState === 1) : []; }
+function onlineSockets(pid, except) { const r = rooms.get(LOBBY); return r ? [...r].filter(o => o !== except && o.pid === pid && o.readyState === 1) : []; }
 // count the time of everyone still online, so a restart doesn't lose it
-function flushLive() { const r = rooms.get('apexgp-lobby-main'), now = Date.now(); if (!r) return false; let any = false;
+function flushLive() { const r = rooms.get(LOBBY), now = Date.now(); if (!r) return false; let any = false;
   for (const o of r) { const e = o.pid && players.get(o.pid); if (!e) continue; e.secs = (e.secs || 0) + Math.round((now - (o.since || now)) / 1000); o.since = now; e.last = now; any = true; }
   if (any) playersDirty = true; return any; }
 const playersOut = () => { const o = {}; for (const [id, e] of players) { const { live, ...rest } = e; o[id] = rest; } return o; }; // includes fr (their friends list)
 
 const GH = { token: process.env.GITHUB_TOKEN || '', api: process.env.GH_API || 'https://api.github.com', id: process.env.GIST_ID || null, ready: false, busy: false, fails: 0, err: '' };
-const GIST_MAIN = 'apex-gp-boards.json', GIST_PLAYERS = 'apex-gp-players.json', GIST_NAMES = 'apex-gp-names.json', GIST_LINKS = 'apex-gp-links.json', gistGhosts = k => 'apex-gp-ghosts-' + k + '.json';
-const gh = (u, o = {}) => fetch(/^https?:/.test(u) ? u : GH.api + u, { ...o, headers: { Authorization: 'Bearer ' + GH.token, Accept: 'application/vnd.github+json', 'User-Agent': 'apex-grand-prix-server', 'X-GitHub-Api-Version': '2022-11-28', ...(o.body ? { 'Content-Type': 'application/json' } : {}) } });
+const GIST_MAIN = 'neon-overtake-boards.json', GIST_PLAYERS = 'neon-overtake-players.json', GIST_NAMES = 'neon-overtake-names.json', GIST_LINKS = 'neon-overtake-links.json', gistGhosts = k => 'neon-overtake-ghosts-' + k + '.json';
+const GIST_DESC = 'Neon Overtake leaderboards (saved by the game server, do not edit)';
+// Files saved before the rename are read once, written under the new names, then removed from the gist
+const OLD_PFX = 'apex' + '-gp-', OLD_ROOM = 'apex' + 'gp-', oldName = n => n.replace('neon-overtake-', OLD_PFX);
+const gh = (u, o = {}) => fetch(/^https?:/.test(u) ? u : GH.api + u, { ...o, headers: { Authorization: 'Bearer ' + GH.token, Accept: 'application/vnd.github+json', 'User-Agent': 'neon-overtake-server', 'X-GitHub-Api-Version': '2022-11-28', ...(o.body ? { 'Content-Type': 'application/json' } : {}) } });
 async function gistFind() { // the gist this server made before, or a new secret one
   if (GH.id) return GH.id;
   for (let page = 1; page <= 10; page++) {
     const r = await gh('/gists?per_page=100&page=' + page); if (!r.ok) throw new Error('GitHub said ' + r.status + ' when listing gists');
-    const a = await r.json(), g = a.find(x => x.files && x.files[GIST_MAIN]); if (g) return g.id; if (a.length < 100) break;
+    const a = await r.json(), g = a.find(x => x.files && (x.files[GIST_MAIN] || x.files[oldName(GIST_MAIN)])); if (g) return g.id; if (a.length < 100) break;
   }
-  const r = await gh('/gists', { method: 'POST', body: JSON.stringify({ description: 'Apex Grand Prix leaderboards (saved by the game server, do not edit)', public: false, files: { [GIST_MAIN]: { content: '{}' } } }) });
+  const r = await gh('/gists', { method: 'POST', body: JSON.stringify({ description: GIST_DESC, public: false, files: { [GIST_MAIN]: { content: '{}' } } }) });
   if (!r.ok) throw new Error('GitHub said ' + r.status + ' when making the gist'); return (await r.json()).id;
 }
 async function gistLoad() {
   GH.id = await gistFind();
   const r = await gh('/gists/' + GH.id); if (!r.ok) throw new Error('GitHub said ' + r.status + ' when reading the gist');
-  const files = (await r.json()).files || {}, text = async f => f.truncated ? (await (await gh(f.raw_url)).text()) : f.content;
+  const gj = await r.json(), all = gj.files || {}, text = async f => f.truncated ? (await (await gh(f.raw_url)).text()) : f.content;
+  GH.old = Object.keys(all).filter(n => n.startsWith(OLD_PFX)); GH.desc = gj.description !== GIST_DESC;
+  const files = new Proxy(all, { get: (o, n) => o[n] || o[oldName(String(n))] }); // new name first, else the old one
   const main = files[GIST_MAIN] ? JSON.parse(await text(files[GIST_MAIN]) || '{}') : {};
   for (const k in main) { if (!KEY.test(k)) continue; let gs = {}; const gf = files[gistGhosts(k)]; if (gf) try { gs = JSON.parse(await text(gf)); } catch {}
     for (const id in main[k]) mergeIn(k, id, Object.assign({}, main[k][id], gs[id] ? { g: gs[id] } : {})); trim(k); }
@@ -132,8 +137,12 @@ async function gistSave(withBoards, withPlayers) {
     files[GIST_MAIN] = { content: JSON.stringify(main) }; }
   if (withPlayers) { files[GIST_PLAYERS] = { content: JSON.stringify(playersOut()) }; files[GIST_NAMES] = { content: JSON.stringify(Object.fromEntries(names)) }; files[GIST_LINKS] = { content: JSON.stringify(links) }; }
   for (const k of keys) { const m = boards.get(k), gs = {}; if (m) for (const [id, e] of m) if (e.g) gs[id] = e.g; if (Object.keys(gs).length) files[gistGhosts(k)] = { content: JSON.stringify(gs) }; }
-  const r = await gh('/gists/' + GH.id, { method: 'PATCH', body: JSON.stringify({ files }) });
+  const tidy = withBoards && withPlayers && GH.old && GH.old.length ? GH.old : []; // everything is being written under the new names, so the old files can go
+  for (const n of tidy) if (!files[n]) files[n] = null;
+  const body = { files }; if (GH.desc) body.description = GIST_DESC;
+  const r = await gh('/gists/' + GH.id, { method: 'PATCH', body: JSON.stringify(body) });
   if (!r.ok) { keys.forEach(k => dirtyKeys.add(k)); throw new Error('GitHub said ' + r.status + ' when saving'); }
+  if (tidy.length) { GH.old = []; console.log('Renamed ' + tidy.length + ' saved files in the gist to the new names'); } GH.desc = false;
 }
 async function gistStart() {
   if (!GH.token) { console.log('No GITHUB_TOKEN set: leaderboards are kept in memory and data/leaderboards.json only'); return; }
@@ -186,7 +195,7 @@ function api(req, res, pathname, q) {
     const okPid = v => typeof v === 'string' && /^[a-z0-9]{6,24}$/.test(v);
     if (req.method !== 'POST') { const pid = q.get('pid'); if (!okPid(pid)) return json(res, 400, { links: [] }); const mg = links.merged || {}, me = mg[pid] ? { to: mg[pid], nm: (players.get(mg[pid]) || {}).nm || 'Driver' } : null;
       const merged = {}; for (const a in mg) merged[a] = { to: mg[a], nm: (players.get(mg[a]) || {}).nm || 'Driver', ct: (players.get(mg[a]) || {}).ct || '' };
-      return json(res, 200, { links: me ? [] : (links.pending[pid] || []), rename: me ? null : ((links.rename && links.rename[pid]) || null), owner: !!links.owner && (links.owner === pid || (me && me.to === links.owner)), me, merged }); } // owner: this game is the owner's (gets the Apex Phantom)
+      return json(res, 200, { links: me ? [] : (links.pending[pid] || []), rename: me ? null : ((links.rename && links.rename[pid]) || null), owner: !!links.owner && (links.owner === pid || (me && me.to === links.owner)), me, merged }); } // owner: this game is the owner's (gets the Neon Phantom)
     let body = ''; req.on('data', c => { body += c; if (body.length > 4000) req.destroy(); });
     req.on('end', () => { let m; try { m = JSON.parse(body); } catch { return json(res, 400, { ok: false }); }
       if (!okPid(m.pid) || !Array.isArray(m.got)) return json(res, 400, { ok: false });
@@ -246,7 +255,7 @@ function api(req, res, pathname, q) {
     const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim(), ok = adminOk(req, ip);
     if (ok === 'wait') return json(res, 429, { err: 'Too many wrong passwords. Try again in 10 minutes.' });
     if (ok !== 'ok') return json(res, 401, { err: 'Wrong password' });
-    const now = Date.now(), online = [], r = rooms.get('apexgp-lobby-main');
+    const now = Date.now(), online = [], r = rooms.get(LOBBY);
     if (r) for (const o of r) if (o.pid && o.readyState === 1) online.push({ pid: o.pid, since: o.start || o.since, part: o.since, s: STATUS[o.p && o.p.s] || 'Online', code: o.p && o.p.code || null });
     const onSet = new Set(online.map(o => o.pid)), list = [];
     for (const e of players.values()) { const { live, ...rest } = e; const on = onSet.has(e.pid), extra = on ? online.filter(o => o.pid === e.pid).reduce((t, o) => t + (now - o.part) / 1000, 0) : 0;
@@ -346,8 +355,9 @@ wss.on('connection', ws => {
     let m; try { m = JSON.parse(raw); } catch { return; }
     if (!m || typeof m !== 'object') return;
     if (m.t === 'join' && !ws.room && typeof m.room === 'string' && /^[a-z0-9-]{1,40}$/.test(m.room)) {
+      if (m.room.startsWith(OLD_ROOM)) m.room = 'neon-' + m.room.slice(OLD_ROOM.length); // a tab opened before the rename joins the same room as everyone else
       const r = rooms.get(m.room) || new Set();
-      if (r.size >= (m.room === 'apexgp-lobby-main' ? 300 : 16)) return send(ws, { t: 'full' });
+      if (r.size >= (m.room === LOBBY ? 300 : 16)) return send(ws, { t: 'full' });
       rooms.set(m.room, r);
       ws.room = m.room;
       send(ws, { t: 'welcome', id: ws.id, peers: [...r].map(o => ({ id: o.id, p: o.p })) });

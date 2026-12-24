@@ -1,7 +1,5 @@
 # Neon Overtake: your own website with online multiplayer
 
-(The game used to be called Apex Grand Prix. Saves, rooms and leaderboards still use the old `apexgp` ids on purpose, so nobody lost their progress.)
-
 This folder is the whole website: the game (`public/index.html`) and a small
 multiplayer server (`server.js`). One person creates a room, friends type
 the room code, and everyone races on the same track.
@@ -36,7 +34,7 @@ Track layouts come from the open f1-circuits data by Tomislav Bacinger
    - Start command: `npm start`
    - Instance type: **Free**
 4. Press **Create Web Service**. After a minute or two you get an address like
-   `https://apex-grand-prix.onrender.com`. Send it to your friends.
+   `https://neon-overtake.onrender.com`. Send it to your friends.
 
 On the free plan the server falls asleep after about 15 minutes with nobody
 on it. The first visit after that takes around 30 to 60 seconds to wake it up.
@@ -92,7 +90,7 @@ Let the server save the boards into a secret gist on your GitHub account:
 
 1. GitHub → your picture → **Settings** → **Developer settings** →
    **Personal access tokens** → **Tokens (classic)** →
-   **Generate new token (classic)**. Name it `Apex GP leaderboard`, set
+   **Generate new token (classic)**. Name it `Neon Overtake leaderboard`, set
    **Expiration** to **No expiration**, tick only **gist**, then
    **Generate token** and copy it.
 2. Render → your service → **Environment** → **Add Environment Variable**:

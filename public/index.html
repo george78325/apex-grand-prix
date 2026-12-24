@@ -1,9 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>(function(){try{var m=location.hash.match(/^#migrate=(.+)$/);if(!m)return;history.replaceState(null,'',location.pathname+location.search);
-if(localStorage.getItem('apexgp-profile'))return;var d=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1])))));
-for(var k in d)if(k.indexOf('apexgp')===0&&typeof d[k]==='string')localStorage.setItem(k,d[k]);localStorage.setItem('apexgp-movedIn','1')}catch(e){}})()</script>
+<script>(function(){try{var O='apex'+'gp',N='neonov';if(!localStorage.getItem(N+'-moved')){var ks=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf(O)===0)ks.push(k)}
+ks.forEach(function(k){try{var n=N+k.slice(O.length);if(localStorage.getItem(n)===null)localStorage.setItem(n,localStorage.getItem(k));localStorage.removeItem(k)}catch(e){}});localStorage.setItem(N+'-moved','1')}
+var m=location.hash.match(/^#migrate=(.+)$/);if(!m)return;history.replaceState(null,'',location.pathname+location.search);
+if(localStorage.getItem(N+'-profile'))return;var d=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1])))));
+for(var k in d)if(typeof d[k]==='string'){if(k.indexOf(O)===0)localStorage.setItem(N+k.slice(O.length),d[k]);else if(k.indexOf(N)===0)localStorage.setItem(k,d[k])}localStorage.setItem(N+'-movedIn','1')}catch(e){}})()</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Neon Overtake · Free 3D Racing Game in Your Browser</title>
@@ -954,7 +956,7 @@ const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const wrapA=a=>{while(a>Math.PI)a-=6.283185307;while(a<-Math.PI)a+=6.283185307;return a};
 const fmt=t=>{if(t==null||!isFinite(t))return '--:--.---';const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(3)};
-const store={get(k){try{return JSON.parse(localStorage.getItem('apexgp-'+k))}catch(e){return null}},set(k,v){try{localStorage.setItem('apexgp-'+k,JSON.stringify(v))}catch(e){}}};
+const store={get(k){try{let v=localStorage.getItem('neonov-'+k);if(v===null)v=localStorage.getItem('apex'+'gp-'+k);return JSON.parse(v)}catch(e){return null}},set(k,v){try{localStorage.setItem('neonov-'+k,JSON.stringify(v))}catch(e){}}};
 
 /* ---------- data ---------- */
 const TRACKS=[{"name":"Circuit de Monaco","sub":"Monaco · tight streets and iconic corners","th":"monaco","s":1,"sf0":1,"hw":7,"real":"mc-1929","pts":[[-437.9,322.6],[-439.2,307.6],[-440.5,292.7],[-441.8,277.7],[-443.1,262.8],[-443.6,247.8],[-443.6,232.8],[-443.6,217.8],[-443.0,202.8],[-442.2,187.8],[-441.1,172.9],[-439.5,158.0],[-437.7,143.1],[-434.2,128.5],[-430.0,114.1],[-425.3,99.9],[-421.1,85.4],[-418.6,70.7],[-418.6,55.7],[-418.0,40.7],[-408.7,29.8],[-394.4,25.2],[-379.7,22.5],[-364.7,21.5],[-349.8,20.0],[-334.9,18.2],[-320.1,16.3],[-305.2,14.5],[-290.3,12.3],[-275.5,9.8],[-260.8,6.9],[-246.3,3.0],[-231.9,-1.2],[-217.5,-5.4],[-203.1,-9.6],[-188.7,-13.8],[-174.3,-18.0],[-159.9,-22.0],[-145.4,-26.0],[-130.9,-29.9],[-116.3,-33.1],[-101.5,-35.6],[-86.7,-37.9],[-71.8,-39.9],[-56.9,-41.2],[-42.1,-43.7],[-27.9,-48.6],[-14.1,-54.4],[-0.5,-60.8],[13.0,-67.2],[26.6,-73.6],[40.2,-80.0],[53.9,-86.0],[67.8,-91.7],[81.9,-96.7],[96.5,-100.2],[111.2,-103.4],[125.9,-106.4],[140.7,-108.6],[155.5,-110.7],[170.4,-113.0],[185.2,-115.5],[199.8,-118.7],[213.9,-123.7],[227.1,-130.8],[239.6,-139.1],[250.6,-149.3],[260.8,-160.3],[269.4,-172.5],[275.8,-186.1],[279.0,-200.7],[278.8,-215.6],[276.8,-230.5],[273.0,-245.0],[267.7,-259.0],[261.1,-272.5],[251.8,-284.1],[240.3,-293.7],[229.2,-303.8],[218.2,-314.1],[209.5,-326.2],[204.5,-340.3],[204.9,-355.1],[210.1,-369.2],[217.2,-382.4],[225.8,-394.7],[235.1,-406.4],[244.4,-418.2],[253.4,-430.2],[262.3,-442.3],[271.3,-454.3],[280.2,-466.4],[289.1,-478.4],[298.1,-490.5],[307.0,-502.5],[315.9,-514.6],[324.9,-526.6],[333.8,-538.7],[342.7,-550.7],[351.7,-562.8],[360.6,-574.8],[370.7,-585.8],[385.0,-588.7],[398.8,-583.2],[408.9,-572.4],[414.0,-558.4],[415.4,-543.4],[417.4,-528.6],[423.8,-515.1],[432.5,-502.9],[441.2,-490.6],[448.7,-477.7],[455.5,-464.3],[467.3,-456.4],[479.6,-463.6],[478.5,-477.8],[468.1,-488.6],[458.4,-500.0],[449.1,-511.8],[440.0,-523.7],[434.7,-537.6],[437.5,-552.0],[448.6,-561.6],[462.7,-566.7],[477.1,-570.9],[491.2,-576.0],[505.3,-581.2],[519.7,-585.2],[534.6,-585.8],[546.1,-577.2],[549.2,-562.6],[548.9,-547.6],[548.3,-532.6],[547.7,-517.6],[547.1,-502.7],[546.5,-487.7],[545.3,-472.7],[543.1,-457.9],[540.9,-443.0],[538.7,-428.2],[536.4,-413.4],[534.2,-398.6],[531.6,-383.8],[528.1,-369.2],[524.5,-354.6],[520.9,-340.1],[516.9,-325.6],[511.7,-311.6],[506.3,-297.6],[500.2,-283.8],[492.9,-270.8],[485.4,-257.8],[477.9,-244.8],[469.4,-232.4],[460.1,-220.6],[450.9,-208.8],[441.4,-197.2],[431.3,-186.1],[421.1,-175.1],[410.9,-164.1],[400.6,-153.2],[388.7,-144.2],[375.9,-136.4],[363.0,-128.6],[350.2,-120.8],[337.4,-113.0],[324.2,-106.0],[310.7,-99.4],[297.2,-92.8],[283.6,-86.4],[270.0,-80.1],[256.4,-73.8],[242.8,-67.5],[229.2,-61.1],[215.4,-55.2],[201.3,-50.3],[187.1,-45.4],[172.9,-40.6],[158.4,-36.6],[143.8,-33.2],[129.2,-29.7],[114.6,-26.3],[100.0,-22.9],[85.3,-20.1],[70.5,-17.8],[55.6,-15.5],[40.8,-13.0],[26.2,-9.9],[16.7,0.9],[11.7,14.9],[-0.6,22.7],[-15.5,23.6],[-29.4,18.2],[-44.1,16.1],[-59.0,17.8],[-73.9,19.7],[-88.8,21.7],[-103.7,23.6],[-118.5,25.6],[-133.4,27.5],[-148.3,29.4],[-163.2,31.4],[-178.0,33.4],[-192.9,35.5],[-207.7,37.6],[-222.6,39.7],[-237.4,41.9],[-252.2,44.1],[-267.1,46.4],[-281.9,48.8],[-296.7,51.1],[-311.5,53.3],[-326.2,56.3],[-338.2,64.9],[-345.8,77.8],[-352.4,91.2],[-358.6,104.9],[-364.4,118.7],[-369.4,132.9],[-373.4,147.3],[-376.1,162.1],[-378.1,176.9],[-379.3,191.9],[-379.4,206.9],[-379.5,221.9],[-379.5,236.9],[-377.7,251.7],[-370.2,264.5],[-358.8,274.3],[-347.1,283.6],[-337.8,295.3],[-333.7,309.6],[-331.5,324.5],[-328.9,339.3],[-326.3,354.0],[-323.8,368.8],[-321.2,383.6],[-318.6,398.4],[-316.1,413.1],[-313.3,427.9],[-309.8,442.5],[-308.4,457.3],[-316.4,469.6],[-328.7,478.0],[-335.5,490.7],[-333.3,505.5],[-328.7,519.7],[-323.8,533.9],[-318.4,547.9],[-312.6,561.7],[-305.9,575.1],[-298.4,588.1],[-290.0,600.5],[-281.1,612.6],[-271.0,623.7],[-260.3,634.2],[-248.4,643.2],[-235.2,650.5],[-221.7,656.9],[-208.5,663.9],[-200.0,676.0],[-198.6,690.6],[-209.1,700.7],[-223.4,705.1],[-237.9,708.9],[-252.5,712.3],[-267.3,714.6],[-282.3,715.3],[-297.1,713.2],[-309.2,704.7],[-313.4,690.5],[-316.7,675.9],[-323.6,662.6],[-332.9,650.9],[-342.1,639.0],[-350.3,626.5],[-358.3,613.8],[-366.4,601.2],[-373.4,587.9],[-378.6,573.9],[-383.7,559.7],[-388.2,545.4],[-392.4,531.0],[-396.5,516.6],[-400.7,502.2],[-404.9,487.8],[-409.0,473.4],[-413.2,459.0],[-417.1,444.5],[-420.7,429.9],[-424.1,415.3],[-426.6,400.5],[-429.0,385.7],[-431.3,370.9],[-433.4,356.1],[-435.5,341.2],[-437.5,326.3]],"elev":[[0.0,6],[0.0603,8],[0.1267,20],[0.2112,38],[0.2413,42],[0.2691,44],[0.3439,35],[0.3831,29],[0.4142,20],[0.4443,11],[0.5128,8],[0.6314,5],[0.7104,3],[0.7581,2.5],[0.8558,2],[0.883,2.5],[0.9101,4],[1.0,6]],"tunnel":[0.5,0.64]},
@@ -2725,7 +2727,7 @@ const NET={kind:null,base:null,
   if(cl){try{const r=await Promise.race([window.claude.use('room'),new Promise(res=>setTimeout(()=>res(null),15000))]);if(r){this.base=r;return this.kind='room'}}catch(e){}return this.kind='none'}
   if(/^https?:$/.test(location.protocol))return this.kind='ws';
   return this.kind='none'},
- async join(code){const name='apexgp-'+code;if(this.kind==='room')return wrapRoom(await this.base.join(name));return wsJoin(name)}};
+ async join(code){const name='neon-'+code;if(this.kind==='room')return wrapRoom(await this.base.join(name));return wsJoin(name)}};
 function wrapRoom(r){let me=null;return{presence:p=>r.presence(p).catch(()=>{}),peers(){const ps=r.peers();const out=ps.map(p=>({peer:p.peer,me:!!p.sameTab,p:p.presence||{},at:p.updatedAt}));const m=out.find(x=>x.me);if(m)me=m.peer;return out},myId:()=>me,leave:()=>r.leave().catch(()=>{}),connected:()=>r.connected(),ping(){}}}
 function wsJoin(name){return new Promise((resolve,reject)=>{let ws;try{ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws')}catch(e){return reject(e)}
  let me=null,mine={},sendT=null,lastS=0,done=false,dead=false,lastIn=Date.now(),hbOk=false,hbT=null;const hb=()=>{if(ws.readyState===1)ws.send('{"t":"hb"}')};const flush=()=>{sendT=null;lastS=performance.now();if(ws.readyState===1)ws.send(JSON.stringify({t:'p',p:mine}))};const map=new Map(),t0=setTimeout(()=>{if(!done){done=true;try{ws.close()}catch(e){}reject(new Error('timeout'))}},8000);
@@ -2847,6 +2849,8 @@ var XS;
 const todayKey=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 function weekKey(d=new Date()){const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())),day=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-day);const y=t.getUTCFullYear(),w=Math.ceil(((t-Date.UTC(y,0,1))/864e5+1)/7);return y+'-W'+String(w).padStart(2,'0')}
 function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function hashFrom(h,s){for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+const SEED={day:-959640127,week:-1551026255,friend:1070817593,rush:1230785192}; // starting values that keep every seed the same as before
 function seeded(seed){let s=seed%2147483646+1;return()=>{s=s*16807%2147483647;return(s-1)/2147483646}}
 function progGet(){const p=store.get('prog')||{};const o=Object.assign({xp:0,lvl:1,ach:{},st:{},dest:{},daily:null,streak:{last:null,n:0,best:0},weekly:{},rating:1000,rival:null,riv:{},career:null,ev:{}},p);o.st=Object.assign({races:0,wins:0,podiums:0,poles:0,ovt:0,clean:0,fl:0,flips:0,onl:0,onlW:0,evW:0,titles:0,cTitles:0,earned:0},o.st);return o}
 function progSet(p){store.set('prog',p)}
@@ -2905,7 +2909,7 @@ const DTPL=[
  ['rush',()=>({txt:'Pass today\'s Daily Rush',d:2}),(c,s)=>s.type==='rush'&&!!s.pass],
  ['quali',r=>{const n=[1,3,5][r()*3|0];return{n,txt:n===1?'Take pole position':'Qualify in the top '+n,d:n===1?3:2}},(c,s)=>s.type==='quali'&&s.pos<=c.n]];
 const DREW=[[0,0],[1500,150],[2500,250],[4000,400]];
-function dailyGet(p){const k=todayKey();if(p.daily&&p.daily.date===k)return p.daily;const r=seeded(hashStr('apex'+k)),pool=DTPL.slice(),list=[];
+function dailyGet(p){const k=todayKey();if(p.daily&&p.daily.date===k)return p.daily;const r=seeded(hashFrom(SEED.day,k)),pool=DTPL.slice(),list=[];
  while(list.length<3&&pool.length){const t=pool.splice(r()*pool.length|0,1)[0],c=t[1](r);c.k=t[0];c.cr=DREW[c.d][0];c.xp=DREW[c.d][1];c.done=false;list.push(c)}
  return p.daily={date:k,list}}
 const dTpl=k=>DTPL.find(t=>t[0]===k);
@@ -3069,7 +3073,7 @@ const perfOf=s=>0.6*s.grip+0.4*Math.cbrt(s.pw*Math.pow(s.ers,0.4)/s.cd);
 const skipName=()=>XS&&XS.skip!=null?DRIVERS[XS.skip]:null;
 
 // ---------- weekly event: same track, conditions and car for everyone this week ----------
-function weeklyDef(wk){wk=wk||weekKey();const r=seeded(hashStr('apexweek'+wk));const tr=r()*NTRK|0,tod=['morning','day','sunset','night'][r()*4|0],wx=r()<0.7?'dry':'mixed',car=CARS[1+(r()*7|0)];
+function weeklyDef(wk){wk=wk||weekKey();const r=seeded(hashFrom(SEED.week,wk));const tr=r()*NTRK|0,tod=['morning','day','sunset','night'][r()*4|0],wx=r()<0.7?'dry':'mixed',car=CARS[1+(r()*7|0)];
  return{wk,tr,tod,wx,car,laps:3}}
 function weeklyTargets(W){const ref=simRefLap(),p=perfOf(W.car.s);return[0.88,0.93,0.97].map(sk=>ref/(Math.pow(sk,0.85)*p))} // bronze, silver, gold
 function medalOf(t,tg){if(!t||!tg)return 0;return t<=tg[2]?3:t<=tg[1]?2:t<=tg[0]?1:0}
@@ -3700,7 +3704,7 @@ function frStatus(t,cls){const el=$('fcStat');if(el){el.textContent=t;el.classNa
 function frStart(){const raw=String($('fcIn').value||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
  if(raw.length<4){frStatus('Use at least 4 letters or numbers, like ZOOM42.','bad');return}
  if(!LOB.r){frStatus('Still connecting to the online lobby. Try again in a moment.','bad');lobbyJoin();return}
- FR.raw=raw;FR.code='f'+hashStr('apexgp-friend:'+raw).toString(36);FR.until=Date.now()+120000;FR.added.clear();
+ FR.raw=raw;FR.code='f'+hashFrom(SEED.friend,raw).toString(36);FR.until=Date.now()+120000;FR.added.clear();
  frStatus('Waiting for your friend to type '+raw+'… (2 minutes)','wait');lobbyPub(true);frMatch()}
 function frMatch(){const code=frCodeActive();if(!code||!LOB.r)return;const fr=friendsGet();let got=[];
  for(const x of lobbyPeers()){const p=x.p,pid=String(p.pid||'');if(p.fc!==code||!/^[a-z0-9]{6,40}$/.test(pid)||pid===myPid()||FR.added.has(pid))continue;
@@ -4176,7 +4180,7 @@ const RUSH_B=['Loop','Hairpin','Sprint','Ring','Run','Circuit','Twist','Drift','
 // today's date in the UK, so the track changes at midnight for everyone at school
 function drDay(off){const d=new Date(Date.now()+(off||0)*864e5);try{return new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit'}).format(d)}catch(e){return d.toISOString().slice(0,10)}}
 const drKey=day=>'dr-'+day.replace(/-/g,'');
-const drSeed=day=>{let h=2166136261;for(const ch of 'apexgp-daily:'+day){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
+const drSeed=day=>hashFrom(SEED.rush,day);
 function drNice(day){const [y,m,d]=day.split('-').map(Number);return d+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m-1]}
 function drMsLeft(){const now=new Date(),lon=new Date(now.toLocaleString('en-US',{timeZone:'Europe/London'}));return (24*3600-((lon.getHours()*60+lon.getMinutes())*60+lon.getSeconds()))*1000}
 function drGet(){const r=store.get('daily')||{};const day=drDay();if(r.day!==day)Object.assign(r,{day,best:0,medal:0,tries:0});r.streak=r.streak||0;r.passes=r.passes||0;r.golds=r.golds||0;
@@ -4287,7 +4291,7 @@ function partyTitle(){const el=$('mpPartyT');if(!el||!MP.room)return;let h=null;
  const nm=h&&h.p&&h.p.nm?String(h.p.nm).slice(0,16):'';el.textContent=h&&(h.me||h.peer===MP.room.myId())?'🎉 Your party':nm?'🎉 '+nm+'’s party':'🎉 Party'}
 setInterval(partyTitle,1000);
 
-// the owner's own game (the player marked "This is me" on /admin) gets the Apex Phantom, no level needed
+// the owner's own game (the player marked "This is me" on /admin) gets the Neon Phantom, no level needed
 // the owner gets every car (including ones added later)
 function ownerPerks(){const g=garage(),miss=CARS.map(c=>c.id).filter(id=>!g.owned.includes(id));if(!miss.length)return;g.owned.push(...miss);store.set('garage',g);try{if(!$('shop').classList.contains('hide'))renderShop()}catch(e){}
   toast('🎁 OWNER PERK',miss.length>1?'Every car is now in your garage':(CARS.find(c=>c.id===miss[0])||{}).name+' is now in your garage',3.2)}
@@ -5100,7 +5104,7 @@ function estGap(c,lead){if(G.mp||c.fin||c.dnf)return '';const ref=resRef();if(!r
 // ---- new cars (each with its own look) ----
 CARS.push(
  {id:'nv',name:'Nova NX-1',maker:'Nova',price:85000,c:0xf4f4f8,a:0x7c4dff,s:{pw:1.08,grip:1.065,cd:0.975,brk:1.055,ers:1.13,wear:0.9},blurb:'Hybrid monster. Huge battery boost out of every corner.'},
- {id:'sr',name:'Stratos S-Apex',maker:'Stratos',price:110000,c:0x0a3d2e,a:0xffc400,s:{pw:1.07,grip:1.095,cd:1.02,brk:1.09,ers:1.08,wear:0.93},blurb:'Downforce king. Unbeatable through fast corners.'},
+ {id:'sr',name:'Stratos Sierra',maker:'Stratos',price:110000,c:0x0a3d2e,a:0xffc400,s:{pw:1.07,grip:1.095,cd:1.02,brk:1.09,ers:1.08,wear:0.93},blurb:'Downforce king. Unbeatable through fast corners.'},
  {id:'sx',name:'Spectre SX',maker:'Spectre',price:140000,c:0x2a2d33,a:0xff1744,s:{pw:1.11,grip:1.085,cd:0.955,brk:1.08,ers:1.11,wear:0.88},blurb:'The fastest car in the game. Hard on its tyres.'});
 Object.assign(LOOKS,{
  nv:{c:0xf4f4f8,a:0x7c4dff,k:0x16121f,neon:0xb388ff,neon2:0x00e5ff,kit:['swan','strips','stripTop','under','wheelNeon','canards'],rw:'std',fw:1.04,tag:'Pearl white with violet and cyan neon'},
