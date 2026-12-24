@@ -44,6 +44,13 @@ try { const j = JSON.parse(fs.readFileSync(PLAYERS, 'utf8')); for (const id in j
 // "George W", "george_w" and "GEORGE W" all count as the same name. A name nobody has used for 60 days becomes free again.
 const names = new Map(); // key -> { pid, nm, at }
 const nameKey = n => String(n || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+// IndexNow: after each deploy, tell Bing (and other search engines that share IndexNow) the site has changed, so it gets
+// looked at within hours instead of whenever Bing next wanders by. The key is public on purpose: it's served at /KEY.txt.
+const INDEXNOW = 'cb2a512f3adf125d015ee00cbba0fd34';
+if (process.env.RENDER_EXTERNAL_HOSTNAME) setTimeout(async () => { const host = process.env.RENDER_EXTERNAL_HOSTNAME;
+  try { const r = await fetch('https://api.indexnow.org/indexnow', { method: 'POST', headers: { 'Content-Type': 'application/json; charset=utf-8' },
+      body: JSON.stringify({ host, key: INDEXNOW, keyLocation: 'https://' + host + '/' + INDEXNOW + '.txt', urlList: ['https://' + host + '/'] }) });
+    console.log('Told search engines about https://' + host + '/ (IndexNow answered ' + r.status + ')'); } catch (e) { console.log('IndexNow ping failed: ' + (e.message || e)); } }, 60000);
 const LOBBY = 'neon-lobby-main'; // everyone online meets here
 const RESERVED = new Set(['driver', 'player', 'you', 'host', 'admin', 'owner', 'bot', 'neonovertake', 'moderator', 'georgewang']);
 const NAME_TTL = 60 * 86400000;
@@ -325,6 +332,7 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' }); res.end(data); }); }
   if (pathname === '/health') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('ok'); }
   if (pathname.startsWith('/api/')) return api(req, res, pathname, new URL(req.url, 'http://x').searchParams);
+  if (pathname === '/' + INDEXNOW + '.txt') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end(INDEXNOW); } // proves to Bing the IndexNow pings are ours
   if (pathname === '/robots.txt') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin\nSitemap: https://' + (req.headers.host || 'neon-overtake.onrender.com') + '/sitemap.xml\n'); }
   if (pathname === '/sitemap.xml') { const h = 'https://' + (req.headers.host || 'neon-overtake.onrender.com'); res.writeHead(200, { 'Content-Type': 'application/xml' }); return res.end('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>' + h + '/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url></urlset>\n'); }
   const file = path.resolve(PUBLIC, '.' + pathname);

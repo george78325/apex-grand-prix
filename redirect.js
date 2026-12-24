@@ -15,7 +15,8 @@ var j=JSON.stringify(d);if(j.length>1500000){for(var k2 in d)if(/ghost|rec|repla
 var h=n?'#migrate='+encodeURIComponent(btoa(unescape(encodeURIComponent(j)))):'';location.replace(T+'/'+h)}catch(e){location.replace(T+'/')}})()</script></body></html>`;
 http.createServer((req, res) => {
   const path = (req.url || '/').split('?')[0];
-  if (req.method === 'GET' && (path === '/' || path === '/index.html')) {
+  const bot = /bot|crawl|spider|slurp|bingpreview|facebookexternalhit|embedly|whatsapp|discord/i.test(req.headers['user-agent'] || '');
+  if (req.method === 'GET' && (path === '/' || path === '/index.html') && !bot) { // people get the page that carries their progress; search engines get the 301 below
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
     return res.end(page);
   }
